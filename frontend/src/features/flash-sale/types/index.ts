@@ -1,4 +1,6 @@
-export type FlashSaleSlotStatus = "UPCOMING" | "ACTIVE" | "ENDED";
+import type { FlashSaleSlotStatus } from "../enums";
+
+export { FlashSaleSlotStatus } from "../enums";
 
 export interface FlashSaleItemResponse {
   flash_sale_item_id: number;
