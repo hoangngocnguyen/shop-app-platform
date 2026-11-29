@@ -17,6 +17,7 @@ import {
   Sparkles,
   ChartNoAxesCombined,
   Newspaper,
+  Zap,
 } from "lucide-react";
 import { AdminNavItem } from "../types";
 import { ROUTES } from "@/constants/routes";
@@ -46,6 +47,12 @@ const NAV_ITEMS: AdminNavItem[] = [
     label: "Đơn hàng",
     href: ROUTES.ADMIN.ORDERS,
     icon: ShoppingCart,
+  },
+  {
+    id: "flash-sales",
+    label: "Flash Sale",
+    href: ROUTES.ADMIN.FLASH_SALES,
+    icon: Zap,
   },
   {
     id: "products",
