@@ -22,6 +22,20 @@ services:
       retries: 5
       start_period: 10s
 
+  redis:
+    image: redis:7-alpine
+    container_name: shop-app-platform-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
   backend:
     build:
       context: ./backend
@@ -33,9 +47,12 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      redis:
+        condition: service_healthy
 
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-shop_app_platform}:${POSTGRES_PASSWORD:-shop_app_secret_password_2026}@db:5432/${POSTGRES_DB:-shop_app_platform}
+      REDIS_URL: redis://redis:6379/0
       SECRET_KEY: ${SECRET_KEY}
 
     ports:
@@ -43,3 +60,4 @@ services:
 
 volumes:
   postgres_data:
+  redis_data:
