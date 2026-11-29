@@ -90,6 +90,9 @@ class CheckoutItemResponse(BaseModel):
     total_price: Decimal = Field(
         ..., ge=0, description="Thành tiền, tính bằng price × quantity"
     )
+    is_flash_sale: bool = Field(default=False)
+    flash_sale_item_id: int | None = Field(default=None)
+    allow_cod: bool = Field(default=True)
 
     model_config = ConfigDict(
         from_attributes=True,
@@ -129,6 +132,10 @@ class CheckoutPreviewResponse(BaseModel):
         ...,
         ge=0,
         description="Tổng tiền hàng tạm tính, bằng tổng total_price của các sản phẩm",
+    )
+    allow_cod: bool = Field(
+        default=True,
+        description="False nếu có sản phẩm Flash Sale không cho phép thanh toán COD",
     )
 
     model_config = ConfigDict(
