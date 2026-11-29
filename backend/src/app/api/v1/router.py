@@ -10,6 +10,7 @@ from src.app.modules.categories.admin_router import admin_category_router
 from src.app.modules.categories.router import router as categories_router
 from src.app.modules.chat.router import chat_router
 from src.app.modules.emails.router import router as email_router
+from src.app.modules.flash_sales import admin_flash_sale_router, flash_sale_router
 from src.app.modules.locations.router import router as locations_router
 from src.app.modules.media import media_router
 from src.app.modules.orders.routers.admin_order_router import admin_order_router
@@ -53,3 +54,5 @@ api_v1_router.include_router(admin_order_router)
 api_v1_router.include_router(payments_router)
 api_v1_router.include_router(chat_router)
 api_v1_router.include_router(email_router)
+api_v1_router.include_router(flash_sale_router)
+api_v1_router.include_router(admin_flash_sale_router)
