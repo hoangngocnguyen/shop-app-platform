@@ -1,8 +1,10 @@
 from decimal import Decimal
 from typing import Any
+
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from src.app.modules.categories.schema import CategoryResponse
+from src.app.modules.flash_sales.schema import ProductFlashSaleInfo
 
 
 # ==============================================================================
@@ -115,6 +117,10 @@ class PublicProductDetailResponse(PublicProductResponse):
         default=None,
         description="Thông tin danh mục mà sản phẩm này thuộc về",
     )
+    flash_sale: ProductFlashSaleInfo | None = Field(
+        default=None,
+        description="Thông tin Flash Sale đang diễn ra hoặc sắp diễn ra (nếu có)",
+    )
 
 
 class ProductResponse(ProductBase):
@@ -140,10 +146,14 @@ class PriceOptionDTO(BaseModel):
     """Schema đại diện cho một dải giá lọc nhanh."""
 
     key: str = Field(description="Mã định danh dải giá", examples=["duoi-500k"])
-    label: str = Field(description="Tên hiển thị trên giao diện", examples=["Dưới 500.000đ"])
-    min: Decimal = Field(description="Giá tối thiểu trong dải", examples=[Decimal("0")])
+    label: str = Field(
+        description="Tên hiển thị trên giao diện", examples=["Dưới 500.000đ"]
+    )
+    min: Decimal = Field(description="Giá tối thiểu trong dải", examples=[Decimal(0)])
     max: Decimal | None = Field(
-        default=None, description="Giá tối đa trong dải (null nếu không giới hạn trên)", examples=[Decimal("500000")]
+        default=None,
+        description="Giá tối đa trong dải (null nếu không giới hạn trên)",
+        examples=[Decimal(500000)],
     )
 
 
@@ -167,13 +177,13 @@ class ProductCreate(BaseModel):
     )
     price: Decimal = Field(
         ...,
-        gt=Decimal("0"),
+        gt=Decimal(0),
         description="Giá bán gốc (phải lớn hơn 0)",
         examples=[Decimal("29990000.00")],
     )
     sale_price: Decimal | None = Field(
         default=None,
-        gt=Decimal("0"),
+        gt=Decimal(0),
         description="Giá bán khuyến mãi (phải nhỏ hơn hoặc bằng giá gốc)",
         examples=[Decimal("28490000.00")],
     )
@@ -229,12 +239,12 @@ class ProductUpdate(BaseModel):
     )
     price: Decimal | None = Field(
         default=None,
-        gt=Decimal("0"),
+        gt=Decimal(0),
         description="Giá bán gốc mới",
     )
     sale_price: Decimal | None = Field(
         default=None,
-        gt=Decimal("0"),
+        gt=Decimal(0),
         description="Giá bán khuyến mãi mới",
     )
     quantity: int | None = Field(
