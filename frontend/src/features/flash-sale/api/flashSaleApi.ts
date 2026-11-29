@@ -15,6 +15,7 @@ import type {
   PaginatedFlashSaleCampaigns,
   PaginatedFlashSaleItems,
 } from "../types";
+import type { FlashSaleCampaignPeriod } from "../enums";
 
 export const flashSaleApi = {
   // ===========================================================================
@@ -46,7 +47,7 @@ export const flashSaleApi = {
     page = 1,
     pageSize = 20,
     isActive?: boolean,
-    period?: "upcoming" | "ongoing" | "ended",
+    period?: FlashSaleCampaignPeriod,
     search?: string
   ): Promise<PaginatedFlashSaleCampaigns> => {
     const res = (await api.get<ApiResponse<PaginatedFlashSaleCampaigns>>(
