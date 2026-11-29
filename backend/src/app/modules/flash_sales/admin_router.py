@@ -9,6 +9,7 @@ from src.app.core.deps import require_role
 from src.app.core.pagination import PaginatedResponse
 from src.app.core.response import ApiResponse, success_response
 from src.app.modules.flash_sales.schema import (
+    FlashSaleCampaignClone,
     FlashSaleCampaignCreate,
     FlashSaleCampaignDetailResponse,
     FlashSaleCampaignResponse,
@@ -17,6 +18,8 @@ from src.app.modules.flash_sales.schema import (
     FlashSaleItemResponse,
     FlashSaleItemUpdate,
     FlashSaleSlotCreate,
+    FlashSaleSlotItemsActiveResult,
+    FlashSaleSlotItemsActiveUpdate,
     FlashSaleSlotResponse,
     FlashSaleSlotUpdate,
 )
@@ -38,10 +41,16 @@ def list_campaigns(
     page: int = Query(1, ge=1),
     page_size: int = Query(10, ge=1, le=100),
     is_active: bool | None = Query(None),
+    period: str | None = Query(None, pattern="^(upcoming|ongoing|ended)$"),
+    search: str | None = Query(None, max_length=255),
     db: Session = Depends(get_db),
 ) -> ApiResponse[PaginatedResponse[FlashSaleCampaignResponse]]:
     data = FlashSaleService(db).list_campaigns(
-        page=page, page_size=page_size, is_active=is_active
+        page=page,
+        page_size=page_size,
+        is_active=is_active,
+        time_filter=period,
+        search=search,
     )
     return success_response(data=data)
 
@@ -85,6 +94,23 @@ def get_campaign_detail(
 ) -> ApiResponse[FlashSaleCampaignDetailResponse]:
     data = FlashSaleService(db).get_campaign_detail(campaign_id)
     return success_response(data=data)
+
+
+@admin_flash_sale_router.post(
+    "/campaigns/{campaign_id}/clone",
+    status_code=status.HTTP_201_CREATED,
+    response_model=ApiResponse[FlashSaleCampaignDetailResponse],
+    summary="Nhân bản cấu hình chiến dịch Flash Sale",
+)
+def clone_campaign(
+    payload: FlashSaleCampaignClone,
+    campaign_id: int = Path(..., gt=0),
+    db: Session = Depends(get_db),
+) -> ApiResponse[FlashSaleCampaignDetailResponse]:
+    data = FlashSaleService(db).clone_campaign(campaign_id, payload)
+    return success_response(
+        data=data, message="Đã tạo bản nháp chiến dịch từ cấu hình cũ"
+    )
 
 
 @admin_flash_sale_router.patch(
@@ -190,6 +216,23 @@ def warmup_slot_redis(
     return success_response(
         data={"warmed_items": count},
         message=f"Đã warm-up {count} sản phẩm lên Redis",
+    )
+
+
+@admin_flash_sale_router.patch(
+    "/slots/{slot_id}/items/active",
+    response_model=ApiResponse[FlashSaleSlotItemsActiveResult],
+    summary="Cập nhật trạng thái toàn bộ sản phẩm trong khung giờ",
+)
+def set_slot_items_active(
+    payload: FlashSaleSlotItemsActiveUpdate,
+    slot_id: int = Path(..., gt=0),
+    db: Session = Depends(get_db),
+) -> ApiResponse[FlashSaleSlotItemsActiveResult]:
+    data = FlashSaleService(db).set_slot_items_active(slot_id, payload.is_active)
+    return success_response(
+        data=data,
+        message="Đã cập nhật trạng thái toàn bộ sản phẩm trong khung giờ",
     )
 
 

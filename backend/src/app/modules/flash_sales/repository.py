@@ -39,17 +39,45 @@ class FlashSaleRepository:
         )
 
     def list_campaigns(
-        self, page: int = 1, page_size: int = 10, is_active: bool | None = None
+        self,
+        page: int = 1,
+        page_size: int = 10,
+        is_active: bool | None = None,
+        time_filter: str | None = None,
+        search: str | None = None,
     ) -> tuple[list[FlashSaleCampaign], int]:
         stmt = select(FlashSaleCampaign)
         count_stmt = select(func.count(FlashSaleCampaign.campaign_id))
+        now = datetime.now(UTC)
+        if search:
+            stmt = stmt.where(FlashSaleCampaign.name.ilike(f"%{search.strip()}%"))
+            count_stmt = count_stmt.where(
+                FlashSaleCampaign.name.ilike(f"%{search.strip()}%")
+            )
         if is_active is not None:
             stmt = stmt.where(FlashSaleCampaign.is_active == is_active)
             count_stmt = count_stmt.where(FlashSaleCampaign.is_active == is_active)
+        # Lấy trạng thái thời gian của chiến dịch
+        if time_filter == "upcoming":
+            condition = FlashSaleCampaign.start_at > now
+        elif time_filter == "ongoing":
+            condition = and_(
+                FlashSaleCampaign.start_at <= now, FlashSaleCampaign.end_at > now
+            )
+        elif time_filter == "ended":
+            condition = FlashSaleCampaign.end_at <= now
+        else:
+            condition = None
+        if condition is not None:
+            stmt = stmt.where(condition)
+            count_stmt = count_stmt.where(condition)
         total = self.db.scalar(count_stmt) or 0
         items = list(
             self.db.scalars(
-                stmt.order_by(FlashSaleCampaign.start_at.desc())
+                stmt.order_by(
+                    FlashSaleCampaign.start_at.desc(),
+                    FlashSaleCampaign.campaign_id.desc(),
+                )
                 .offset((page - 1) * page_size)
                 .limit(page_size)
             ).all()
@@ -65,6 +93,18 @@ class FlashSaleRepository:
             )
             .join(FlashSaleSlot, FlashSaleItem.slot_id == FlashSaleSlot.slot_id)
             .where(FlashSaleSlot.campaign_id == campaign_id)
+            .limit(1)
+        )
+        return self.db.scalar(stmt) is not None
+
+    def slot_has_orders(self, slot_id: int) -> bool:
+        stmt = (
+            select(OrderDetail.order_detail_id)
+            .join(
+                FlashSaleItem,
+                OrderDetail.flash_sale_item_id == FlashSaleItem.flash_sale_item_id,
+            )
+            .where(FlashSaleItem.slot_id == slot_id)
             .limit(1)
         )
         return self.db.scalar(stmt) is not None
@@ -223,9 +263,7 @@ class FlashSaleRepository:
         )
         return self.db.scalar(stmt)
 
-    def get_user_purchased_count(
-        self, flash_sale_item_id: int, user_id: UUID
-    ) -> int:
+    def get_user_purchased_count(self, flash_sale_item_id: int, user_id: UUID) -> int:
         """
         Đếm số lượng user đã mua trong flash_sale_item_id.
         Chống ngâm hàng: tính cả đơn chưa hủy VÀ đơn bị hủy bởi CUSTOMER hoặc SYSTEM (PAYMENT_TIMEOUT).
@@ -296,8 +334,6 @@ class FlashSaleRepository:
         stmt = (
             update(FlashSaleItem)
             .where(FlashSaleItem.flash_sale_item_id == flash_sale_item_id)
-            .values(
-                flash_sold=func.greatest(0, FlashSaleItem.flash_sold - quantity)
-            )
+            .values(flash_sold=func.greatest(0, FlashSaleItem.flash_sold - quantity))
         )
         self.db.execute(stmt)

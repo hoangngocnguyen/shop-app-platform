@@ -104,6 +104,27 @@ class FlashSaleItemBulkCreate(BaseModel):
     items: list[FlashSaleItemCreate] = Field(..., min_length=1)
 
 
+class FlashSaleCampaignCloneSlot(BaseModel):
+    title: str | None = Field(default=None, max_length=100)
+    start_at: datetime
+    end_at: datetime
+    items: list[FlashSaleItemCreate] = Field(default_factory=list)
+
+
+class FlashSaleCampaignClone(BaseModel):
+    name: str = Field(..., min_length=1, max_length=255)
+    description: str | None = None
+    start_at: datetime
+    end_at: datetime
+    slots: list[FlashSaleCampaignCloneSlot] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def validate_dates(self) -> "FlashSaleCampaignClone":
+        if self.end_at <= self.start_at:
+            raise ValueError("end_at phải lớn hơn start_at")
+        return self
+
+
 class FlashSaleItemUpdate(BaseModel):
     flash_price: Decimal | None = Field(default=None, gt=Decimal("0"))
     discount_percent: int | None = Field(default=None, ge=1, le=99)
@@ -112,6 +133,16 @@ class FlashSaleItemUpdate(BaseModel):
     allow_cod: bool | None = Field(default=None)
     sort_order: int | None = Field(default=None)
     is_active: bool | None = Field(default=None)
+
+
+class FlashSaleSlotItemsActiveUpdate(BaseModel):
+    is_active: bool
+
+
+class FlashSaleSlotItemsActiveResult(BaseModel):
+    total: int
+    changed: int
+    already_in_target: int
 
 
 # ==============================================================================
@@ -147,6 +178,7 @@ class FlashSaleSlotResponse(BaseModel):
     end_at: datetime
     is_active: bool
     status: FlashSaleSlotStatus
+    has_orders: bool = False
     items: list[FlashSaleItemResponse] = Field(default_factory=list)
 
     model_config = ConfigDict(from_attributes=True)
@@ -169,6 +201,7 @@ class FlashSaleCampaignResponse(BaseModel):
 
 
 class FlashSaleCampaignDetailResponse(FlashSaleCampaignResponse):
+    has_orders: bool = False
     slots: list[FlashSaleSlotResponse] = Field(default_factory=list)
 
 
