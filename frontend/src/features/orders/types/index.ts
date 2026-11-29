@@ -86,12 +86,16 @@ export interface CheckoutItemResponse {
     price: Money;
     quantity: number;
     total_price: Money;
+    is_flash_sale?: boolean;
+    flash_sale_item_id?: number | null;
+    allow_cod?: boolean;
 }
 export interface CheckoutPreviewResponse {
     checkout_type: CheckoutType | null;
     cart_item_ids: number[];
     items: CheckoutItemResponse[];
     subtotal: Money;
+    allow_cod?: boolean;
 }
 
 export interface OrderItemPreviewRequest { product_id: number; quantity: number; price: Money }

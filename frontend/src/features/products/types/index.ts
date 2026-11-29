@@ -1,4 +1,5 @@
 import { CategoryResponse } from "@/features/categories/types";
+import type { ProductFlashSaleInfo } from "@/features/flash-sale/types";
 
 export interface ProductResponse {
     product_id: number;
@@ -19,6 +20,7 @@ export interface ProductResponse {
 
 export interface ProductDetailResponse extends ProductResponse {
     category: CategoryResponse | null;
+    flash_sale?: ProductFlashSaleInfo | null;
 }
 
 export interface PriceOptionDTO {
