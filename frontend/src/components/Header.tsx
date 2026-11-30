@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -20,12 +20,20 @@ import { useProductStore } from "@/features/products/stores";
 
 const isValidImageUrl = (url: string): boolean =>
     /^(https?:\/\/|\/|data:image\/|blob:)/i.test(url);
+const subscribeToHydration = () => () => {};
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
 
 export default function Header() {
     const router = useRouter();
-    const { user, isAuthenticated, logout } = useAuthStore();
+    const { user, isLoading: isAuthLoading, logout } = useAuthStore();
     const { cart, fetchCart } = useCartStore();
     const { setFilter, filterParams } = useProductStore();
+    const hasMounted = useSyncExternalStore(
+        subscribeToHydration,
+        getClientSnapshot,
+        getServerSnapshot,
+    );
 
     const [searchInput, setSearchInput] = useState(filterParams.search || "");
     const [prevFilterSearch, setPrevFilterSearch] = useState(filterParams.search);
@@ -36,13 +44,14 @@ export default function Header() {
     const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
     const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
     const userMenuRef = useRef<HTMLDivElement>(null);
+    const authUiReady = hasMounted && !isAuthLoading;
 
     // Lấy giỏ hàng khi người dùng đã đăng nhập
     useEffect(() => {
-        if (isAuthenticated()) {
+        if (user) {
             fetchCart();
         }
-    }, [isAuthenticated, fetchCart]);
+    }, [user, fetchCart]);
 
     // Bắt sự kiện click ra ngoài hoặc phím Escape để đóng user dropdown
     useEffect(() => {
@@ -156,7 +165,12 @@ export default function Header() {
                     </Link>
 
                     {/* USER MENU */}
-                    {isAuthenticated() ? (
+                    {!authUiReady ? (
+                        <div
+                            aria-hidden="true"
+                            className="h-10 w-28 sm:w-32"
+                        />
+                    ) : user ? (
                         <div className="relative" ref={userMenuRef}>
                             <button
                                 type="button"
