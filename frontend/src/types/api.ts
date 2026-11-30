@@ -16,6 +16,7 @@ export interface ApiErrorResponse {
     message: string;
     data: null;
     errors?: Record<string, string> | null;
+    details?: unknown;
     timestamp: number;
 }
 

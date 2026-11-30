@@ -45,6 +45,7 @@ export const SelectedProductItem: React.FC<Props> = ({
           <p className="mt-1 flex flex-wrap items-baseline gap-2 text-xs tabular-nums">
             <span className="font-semibold text-rose-600">{formatPrice(discountedPrice)}</span>
             <span className="text-text-muted line-through">{formatPrice(product.price)}</span>
+            {product.sale_price != null && <span className="text-text-muted">Sale thường: {formatPrice(product.sale_price)}</span>}
             <span className="text-text-muted">Kho: {product.quantity}</span>
           </p>
         </div>

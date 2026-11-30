@@ -32,9 +32,11 @@ import type {
   FlashSaleItemResponse,
   FlashSaleItemUpdatePayload,
   FlashSaleCampaignClonePayload,
+  FlashSaleProductCandidate,
 } from "@/features/flash-sale/types";
 import type { ProductResponse } from "@/features/admin/product/types";
 import { getCampaignTimeStatus } from "@/features/flash-sale/utils/flashSaleFormat";
+import { presentFlashSaleOperationError } from "@/features/flash-sale/utils/presentFlashSaleOperationError";
 import {
   FlashSaleActivityFilter,
   FlashSaleActivityStatus,
@@ -57,6 +59,8 @@ export default function FlashSaleCampaignWorkspace({
   const [selectedCampaign, setSelectedCampaign] =
     useState<FlashSaleCampaignDetailResponse | null>(null);
   const [products, setProducts] = useState<ProductResponse[]>([]);
+  const [slotCandidates, setSlotCandidates] = useState<FlashSaleProductCandidate[]>([]);
+  const [slotCandidateSlotId, setSlotCandidateSlotId] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isCampaignModalOpen, setIsCampaignModalOpen] = useState(false);
   const [isSlotModalOpen, setIsSlotModalOpen] = useState(false);
@@ -91,6 +95,22 @@ export default function FlashSaleCampaignWorkspace({
   );
   const [cloningCampaign, setCloningCampaign] =
     useState<FlashSaleCampaignDetailResponse | null>(null);
+
+  useEffect(() => {
+    if (selectedSlotForAdd === null) {
+      return;
+    }
+    let alive = true;
+    flashSaleApi.getSlotProductCandidates(selectedSlotForAdd)
+      .then((result) => {
+        if (alive) {
+          setSlotCandidates(result.items);
+          setSlotCandidateSlotId(selectedSlotForAdd);
+        }
+      })
+      .catch((error) => { if (alive) toast.error(parseErrorMessage(error, "Không thể tải sản phẩm cho khung giờ")); });
+    return () => { alive = false; };
+  }, [selectedSlotForAdd]);
 
   const updatePendingIds = (
     setter: React.Dispatch<React.SetStateAction<Set<number>>>,
@@ -265,7 +285,7 @@ export default function FlashSaleCampaignWorkspace({
         await loadCampaigns(created.campaign_id);
       }
     } catch (err) {
-      toast.error(parseErrorMessage(err, "Không thể tạo chiến dịch"));
+      presentFlashSaleOperationError(err, "Không thể tạo hoặc cập nhật chiến dịch");
       throw err;
     }
   };
@@ -288,9 +308,7 @@ export default function FlashSaleCampaignWorkspace({
       );
     } catch (err) {
       updateCampaignActive(campaign.campaign_id, campaign.is_active);
-      toast.error(
-        parseErrorMessage(err, "Không thể đổi trạng thái chiến dịch"),
-      );
+      presentFlashSaleOperationError(err, "Không thể đổi trạng thái chiến dịch");
       await loadCampaigns(campaign.campaign_id);
     } finally {
       updatePendingIds(setPendingCampaignIds, campaign.campaign_id, false);
@@ -338,7 +356,7 @@ export default function FlashSaleCampaignWorkspace({
       setEditingSlot(null);
       await selectCampaign(selectedCampaign.campaign_id);
     } catch (err) {
-      toast.error(parseErrorMessage(err, "Không thể lưu khung giờ"));
+      presentFlashSaleOperationError(err, "Không thể lưu khung giờ");
       throw err;
     }
   };
@@ -381,7 +399,7 @@ export default function FlashSaleCampaignWorkspace({
             }
           : current,
       );
-      toast.error(parseErrorMessage(err, "Không thể đổi trạng thái khung giờ"));
+      presentFlashSaleOperationError(err, "Không thể đổi trạng thái khung giờ");
       await refreshCampaignDetail(campaignId);
     } finally {
       updatePendingIds(setPendingSlotIds, slot.slot_id, false);
@@ -423,7 +441,7 @@ export default function FlashSaleCampaignWorkspace({
       );
     } catch (err) {
       updateItemState(isActive);
-      toast.error(parseErrorMessage(err, "Không thể đổi trạng thái sản phẩm"));
+      presentFlashSaleOperationError(err, "Không thể đổi trạng thái sản phẩm");
       await refreshCampaignDetail(campaignId);
     } finally {
       updatePendingIds(setPendingItemIds, itemId, false);
@@ -439,7 +457,7 @@ export default function FlashSaleCampaignWorkspace({
       setEditingItem(null);
       await selectCampaign(campaignId);
     } catch (err) {
-      toast.error(parseErrorMessage(err, "Không thể cập nhật sản phẩm"));
+      presentFlashSaleOperationError(err, "Không thể cập nhật sản phẩm");
       throw err;
     }
   };
@@ -599,9 +617,7 @@ export default function FlashSaleCampaignWorkspace({
             }
           : current,
       );
-      toast.error(
-        parseErrorMessage(err, "Không thể cập nhật trạng thái sản phẩm"),
-      );
+      presentFlashSaleOperationError(err, "Không thể cập nhật trạng thái sản phẩm");
       await refreshCampaignDetail(campaignId);
     } finally {
       updatePendingIds(setPendingBulkSlotIds, slot.slot_id, false);
@@ -633,7 +649,7 @@ export default function FlashSaleCampaignWorkspace({
       setSelectedSlotForAdd(null);
       await selectCampaign(selectedCampaign.campaign_id);
     } catch (err) {
-      toast.error(parseErrorMessage(err, "Không thể thêm sản phẩm"));
+      presentFlashSaleOperationError(err, "Không thể thêm sản phẩm");
       throw err;
     }
   };
@@ -937,7 +953,7 @@ export default function FlashSaleCampaignWorkspace({
         isOpen={selectedSlotForAdd !== null}
         onClose={() => setSelectedSlotForAdd(null)}
         onConfirm={handleAddItem}
-        products={products}
+        products={slotCandidateSlotId === selectedSlotForAdd && slotCandidates.length ? slotCandidates.map((candidate) => ({ ...candidate, price: Number(candidate.price), sale_price: candidate.sale_price === null ? null : Number(candidate.sale_price) })) : products}
         unavailableProductIds={
           new Set(
             selectedCampaign?.slots
@@ -945,6 +961,7 @@ export default function FlashSaleCampaignWorkspace({
               ?.items.map((item) => item.product_id) ?? [],
           )
         }
+        scheduleConflicts={Object.fromEntries((slotCandidateSlotId === selectedSlotForAdd ? slotCandidates : []).filter((candidate) => candidate.schedule_conflicts.length).map((candidate) => [candidate.product_id, candidate.schedule_conflicts]))}
       />
       {editingItem && (
         <EditFlashSaleItemModal

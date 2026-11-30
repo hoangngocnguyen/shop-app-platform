@@ -17,6 +17,7 @@ import { flashSaleApi } from "@/features/flash-sale/api";
 import { CampaignFormModal } from "./CampaignFormModal";
 import { CloneCampaignModal } from "./CloneCampaignModal";
 import { parseErrorMessage } from "@/lib/axios/parseError";
+import { presentFlashSaleOperationError } from "@/features/flash-sale/utils/presentFlashSaleOperationError";
 import {
   formatFlashSaleDateTime,
   getCampaignTimeStatus,
@@ -189,7 +190,7 @@ export default function FlashSaleCampaignListPage() {
       );
     } catch (error) {
       updateCampaign(campaign.is_active);
-      toast.error(parseErrorMessage(error, "Không thể đổi trạng thái"));
+      presentFlashSaleOperationError(error, "Không thể đổi trạng thái chiến dịch");
       await load(page);
     } finally {
       setPendingCampaignIds((current) => {
