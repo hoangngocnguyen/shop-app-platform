@@ -11,6 +11,7 @@ import {
 } from "../../../schemas/flash-sale-schema";
 import type { FlashSaleCampaignResponse } from "../../../types";
 import { toLocalDateTimeInput } from "../../../utils/flashSaleFormat";
+import { FLASH_SALE_ADMIN_COPY } from "@/features/flash-sale/constants/adminCopy";
 
 interface CampaignFormModalProps {
   isOpen: boolean;
@@ -237,7 +238,9 @@ export const CampaignFormModal: React.FC<CampaignFormModalProps> = ({
               htmlFor="is_active_campaign"
               className="text-xs font-medium text-text-main select-none cursor-pointer"
             >
-              {initialCampaign ? "Chiến dịch đang hoạt động" : "Cho chiến dịch hoạt động ngay"}
+              {initialCampaign
+                ? FLASH_SALE_ADMIN_COPY.form.campaignActive
+                : FLASH_SALE_ADMIN_COPY.form.campaignEnableNow}
             </label>
           </div>
 

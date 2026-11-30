@@ -36,6 +36,10 @@ import {
   FlashSaleCampaignPeriod,
   FlashSalePeriodLabel,
 } from "@/features/flash-sale/enums";
+import {
+  FLASH_SALE_ADMIN_COPY,
+  getFlashSaleToggleLabel,
+} from "@/features/flash-sale/constants/adminCopy";
 
 export default function FlashSaleCampaignListPage() {
   const router = useRouter();
@@ -186,7 +190,9 @@ export default function FlashSaleCampaignListPage() {
       );
       updateCampaign(updated.is_active);
       toast.success(
-        updated.is_active ? "Đã kích hoạt chiến dịch" : "Đã tạm dừng chiến dịch",
+        updated.is_active
+          ? FLASH_SALE_ADMIN_COPY.result.campaignEnabled
+          : FLASH_SALE_ADMIN_COPY.result.campaignPaused,
       );
     } catch (error) {
       updateCampaign(campaign.is_active);
@@ -371,7 +377,11 @@ export default function FlashSaleCampaignListPage() {
                         checked={campaign.is_active}
                         disabled={pendingCampaignIds.has(campaign.campaign_id)}
                         onCheckedChange={() => void toggleActive(campaign)}
-                        label={`${campaign.is_active ? FlashSaleActivityStatus.PAUSED : "Cho hoạt động"} ${campaign.name}`}
+                        label={getFlashSaleToggleLabel(
+                          campaign.is_active,
+                          "campaign",
+                          campaign.name,
+                        )}
                       />
                       {pendingCampaignIds.has(campaign.campaign_id) && (
                         <span role="status" className="text-[10px] text-text-muted">
@@ -388,9 +398,9 @@ export default function FlashSaleCampaignListPage() {
                         onClick={() => void openEditCampaign(campaign.campaign_id)}
                         title={
                           pendingCampaignIds.has(campaign.campaign_id)
-                            ? "Đang cập nhật trạng thái. Vui lòng đợi trước khi chỉnh sửa."
+                            ? FLASH_SALE_ADMIN_COPY.activity.updatingBeforeEdit
                             : campaign.is_active
-                              ? "Tạm ngưng trước khi chỉnh sửa"
+                              ? FLASH_SALE_ADMIN_COPY.activity.pauseCampaignBeforeEdit
                               : "Chỉnh sửa"
                         }
                         aria-label={`Chỉnh sửa ${campaign.name}`}

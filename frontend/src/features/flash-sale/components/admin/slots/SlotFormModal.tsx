@@ -11,6 +11,7 @@ import {
 } from "../../../schemas/flash-sale-schema";
 import type { FlashSaleSlotResponse } from "../../../types";
 import { toLocalDateTimeInput } from "../../../utils/flashSaleFormat";
+import { FLASH_SALE_ADMIN_COPY } from "@/features/flash-sale/constants/adminCopy";
 
 interface SlotFormModalProps {
   isOpen: boolean;
@@ -126,7 +127,7 @@ export const SlotFormModal: React.FC<SlotFormModalProps> = ({
               className="w-4 h-4 rounded text-primary border-surface-border focus:ring-primary"
             />
             <label htmlFor="is_active_slot" className="text-xs font-medium text-text-main select-none cursor-pointer">
-              Cho khung giờ hoạt động ngay
+              {FLASH_SALE_ADMIN_COPY.form.slotEnableNow}
             </label>
           </div>
 

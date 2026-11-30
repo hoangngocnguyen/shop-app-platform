@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { MoreHorizontal, RefreshCw } from "lucide-react";
 import type { FlashSaleSlotResponse } from "@/features/flash-sale/types";
+import { FLASH_SALE_ADMIN_COPY } from "@/features/flash-sale/constants/adminCopy";
 
 interface FlashSaleSlotActionsMenuProps {
   slot: FlashSaleSlotResponse;
@@ -74,7 +75,7 @@ export function FlashSaleSlotActionsMenu({
         aria-expanded={open}
         aria-controls={menuId}
         onClick={() => setOpen((current) => !current)}
-        title={slotPending ? "Đang cập nhật trạng thái khung giờ" : undefined}
+        title={slotPending ? FLASH_SALE_ADMIN_COPY.activity.updatingSlot : undefined}
         className="flex h-10 w-10 items-center justify-center rounded-lg border border-surface-border text-text-sub transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-wait disabled:opacity-50"
       >
         <MoreHorizontal className="h-5 w-5" />
@@ -90,7 +91,7 @@ export function FlashSaleSlotActionsMenu({
             type="button"
             role="menuitem"
             disabled={slot.is_active || slotPending}
-            title={slotPending ? "Đang cập nhật trạng thái khung giờ" : undefined}
+            title={slotPending ? FLASH_SALE_ADMIN_COPY.activity.updatingSlot : undefined}
             onClick={() => closeAndRun(onEdit)}
             className={`${actionClass} w-full text-left whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed`}
           >
@@ -118,7 +119,7 @@ export function FlashSaleSlotActionsMenu({
                 onClick={() => closeAndRun(onActivateAll)}
                 className={`${actionClass} w-full text-left whitespace-nowrap`}
               >
-                Cho tất cả sản phẩm hoạt động
+                {FLASH_SALE_ADMIN_COPY.bulkItems.enableMenu}
               </button>
               <button
                 type="button"
@@ -127,7 +128,7 @@ export function FlashSaleSlotActionsMenu({
                 onClick={() => closeAndRun(onPauseAll)}
                 className={`${actionClass} w-full text-left whitespace-nowrap`}
               >
-                Tạm ngưng tất cả sản phẩm
+                {FLASH_SALE_ADMIN_COPY.bulkItems.pauseMenu}
               </button>
             </>
           )}

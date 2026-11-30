@@ -4,6 +4,10 @@ import { formatPrice } from "@/lib/formatPrice";
 import type { FlashSaleItemResponse } from "@/features/flash-sale/types";
 import { FlashSaleProgressBar } from "../../FlashSaleProgressBar";
 import { FlashSaleActivityStatus } from "@/features/flash-sale/enums";
+import {
+  FLASH_SALE_ADMIN_COPY,
+  getFlashSaleToggleLabel,
+} from "@/features/flash-sale/constants/adminCopy";
 
 interface FlashSaleItemsTableProps {
   items: FlashSaleItemResponse[];
@@ -68,7 +72,11 @@ function ItemStatusControl({
         checked={item.is_active}
         disabled={pending}
         onCheckedChange={onToggle}
-        label={`${item.is_active ? FlashSaleActivityStatus.PAUSED : "Cho hoạt động"} ưu đãi ${item.product_name}`}
+        label={getFlashSaleToggleLabel(
+          item.is_active,
+          "item",
+          item.product_name,
+        )}
         className={pending ? "cursor-wait" : ""}
       />
       <span
@@ -101,8 +109,8 @@ function ItemActions({
   const editHelpId = `flash-sale-edit-help-${placement}-${item.flash_sale_item_id}`;
   const editDisabled = item.is_active || pending;
   const editHelp = pending
-    ? "Đang cập nhật trạng thái. Vui lòng đợi thao tác hoàn tất."
-    : "Tạm ngưng sản phẩm trước khi chỉnh sửa.";
+    ? FLASH_SALE_ADMIN_COPY.activity.updatingItemBeforeEdit
+    : FLASH_SALE_ADMIN_COPY.activity.pauseItemBeforeEdit;
 
   return (
     <div className="flex justify-end gap-1">
@@ -150,7 +158,7 @@ function ItemDetails({ item }: { item: FlashSaleItemResponse }) {
   return (
     <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-xs sm:grid-cols-3">
       <div className="col-span-2 min-w-0 sm:col-span-1">
-        <dt className="mb-1 text-text-muted">Đã bán / Còn</dt>
+        <dt className="mb-1 text-text-muted">Đã bán</dt>
         <dd>
           <FlashSaleProgressBar
             sold={item.flash_sold}
@@ -198,8 +206,8 @@ export function FlashSaleItemsTable({
                 <p className="flex items-start gap-1.5 text-xs text-amber-700">
                   <Info aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                   {pending
-                    ? "Đang cập nhật trạng thái. Vui lòng đợi trước khi chỉnh sửa."
-                    : "Tạm ngưng sản phẩm trước khi chỉnh sửa."}
+                    ? FLASH_SALE_ADMIN_COPY.activity.updatingItemBeforeEdit
+                    : FLASH_SALE_ADMIN_COPY.activity.pauseItemBeforeEdit}
                 </p>
               )}
               <div className="flex items-center justify-between gap-3">
@@ -229,7 +237,7 @@ export function FlashSaleItemsTable({
                 Sản phẩm
               </th>
               <th scope="col" className="w-[190px] px-3 py-2.5">
-                Đã bán / Còn
+                Đã bán
               </th>
               <th scope="col" className="w-[120px] px-3 py-2.5">
                 Giới hạn

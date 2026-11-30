@@ -6,6 +6,10 @@ import {
   getCampaignTimeStatus,
 } from "@/features/flash-sale/utils/flashSaleFormat";
 import { FlashSaleActivityStatus } from "@/features/flash-sale/enums";
+import {
+  FLASH_SALE_ADMIN_COPY,
+  getFlashSaleToggleLabel,
+} from "@/features/flash-sale/constants/adminCopy";
 
 interface CampaignSummaryCardProps {
   campaign: FlashSaleCampaignDetailResponse;
@@ -81,16 +85,20 @@ export function CampaignSummaryCard({
             checked={campaign.is_active}
             disabled={pending}
             onCheckedChange={onToggle}
-            label={`${campaign.is_active ? FlashSaleActivityStatus.PAUSED : "Cho hoạt động"} chiến dịch ${campaign.name}`}
+            label={getFlashSaleToggleLabel(
+              campaign.is_active,
+              "campaign",
+              campaign.name,
+            )}
           />
           <button
             type="button"
             disabled={campaign.is_active || pending}
             title={
               pending
-                ? "Đang cập nhật trạng thái. Vui lòng đợi trước khi chỉnh sửa."
+                ? FLASH_SALE_ADMIN_COPY.activity.updatingBeforeEdit
                 : campaign.is_active
-                ? "Tạm ngưng trước khi chỉnh sửa"
+                ? FLASH_SALE_ADMIN_COPY.activity.pauseCampaignBeforeEdit
                 : "Chỉnh sửa chiến dịch"
             }
             onClick={onEdit}

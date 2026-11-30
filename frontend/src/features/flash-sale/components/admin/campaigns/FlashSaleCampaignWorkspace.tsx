@@ -47,6 +47,7 @@ import { CampaignSummaryCard } from "./CampaignSummaryCard";
 import { CampaignListSidebar } from "./CampaignListSidebar";
 import { FlashSaleSlotSelector } from "../slots/FlashSaleSlotSelector";
 import { FlashSaleSlotPanel } from "../slots/FlashSaleSlotPanel";
+import { FLASH_SALE_ADMIN_COPY } from "@/features/flash-sale/constants/adminCopy";
 
 export default function FlashSaleCampaignWorkspace({
   initialCampaignId,
@@ -304,7 +305,9 @@ export default function FlashSaleCampaignWorkspace({
       );
       updateCampaignActive(campaign.campaign_id, updated.is_active, updated);
       toast.success(
-        updated.is_active ? "Đã kích hoạt chiến dịch" : "Đã tạm dừng chiến dịch",
+        updated.is_active
+          ? FLASH_SALE_ADMIN_COPY.result.campaignEnabled
+          : FLASH_SALE_ADMIN_COPY.result.campaignPaused,
       );
     } catch (err) {
       updateCampaignActive(campaign.campaign_id, campaign.is_active);
@@ -384,7 +387,9 @@ export default function FlashSaleCampaignWorkspace({
         is_active: nextIsActive,
       });
       toast.success(
-        updated.is_active ? "Đã kích hoạt khung giờ" : "Đã tạm dừng khung giờ",
+        updated.is_active
+          ? FLASH_SALE_ADMIN_COPY.result.slotEnabled
+          : FLASH_SALE_ADMIN_COPY.result.slotPaused,
       );
     } catch (err) {
       setSelectedCampaign((current) =>
@@ -436,8 +441,8 @@ export default function FlashSaleCampaignWorkspace({
       updateItemState(updated.is_active);
       toast.success(
         updated.is_active
-          ? "Đã kích hoạt ưu đãi sản phẩm"
-          : "Đã tạm dừng ưu đãi sản phẩm",
+          ? FLASH_SALE_ADMIN_COPY.result.itemEnabled
+          : FLASH_SALE_ADMIN_COPY.result.itemPaused,
       );
     } catch (err) {
       updateItemState(isActive);
@@ -549,11 +554,15 @@ export default function FlashSaleCampaignWorkspace({
   ) => {
     if (!selectedCampaign) return;
     if (pendingBulkSlotIds.has(slot.slot_id)) return;
-    const targetLabel = isActive ? "cho hoạt động" : "tạm ngưng";
+    const targetLabel = isActive ? "Bật" : "Tắt";
     const accepted = await confirm({
-      title: isActive ? "Cho sản phẩm hoạt động" : "Tạm ngưng sản phẩm",
+      title: isActive
+        ? FLASH_SALE_ADMIN_COPY.bulkItems.enableTitle
+        : FLASH_SALE_ADMIN_COPY.bulkItems.pauseTitle,
       message: `Thao tác sẽ ${targetLabel} toàn bộ sản phẩm thuộc “${slot.title || `Khung giờ #${slot.slot_id}`}”, kể cả sản phẩm không nằm trên trang hiện tại. Trạng thái khung giờ không thay đổi.`,
-      confirmText: isActive ? "Cho hoạt động tất cả" : "Tạm ngưng tất cả",
+      confirmText: isActive
+        ? FLASH_SALE_ADMIN_COPY.bulkItems.enableAll
+        : FLASH_SALE_ADMIN_COPY.bulkItems.pauseAll,
       cancelText: "Hủy",
       variant: isActive ? "warning" : "info",
     });

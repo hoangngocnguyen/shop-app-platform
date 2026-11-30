@@ -6,6 +6,10 @@ import {
   getCampaignTimeStatus,
 } from "@/features/flash-sale/utils/flashSaleFormat";
 import { FlashSaleActivityStatus } from "@/features/flash-sale/enums";
+import {
+  FLASH_SALE_ADMIN_COPY,
+  getFlashSaleToggleLabel,
+} from "@/features/flash-sale/constants/adminCopy";
 
 interface CampaignListSidebarProps {
   campaigns: FlashSaleCampaignResponse[];
@@ -114,9 +118,9 @@ export function CampaignListSidebar({
                     aria-label={`Chỉnh sửa ${campaign.name}`}
                     title={
                       pendingCampaignIds.has(campaign.campaign_id)
-                        ? "Đang cập nhật trạng thái. Vui lòng đợi trước khi chỉnh sửa."
+                        ? FLASH_SALE_ADMIN_COPY.activity.updatingBeforeEdit
                         : campaign.is_active
-                          ? "Tạm ngưng trước khi chỉnh sửa"
+                          ? FLASH_SALE_ADMIN_COPY.activity.pauseCampaignBeforeEdit
                           : "Chỉnh sửa"
                     }
                     onClick={() => onEdit(campaign.campaign_id)}
@@ -128,7 +132,11 @@ export function CampaignListSidebar({
                     checked={campaign.is_active}
                     disabled={pendingCampaignIds.has(campaign.campaign_id)}
                     onCheckedChange={() => onToggle(campaign)}
-                    label={`${campaign.is_active ? FlashSaleActivityStatus.PAUSED : "Cho hoạt động"} ${campaign.name}`}
+                    label={getFlashSaleToggleLabel(
+                      campaign.is_active,
+                      "campaign",
+                      campaign.name,
+                    )}
                   />
                   {pendingCampaignIds.has(campaign.campaign_id) && (
                     <span role="status" className="text-[10px] text-text-muted">

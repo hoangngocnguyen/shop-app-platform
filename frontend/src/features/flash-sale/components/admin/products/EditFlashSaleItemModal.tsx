@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { X, Save } from "lucide-react";
 import type { FlashSaleItemResponse, FlashSaleItemUpdatePayload } from "../../../types";
+import { FLASH_SALE_ADMIN_COPY } from "@/features/flash-sale/constants/adminCopy";
 
 interface Props {
   item: FlashSaleItemResponse | null;
@@ -30,7 +31,7 @@ export function EditFlashSaleItemModal({ item, onClose, onSave }: Props) {
       <label className="block text-sm font-medium">Giảm giá (%)<input type="number" min={1} max={99} required value={discount} onChange={e => setDiscount(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-surface-border bg-surface-bg px-3 py-2" /></label>
       <div className="grid grid-cols-2 gap-3"><label className="text-sm font-medium">Quota<input type="number" min={item.flash_sold} required value={quantity} onChange={e => setQuantity(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-surface-border bg-surface-bg px-3 py-2" /></label><label className="text-sm font-medium">Giới hạn/user<input type="number" min={1} required value={limit} onChange={e => setLimit(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-surface-border bg-surface-bg px-3 py-2" /></label></div>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={allowCod} onChange={e => setAllowCod(e.target.checked)} />Cho phép COD</label>
-      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={active} onChange={e => setActive(e.target.checked)} />Cho sản phẩm hoạt động</label>
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={active} onChange={e => setActive(e.target.checked)} />{FLASH_SALE_ADMIN_COPY.form.itemEnable}</label>
       <footer className="flex justify-end gap-2 border-t border-surface-border pt-3"><button type="button" onClick={onClose} disabled={saving} className="rounded-lg border border-surface-border px-4 py-2 text-sm">Hủy</button><button disabled={saving} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-contrast disabled:opacity-60"><Save className="h-4 w-4" />Lưu</button></footer>
     </form>
   </div>;

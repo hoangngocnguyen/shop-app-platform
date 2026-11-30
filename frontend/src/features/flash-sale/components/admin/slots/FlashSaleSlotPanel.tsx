@@ -12,6 +12,7 @@ import {
 } from "@/features/flash-sale/enums";
 import { FlashSaleItemsTable } from "../products/FlashSaleItemsTable";
 import { FlashSaleSlotActionsMenu } from "./FlashSaleSlotActionsMenu";
+import { getFlashSaleToggleLabel } from "@/features/flash-sale/constants/adminCopy";
 
 interface FlashSaleSlotPanelProps {
   slot: FlashSaleSlotResponse;
@@ -110,7 +111,11 @@ export function FlashSaleSlotPanel({
               checked={slot.is_active}
               disabled={slotPending}
               onCheckedChange={onToggleSlot}
-              label={`${slot.is_active ? "Tạm ngưng" : "Cho hoạt động"} khung giờ ${slot.title || slot.slot_id}`}
+              label={getFlashSaleToggleLabel(
+                slot.is_active,
+                "slot",
+                slot.title || String(slot.slot_id),
+              )}
             />
             <span
               className={`text-xs font-medium ${slot.is_active ? "text-emerald-700" : "text-text-sub"
