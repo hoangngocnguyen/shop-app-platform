@@ -226,4 +226,5 @@ class ProductFlashSaleInfo(BaseModel):
     remaining_quantity: int
     limit_per_user: int
     allow_cod: bool
+    payment_timeout_minutes: int
     user_purchased_count: int = 0

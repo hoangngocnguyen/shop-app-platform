@@ -7,6 +7,7 @@ from uuid import UUID, uuid4
 from fastapi import UploadFile
 from sqlalchemy.orm import Session
 
+from src.app.core.config import settings
 from src.app.core.exceptions import (
     AppException,
     BadRequestException,
@@ -165,6 +166,7 @@ class FlashSaleService:
             remaining_quantity=max(0, item.flash_quantity - item.flash_sold),
             limit_per_user=item.limit_per_user,
             allow_cod=item.allow_cod,
+            payment_timeout_minutes=settings.FLASH_SALE_PAYMENT_TIMEOUT_MINUTES,
             user_purchased_count=bought,
         )
 

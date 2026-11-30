@@ -188,7 +188,8 @@ export default function ProductInfo({ product }: ProductInfoProps) {
                                 </span>
                                 {!product.flash_sale.allow_cod && (
                                     <span className="rounded-md bg-amber-100 border border-amber-300 px-2 py-0.5 text-[11px] font-semibold text-amber-900">
-                                        Chỉ thanh toán Online (VNPAY • Hạn 15 phút)
+                                        Chỉ thanh toán Online (Hạn{" "}
+                                        {product.flash_sale.payment_timeout_minutes} phút)
                                     </span>
                                 )}
                             </div>

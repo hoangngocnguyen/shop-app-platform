@@ -70,6 +70,7 @@ export interface ProductFlashSaleInfo {
   remaining_quantity: number;
   limit_per_user: number;
   allow_cod: boolean;
+  payment_timeout_minutes: number;
   user_purchased_count: number;
 }
 
