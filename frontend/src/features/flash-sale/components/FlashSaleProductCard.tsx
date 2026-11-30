@@ -23,7 +23,7 @@ export const FlashSaleProductCard: React.FC<FlashSaleProductCardProps> = ({
   return (
     <Link
       href={ROUTES.PRODUCTS.DETAIL(item.product_id)}
-      className="group flex flex-col justify-between rounded-2xl border border-surface-border bg-surface-card p-3 shadow-xs transition-all hover:border-rose-300 hover:shadow-md"
+      className="group flex h-full flex-col justify-between rounded-2xl border border-surface-border bg-surface-card p-3 shadow-xs transition-all hover:border-rose-300 hover:shadow-md"
     >
       <div>
         <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-surface-bg mb-3">
