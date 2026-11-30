@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import type { ProductResponse } from "@/features/admin/product/types";
 import { ProductOptionItem } from "./ProductOptionItem";
+import type { FlashSaleProductCandidate } from "@/features/flash-sale/types";
 
 interface ProductPickerProps {
   products: ProductResponse[];
@@ -11,9 +12,10 @@ interface ProductPickerProps {
   unavailableProductIds?: ReadonlySet<number>;
   disabled?: boolean;
   onToggle: (product: ProductResponse) => void;
+  scheduleConflicts?: Record<number, FlashSaleProductCandidate["schedule_conflicts"]>;
 }
 
-export function ProductPicker({ products, selectedIds, unavailableProductIds = new Set<number>(), disabled = false, onToggle }: ProductPickerProps) {
+export function ProductPicker({ products, selectedIds, unavailableProductIds = new Set<number>(), disabled = false, onToggle, scheduleConflicts = {} }: ProductPickerProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const filteredProducts = useMemo(() => {
     const normalized = searchTerm.trim().toLocaleLowerCase("vi");
@@ -48,8 +50,9 @@ export function ProductPicker({ products, selectedIds, unavailableProductIds = n
                 <ProductOptionItem
                   product={product}
                   isSelected={selectedIds.has(product.product_id)}
-                  disabled={disabled || unavailableProductIds.has(product.product_id)}
-                  disabledLabel={unavailableProductIds.has(product.product_id) ? "Đã có trong khung giờ" : undefined}
+                  disabled={disabled || unavailableProductIds.has(product.product_id) || Boolean(scheduleConflicts[product.product_id]?.length)}
+                  disabledLabel={unavailableProductIds.has(product.product_id) ? "Đã có trong khung giờ" : scheduleConflicts[product.product_id]?.length ? "Đang chạy Flash Sale" : undefined}
+                  scheduleConflicts={scheduleConflicts[product.product_id]}
                   onSelect={onToggle}
                 />
               </li>

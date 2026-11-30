@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import and_, func, or_, select, update
+from sqlalchemy import case, func, select, update
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from src.app.modules.flash_sales.model import (
@@ -9,8 +9,9 @@ from src.app.modules.flash_sales.model import (
     FlashSaleItem,
     FlashSaleSlot,
 )
-from src.app.modules.orders.enums.order_enums import CancelledByType, OrderStatus
+from src.app.modules.orders.enums.order_enums import OrderStatus, PaymentStatus
 from src.app.modules.orders.model import Order, OrderDetail
+from src.app.modules.products.model import Product
 
 
 class FlashSaleRepository:
@@ -140,6 +141,55 @@ class FlashSaleRepository:
             stmt = stmt.where(FlashSaleSlot.slot_id != exclude_slot_id)
         return self.db.scalar(stmt.limit(1)) is not None
 
+    def find_product_schedule_conflicts(
+        self,
+        product_ids: list[int],
+        start_at: datetime,
+        end_at: datetime,
+        exclude_slot_id: int | None = None,
+        now: datetime | None = None,
+    ) -> list[dict]:
+        """Return enabled, non-ended deals that overlap the candidate window."""
+        if not product_ids:
+            return []
+        cur = now or datetime.now(UTC)
+        stmt = (
+            select(
+                FlashSaleItem, FlashSaleSlot, FlashSaleCampaign, Product.product_name
+            )
+            .join(FlashSaleSlot, FlashSaleItem.slot_id == FlashSaleSlot.slot_id)
+            .join(
+                FlashSaleCampaign,
+                FlashSaleSlot.campaign_id == FlashSaleCampaign.campaign_id,
+            )
+            .join(Product, FlashSaleItem.product_id == Product.product_id)
+            .where(
+                FlashSaleItem.product_id.in_(product_ids),
+                FlashSaleItem.is_active.is_(True),
+                FlashSaleSlot.is_active.is_(True),
+                FlashSaleCampaign.is_active.is_(True),
+                FlashSaleSlot.end_at > cur,
+                FlashSaleSlot.start_at < end_at,
+                FlashSaleSlot.end_at > start_at,
+            )
+        )
+        if exclude_slot_id is not None:
+            stmt = stmt.where(FlashSaleSlot.slot_id != exclude_slot_id)
+        return [
+            {
+                "product_id": item.product_id,
+                "product_name": product_name,
+                "campaign_id": campaign.campaign_id,
+                "campaign_name": campaign.name,
+                "slot_id": slot.slot_id,
+                "slot_title": slot.title,
+                "start_at": slot.start_at,
+                "end_at": slot.end_at,
+                "flash_price": item.flash_price,
+            }
+            for item, slot, campaign, product_name in self.db.execute(stmt).all()
+        ]
+
     def get_active_and_upcoming_slots(
         self, now: datetime | None = None, limit_upcoming: int = 5
     ) -> tuple[list[FlashSaleSlot], list[FlashSaleSlot]]:
@@ -266,7 +316,7 @@ class FlashSaleRepository:
     def get_user_purchased_count(self, flash_sale_item_id: int, user_id: UUID) -> int:
         """
         Đếm số lượng user đã mua trong flash_sale_item_id.
-        Chống ngâm hàng: tính cả đơn chưa hủy VÀ đơn bị hủy bởi CUSTOMER hoặc SYSTEM (PAYMENT_TIMEOUT).
+        Chỉ tính đơn chưa hủy và chưa thanh toán thất bại.
         """
         stmt = (
             select(func.coalesce(func.sum(OrderDetail.quantity), 0))
@@ -274,18 +324,8 @@ class FlashSaleRepository:
             .where(
                 OrderDetail.flash_sale_item_id == flash_sale_item_id,
                 Order.user_id == user_id,
-                or_(
-                    Order.status != OrderStatus.CANCELLED.value,
-                    and_(
-                        Order.status == OrderStatus.CANCELLED.value,
-                        Order.cancelled_by_type.in_(
-                            [
-                                CancelledByType.CUSTOMER.value,
-                                CancelledByType.SYSTEM.value,
-                            ]
-                        ),
-                    ),
-                ),
+                Order.status != OrderStatus.CANCELLED.value,
+                Order.payment_status != PaymentStatus.FAILED.value,
             )
         )
         return int(self.db.scalar(stmt) or 0)
@@ -297,18 +337,8 @@ class FlashSaleRepository:
             .join(Order, OrderDetail.order_id == Order.order_id)
             .where(
                 OrderDetail.flash_sale_item_id == flash_sale_item_id,
-                or_(
-                    Order.status != OrderStatus.CANCELLED.value,
-                    and_(
-                        Order.status == OrderStatus.CANCELLED.value,
-                        Order.cancelled_by_type.in_(
-                            [
-                                CancelledByType.CUSTOMER.value,
-                                CancelledByType.SYSTEM.value,
-                            ]
-                        ),
-                    ),
-                ),
+                Order.status != OrderStatus.CANCELLED.value,
+                Order.payment_status != PaymentStatus.FAILED.value,
             )
             .group_by(Order.user_id)
         )
@@ -334,6 +364,14 @@ class FlashSaleRepository:
         stmt = (
             update(FlashSaleItem)
             .where(FlashSaleItem.flash_sale_item_id == flash_sale_item_id)
-            .values(flash_sold=func.greatest(0, FlashSaleItem.flash_sold - quantity))
+            .values(
+                flash_sold=case(
+                    (
+                        FlashSaleItem.flash_sold > quantity,
+                        FlashSaleItem.flash_sold - quantity,
+                    ),
+                    else_=0,
+                )
+            )
         )
         self.db.execute(stmt)

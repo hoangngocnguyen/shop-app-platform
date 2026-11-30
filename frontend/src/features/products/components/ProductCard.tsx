@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Image from "next/image";
-import { ShoppingCart, Loader2, Star } from "lucide-react";
+import { ShoppingCart, Loader2, Star, Flame, Zap } from "lucide-react";
 import { ProductResponse } from "../types";
 import { formatPrice } from "@/lib/formatPrice";
 import { ROUTES } from "@/constants/routes";
@@ -10,6 +10,9 @@ import { useCartStore } from "@/features/cart/stores";
 import { useAuthStore } from "@/features/auth/stores/useAuthStore";
 import { toast } from "@/common/stores/useToastStore";
 import { useRouter } from "next/navigation";
+import formatSold from "@/common/utils/formatSold";
+import { FlashSaleSlotStatus } from "@/features/flash-sale/enums";
+import { FlashSaleProgressBar } from "@/features/flash-sale/components";
 
 interface ProductCardProps {
     product: ProductResponse;
@@ -22,8 +25,9 @@ export default function ProductCard({ product }: ProductCardProps) {
     const [isAdding, setIsAdding] = useState(false);
 
     // Tính giá hiển thị
-    const currentPrice = product.sale_price ?? product.price;
-    const hasDiscount = Boolean(product.discount_percent && product.discount_percent > 0);
+    const currentPrice = product.effective_price ?? product.sale_price ?? product.price;
+    const hasDiscount = Number(currentPrice) < Number(product.price);
+    const discount = Number(product.price) > 0 ? Math.round((1 - Number(currentPrice) / Number(product.price)) * 100) : 0;
 
     // Bấm vào card chuyển ngay đến trang chi tiết sản phẩm
     const handleCardClick = () => {
@@ -76,79 +80,91 @@ export default function ProductCard({ product }: ProductCardProps) {
                     }
                 }
             }}
-            className="group relative bg-surface-card rounded-2xl border border-primary/20 p-3.5 sm:p-4 shadow-xs hover:shadow-brand-md hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer"
+            className="group relative bg-surface-card rounded-2xl border border-primary/20 shadow-xs hover:shadow-brand-md hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer"
         >
-            {/* BADGE GIẢM GIÁ */}
-            {hasDiscount && (
-                <span className="absolute top-3 left-3 bg-amber-400 text-amber-950 font-black text-[10px] sm:text-xs px-2 py-0.5 rounded-md shadow-xs z-10">
-                    -{product.discount_percent}%
-                </span>
-            )}
-
-            <div>
-                {/* HÌNH ẢNH SẢN PHẨM */}
-                <div className="relative w-full h-44 sm:h-48 mb-3 overflow-hidden rounded-xl bg-primary-light/20 flex items-center justify-center p-2 border border-primary/10">
+            {/* HÌNH ẢNH SẢN PHẨM */}
+            <div className="relative aspect-square w-full overflow-hidden bg-white p-1.5">
+                <div className="relative h-full w-full overflow-hidden rounded-xl bg-surface-bg">
                     <Image
                         src={product.image_src || "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?w=400&auto=format&fit=crop&q=80"}
                         alt={product.product_name}
                         fill
                         sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 16vw"
-                        className="object-contain filter drop-shadow-xs group-hover:scale-105 transition-transform duration-300 p-2"
+                        className="object-cover group-hover:scale-105 transition-transform duration-300"
                     />
-                </div>
-
-                {/* TÊN SẢN PHẨM (Khóa chuẩn 2 dòng với dấu 3 chấm line-clamp-2) */}
-                <h3
-                    className="font-bold text-xs sm:text-sm text-text-main line-clamp-2 h-10 leading-5 group-hover:text-primary transition-colors mb-2 overflow-hidden"
-                    title={product.product_name}
-                >
-                    {product.product_name}
-                </h3>
-
-                {/* GIÁ BÁN */}
-                <div className="flex items-baseline gap-2 mb-2 flex-wrap">
-                    <span className="text-sm sm:text-base font-black text-status-error">
-                        {formatPrice(currentPrice)}
-                    </span>
-                    {product.sale_price && (
-                        <span className="text-[11px] text-text-muted line-through font-medium">
-                            {formatPrice(product.price)}
-                        </span>
-                    )}
-                </div>
-
-                {/* ĐÁNH GIÁ & ĐÃ BÁN */}
-                <div className="flex items-center gap-1.5 text-[11px] text-text-muted mb-3.5">
-                    <span className="text-amber-500 font-bold flex items-center gap-0.5">
-                        <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-                        {Number(product.rating || 5).toFixed(1)}
-                    </span>
-                    <span>·</span>
-                    <span>Đã bán {product.sold}</span>
                 </div>
             </div>
 
-            {/* NÚT THÊM VÀO GIỎ HÀNG */}
-            <div className="pt-1">
-                <button
-                    onClick={handleAddToCart}
-                    disabled={isAdding || !product.in_stock}
-                    className="w-full py-2.5 px-3 rounded-xl bg-primary hover:bg-primary-hover text-primary-contrast text-xs font-semibold flex items-center justify-center gap-1.5 transition-all duration-200 shadow-sm hover:shadow-brand-sm active:scale-98 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-                >
-                    {isAdding ? (
-                        <>
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                            <span>Đang thêm...</span>
-                        </>
-                    ) : !product.in_stock ? (
-                        <span>Hết hàng</span>
-                    ) : (
-                        <>
-                            <ShoppingCart className="w-3.5 h-3.5" />
-                            <span>Thêm vào giỏ</span>
-                        </>
+            {/* NỘI DUNG SẢN PHẨM */}
+            <div className="flex flex-1 flex-col justify-between p-3 pt-2">
+                <div>
+                    {/* TÊN SẢN PHẨM */}
+                    <h3
+                        className="text-xs sm:text-sm text-text-main line-clamp-2 h-10 leading-5 group-hover:text-primary transition-colors mb-2 overflow-hidden"
+                        title={product.product_name}
+                    >
+                        {product.product_name}
+                    </h3>
+
+                    {/* GIÁ BÁN */}
+                    <div className="mb-2 flex flex-col">
+                        <span className="text-sm sm:text-base font-black text-price leading-tight">
+                            {formatPrice(currentPrice)}
+                        </span>
+                        {hasDiscount && (
+                            <div className="mt-1 flex items-center gap-1.5">
+                                <span className="text-xs sm:text-sm text-text-muted line-through">
+                                    {formatPrice(product.price)}
+                                </span>
+                                <span className="text-xs sm:text-sm font-medium text-price">
+                                    -{discount}%
+                                </span>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* ĐÁNH GIÁ & ĐÃ BÁN */}
+                    <div className="mb-2 flex items-center gap-1.5 text-[11px] font-medium text-text-sub">
+                        <span className="inline-flex items-center gap-1">
+                            <Star className="h-3.5 w-3.5 fill-accent text-accent" />
+                            <span>{Number(product.rating || 5).toFixed(1)}</span>
+                        </span>
+                        <span className="text-text-muted">•</span>
+                        <span>Đã bán {formatSold(product.sold)}</span>
+                    </div>
+
+                    {/* TIẾN ĐỘ FLASH SALE*/}
+                    {product.flash_sale?.status === FlashSaleSlotStatus.ACTIVE && (
+                        <FlashSaleProgressBar
+                            sold={product.flash_sale.flash_sold}
+                            total={product.flash_sale.flash_quantity}
+                            className="mb-3.5"
+                        />
                     )}
-                </button>
+                </div>
+
+                {/* NÚT THÊM VÀO GIỎ HÀNG */}
+                <div className="pt-1">
+                    <button
+                        onClick={handleAddToCart}
+                        disabled={isAdding || !product.in_stock}
+                        className="w-full py-2.5 px-3 rounded-xl bg-primary hover:bg-primary-hover text-primary-contrast text-xs font-semibold flex items-center justify-center gap-1.5 transition-all duration-200 shadow-sm hover:shadow-brand-sm active:scale-98 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                    >
+                        {isAdding ? (
+                            <>
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                <span>Đang thêm...</span>
+                            </>
+                        ) : !product.in_stock ? (
+                            <span>Hết hàng</span>
+                        ) : (
+                            <>
+                                <ShoppingCart className="w-3.5 h-3.5" />
+                                <span>Thêm vào giỏ</span>
+                            </>
+                        )}
+                    </button>
+                </div>
             </div>
         </div>
     );

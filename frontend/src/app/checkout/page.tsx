@@ -120,6 +120,11 @@ function ProductListCard({ previewData, isFetchingPreview }: { previewData: Chec
                             </span>
                             <span className="font-semibold text-price">{formatMoney(item.total_price)}</span>
                         </div>
+                        {item.fallback_reason && (
+                            <p className="mt-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] text-amber-900">
+                                {item.fallback_reason} Giá khuyến mãi thường đang được áp dụng.
+                            </p>
+                        )}
                     </div>
                 </div>
             ))}

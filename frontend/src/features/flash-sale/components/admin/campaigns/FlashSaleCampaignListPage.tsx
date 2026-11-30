@@ -17,6 +17,7 @@ import { flashSaleApi } from "@/features/flash-sale/api";
 import { CampaignFormModal } from "./CampaignFormModal";
 import { CloneCampaignModal } from "./CloneCampaignModal";
 import { parseErrorMessage } from "@/lib/axios/parseError";
+import { presentFlashSaleOperationError } from "@/features/flash-sale/utils/presentFlashSaleOperationError";
 import {
   formatFlashSaleDateTime,
   getCampaignTimeStatus,
@@ -35,6 +36,10 @@ import {
   FlashSaleCampaignPeriod,
   FlashSalePeriodLabel,
 } from "@/features/flash-sale/enums";
+import {
+  FLASH_SALE_ADMIN_COPY,
+  getFlashSaleToggleLabel,
+} from "@/features/flash-sale/constants/adminCopy";
 
 export default function FlashSaleCampaignListPage() {
   const router = useRouter();
@@ -48,6 +53,9 @@ export default function FlashSaleCampaignListPage() {
     FlashSaleActivityFilter.ALL,
   );
   const [loading, setLoading] = useState(true);
+  const [pendingCampaignIds, setPendingCampaignIds] = useState<Set<number>>(
+    new Set(),
+  );
   const [createOpen, setCreateOpen] = useState(false);
   const [editingCampaign, setEditingCampaign] =
     useState<FlashSaleCampaignDetailResponse | null>(null);
@@ -154,18 +162,48 @@ export default function FlashSaleCampaignListPage() {
   };
 
   const toggleActive = async (campaign: FlashSaleCampaignResponse) => {
-    const form = new FormData();
-    form.append("is_active", String(!campaign.is_active));
-    try {
-      await flashSaleApi.updateCampaign(campaign.campaign_id, form);
-      toast.success(
-        campaign.is_active
-          ? "Đã tạm dừng chiến dịch"
-          : "Đã kích hoạt chiến dịch",
+    if (pendingCampaignIds.has(campaign.campaign_id)) return;
+    const nextIsActive = !campaign.is_active;
+    setPendingCampaignIds((current) =>
+      new Set(current).add(campaign.campaign_id),
+    );
+    const updateCampaign = (isActive: boolean) =>
+      setCampaigns((current) =>
+        current.flatMap((item) => {
+          if (item.campaign_id !== campaign.campaign_id) return [item];
+          if (
+            (active === FlashSaleActivityFilter.ACTIVE && !isActive) ||
+            (active === FlashSaleActivityFilter.PAUSED && isActive)
+          ) {
+            return [];
+          }
+          return [{ ...item, is_active: isActive }];
+        }),
       );
-      await load(page);
+    updateCampaign(nextIsActive);
+    const form = new FormData();
+    form.append("is_active", String(nextIsActive));
+    try {
+      const updated = await flashSaleApi.updateCampaign(
+        campaign.campaign_id,
+        form,
+      );
+      updateCampaign(updated.is_active);
+      toast.success(
+        updated.is_active
+          ? FLASH_SALE_ADMIN_COPY.result.campaignEnabled
+          : FLASH_SALE_ADMIN_COPY.result.campaignPaused,
+      );
     } catch (error) {
-      toast.error(parseErrorMessage(error, "Không thể đổi trạng thái"));
+      updateCampaign(campaign.is_active);
+      presentFlashSaleOperationError(error, "Không thể đổi trạng thái chiến dịch");
+      await load(page);
+    } finally {
+      setPendingCampaignIds((current) => {
+        const next = new Set(current);
+        next.delete(campaign.campaign_id);
+        return next;
+      });
     }
   };
 
@@ -337,18 +375,33 @@ export default function FlashSaleCampaignListPage() {
                     <div className="flex items-center gap-1.5">
                       <Switch
                         checked={campaign.is_active}
+                        disabled={pendingCampaignIds.has(campaign.campaign_id)}
                         onCheckedChange={() => void toggleActive(campaign)}
-                        label={`${campaign.is_active ? FlashSaleActivityStatus.PAUSED : "Cho hoạt động"} ${campaign.name}`}
+                        label={getFlashSaleToggleLabel(
+                          campaign.is_active,
+                          "campaign",
+                          campaign.name,
+                        )}
                       />
+                      {pendingCampaignIds.has(campaign.campaign_id) && (
+                        <span role="status" className="text-[10px] text-text-muted">
+                          Đang lưu
+                        </span>
+                      )}
 
                       <button
                         type="button"
-                        disabled={campaign.is_active}
+                        disabled={
+                          campaign.is_active ||
+                          pendingCampaignIds.has(campaign.campaign_id)
+                        }
                         onClick={() => void openEditCampaign(campaign.campaign_id)}
                         title={
-                          campaign.is_active
-                            ? "Tạm ngưng trước khi chỉnh sửa"
-                            : "Chỉnh sửa"
+                          pendingCampaignIds.has(campaign.campaign_id)
+                            ? FLASH_SALE_ADMIN_COPY.activity.updatingBeforeEdit
+                            : campaign.is_active
+                              ? FLASH_SALE_ADMIN_COPY.activity.pauseCampaignBeforeEdit
+                              : "Chỉnh sửa"
                         }
                         aria-label={`Chỉnh sửa ${campaign.name}`}
                         className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-hover hover:text-text-main disabled:cursor-not-allowed disabled:opacity-40"

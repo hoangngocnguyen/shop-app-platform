@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Loader2, Plus, X } from "lucide-react";
 import type { ProductResponse } from "@/features/admin/product/types";
+import type { FlashSaleProductCandidate } from "@/features/flash-sale/types";
 import { ApplyFlashSaleDefaultsDialog } from "./ApplyFlashSaleDefaultsDialog";
 import { ProductPicker } from "./ProductPicker";
 import { SelectedProductsEditor } from "./SelectedProductsEditor";
@@ -22,6 +23,7 @@ interface AddFlashSaleItemModalProps {
   onConfirm: (payload: FlashSaleItemFormValues[]) => Promise<void> | void;
   products: ProductResponse[];
   unavailableProductIds?: ReadonlySet<number>;
+  scheduleConflicts?: Record<number, FlashSaleProductCandidate["schedule_conflicts"]>;
 }
 
 const DEFAULT_VALUES: FlashSaleItemDefaults = {
@@ -37,6 +39,7 @@ export const AddFlashSaleItemModal = ({
   onConfirm,
   products,
   unavailableProductIds = new Set<number>(),
+  scheduleConflicts = {},
 }: AddFlashSaleItemModalProps) => {
   const [showApplyConfirmation, setShowApplyConfirmation] = useState(false);
   const dialogRef = useRef<HTMLElement>(null);
@@ -190,6 +193,7 @@ export const AddFlashSaleItemModal = ({
               products={products}
               selectedIds={new Set(selectedIds)}
               unavailableProductIds={unavailableProductIds}
+          scheduleConflicts={scheduleConflicts}
               disabled={isSubmitting}
               onToggle={(product) => toggleProduct(product, defaults)}
             />

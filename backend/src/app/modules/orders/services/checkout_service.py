@@ -11,6 +11,7 @@ from pydantic import HttpUrl
 
 from src.app.core.exceptions import AppException, BadRequestException, NotFoundException
 from src.app.modules.flash_sales.model import FlashSaleItem
+from src.app.modules.flash_sales.pricing import resolve_effective_price
 from src.app.modules.flash_sales.repository import FlashSaleRepository
 from src.app.modules.orders.enums.order_enums import CheckoutType
 from src.app.modules.orders.repositories.repository import OrderRepository
@@ -37,7 +38,7 @@ class CheckoutService:
         # #1. Kiểm tra nếu có giá sale hợp lệ (lớn hơn 0), trả về sale_price
         if product.sale_price is not None and product.sale_price > Decimal("0.00"):
             return Decimal(str(product.sale_price))
-        
+
         # #2. Nếu không có sale_price, trả về giá niêm yết (price)
         return Decimal(str(product.price))
 
@@ -53,11 +54,12 @@ class CheckoutService:
         is_flash_sale = False
         fs_item_id = None
         allow_cod = True
+        bought = 0
 
         # #2. Kiểm tra điều kiện áp dụng Flash Sale nếu có thông tin flash sale item và user_id
         if fs_item is not None and user_id is not None:
             db = getattr(self.repository, "db", None)
-            
+
             # #2.1. Lấy số lượng sản phẩm flash sale mà user đã mua trước đó
             bought = (
                 FlashSaleRepository(db).get_user_purchased_count(
@@ -66,20 +68,14 @@ class CheckoutService:
                 if db is not None
                 else 0
             )
-            
+
             # #2.2. Tính số lượng tồn còn lại trong flash sale
-            remaining = max(0, fs_item.flash_quantity - fs_item.flash_sold)
-            
-            # #2.3. Kiểm tra xem số lượng mua có thỏa mãn hạn mức và tồn kho flash sale không
-            if remaining >= quantity and bought + quantity <= fs_item.limit_per_user:
-                is_flash_sale = True
-                fs_item_id = fs_item.flash_sale_item_id
-                allow_cod = fs_item.allow_cod
-                effective_price = Decimal(str(fs_item.flash_price))
-            else:
-                effective_price = self._determine_effective_price(product)
-        else:
-            effective_price = self._determine_effective_price(product)
+        pricing = resolve_effective_price(product, fs_item, bought, quantity)
+        effective_price = pricing.effective_price
+        if pricing.is_flash_sale_applied and fs_item is not None:
+            is_flash_sale = True
+            fs_item_id = fs_item.flash_sale_item_id
+            allow_cod = fs_item.allow_cod
 
         # #3. Tính tổng tiền cho item này
         total_price = effective_price * quantity
@@ -100,6 +96,7 @@ class CheckoutService:
             is_flash_sale=is_flash_sale,
             flash_sale_item_id=fs_item_id,
             allow_cod=allow_cod,
+            fallback_reason=pricing.fallback_reason,
         )
 
     # ==========================================================================
@@ -138,7 +135,9 @@ class CheckoutService:
 
             db = getattr(self.repository, "db", None)
             fs_map = (
-                FlashSaleRepository(db).get_active_items_for_products([item_req.product_id])
+                FlashSaleRepository(db).get_active_items_for_products(
+                    [item_req.product_id], include_sold_out=True
+                )
                 if db is not None
                 else {}
             )
@@ -174,7 +173,7 @@ class CheckoutService:
             db = getattr(self.repository, "db", None)
             fs_map = (
                 FlashSaleRepository(db).get_active_items_for_products(
-                    [ci.product_id for ci in cart_items]
+                    [ci.product_id for ci in cart_items], include_sold_out=True
                 )
                 if db is not None
                 else {}

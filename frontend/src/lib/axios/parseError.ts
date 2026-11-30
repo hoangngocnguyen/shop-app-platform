@@ -5,6 +5,7 @@ export interface ParsedError {
     message: string;
     errorCode: string;
     errors: Record<string, string>;
+    details: unknown;
 }
 
 export const parseError = (
@@ -17,6 +18,7 @@ export const parseError = (
             message: data.message || fallback,
             errorCode: data.error_code || "BUSINESS_ERROR",
             errors: data.errors || {},
+            details: data.details,
         };
     }
 
@@ -25,6 +27,7 @@ export const parseError = (
             message: "Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại mạng.",
             errorCode: "NETWORK_ERROR",
             errors: {},
+            details: undefined,
         };
     }
 
@@ -33,6 +36,7 @@ export const parseError = (
             message: err.message || fallback,
             errorCode: "CLIENT_ERROR",
             errors: {},
+            details: undefined,
         };
     }
 
@@ -40,6 +44,7 @@ export const parseError = (
         message: fallback,
         errorCode: "UNKNOWN_ERROR",
         errors: {},
+        details: undefined,
     };
 };
 
