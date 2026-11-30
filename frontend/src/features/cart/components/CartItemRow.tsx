@@ -1,5 +1,5 @@
 import React from "react";
-import { Minus, Plus, Edit3, Trash2, ShoppingBag } from "lucide-react";
+import { Minus, Plus, Edit3, Trash2, ShoppingBag, Zap } from "lucide-react";
 import { CartItemResponse } from "../types";
 import { formatPrice } from "@/lib/formatPrice";
 
@@ -64,9 +64,17 @@ export default function CartItemRow({
 
                 {/* Thông tin sản phẩm & Tăng giảm số lượng */}
                 <div className="space-y-1.5 flex-1 min-w-0">
-                    <h3 className="font-semibold text-sm sm:text-base text-text-main line-clamp-1">
-                        {item.product_name}
-                    </h3>
+                    <div className="flex items-center gap-2 flex-wrap">
+                        <h3 className="font-semibold text-sm sm:text-base text-text-main line-clamp-1">
+                            {item.product_name}
+                        </h3>
+                        {item.is_flash_sale && (
+                            <span className="inline-flex items-center gap-0.5 rounded-md bg-gradient-to-r from-orange-500 to-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                                <Zap className="w-2.5 h-2.5 fill-current" />
+                                Flash Sale
+                            </span>
+                        )}
+                    </div>
 
                     <div className="flex items-baseline gap-2 flex-wrap">
                         <span className="text-xs text-text-muted">Đơn giá:</span>

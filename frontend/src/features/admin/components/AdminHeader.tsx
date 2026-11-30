@@ -53,6 +53,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onOpenMobile }) => {
     if (pathname.startsWith(ROUTES.ADMIN.ORDERS)) return "Quản lý đơn hàng";
     if (pathname.startsWith(ROUTES.ADMIN.STATISTICS)) return "Thống kê";
     if (pathname.startsWith(ROUTES.ADMIN.USERS)) return "Quản lý người dùng";
+    if (pathname.startsWith(ROUTES.ADMIN.FLASH_SALES)) return "Quản lý Flash Sale"
     return "Trung tâm Quản trị";
   };
 

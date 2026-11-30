@@ -54,6 +54,10 @@ class Settings(BaseSettings):
     # Frontend Application
     FRONTEND_URL: str = Field(default="http://localhost:3000")
 
+    # Redis & Flash Sale
+    REDIS_URL: str = Field(default="redis://localhost:6379/0")
+    FLASH_SALE_PAYMENT_TIMEOUT_MINUTES: int = Field(default=15)
+
     # Supabase Admin API
     SUPABASE_SERVICE_ROLE_KEY: str = Field(default="")
 

@@ -9,6 +9,7 @@ import { useAuthStore } from "@/features/auth/stores/useAuthStore";
 import { useCartStore } from "@/features/cart/stores";
 import { toast } from "@/common/stores/useToastStore";
 import { ROUTES } from "@/constants/routes";
+import { CountdownTimer, FlashSaleProgressBar } from "@/features/flash-sale/components";
 
 interface ProductInfoProps {
     product: ProductDetailResponse;
@@ -148,16 +149,85 @@ export default function ProductInfo({ product }: ProductInfoProps) {
                 </div>
 
                 {/* KHỐI GIÁ SẢN PHẨM */}
-                <div className="p-4 sm:p-5 rounded-2xl bg-primary-light/30 border border-primary/20 flex items-baseline gap-3 flex-wrap">
-                    <span className="text-2xl sm:text-3xl font-black text-[#ef4444] tracking-tight">
-                        {formatPrice(product.price)}
-                    </span>
-                    {product.discount_percent && product.discount_percent > 0 && (
-                        <span className="px-2.5 py-0.5 rounded-lg bg-amber-400 text-amber-950 text-xs font-black">
-                            -{product.discount_percent}%
-                        </span>
-                    )}
-                </div>
+                {product.flash_sale && product.flash_sale.status === "ACTIVE" && product.flash_sale.remaining_quantity > 0 ? (
+                    <div className="rounded-2xl border border-rose-300 bg-gradient-to-br from-rose-50 via-surface-card to-orange-50 overflow-hidden shadow-xs">
+                        <div className="flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-orange-500 to-rose-600 px-4 py-2 text-white">
+                            <div className="flex items-center gap-1.5 text-xs sm:text-sm font-extrabold uppercase tracking-wide">
+                                <Zap className="w-4 h-4 fill-current" />
+                                <span>Flash Sale</span>
+                            </div>
+                            <div className="flex items-center gap-2 text-xs">
+                                <span className="text-white/90">Kết thúc sau:</span>
+                                <CountdownTimer targetTime={product.flash_sale.end_at} size="sm" />
+                            </div>
+                        </div>
+                        <div className="p-4 sm:p-5 space-y-3">
+                            <div className="flex items-baseline gap-3 flex-wrap">
+                                <span className="text-2xl sm:text-3xl font-black text-rose-600 tracking-tight">
+                                    {formatPrice(product.flash_sale.flash_price)}
+                                </span>
+                                <span className="text-sm text-text-muted line-through">
+                                    {formatPrice(product.price)}
+                                </span>
+                                {product.flash_sale.discount_percent && (
+                                    <span className="px-2.5 py-0.5 rounded-lg bg-rose-600 text-white text-xs font-black">
+                                        -{product.flash_sale.discount_percent}%
+                                    </span>
+                                )}
+                            </div>
+                            <FlashSaleProgressBar
+                                sold={product.flash_sale.flash_sold}
+                                total={product.flash_sale.flash_quantity}
+                            />
+                            <div className="flex flex-wrap items-center gap-2 text-xs text-text-sub">
+                                <span>
+                                    Giới hạn mua:{" "}
+                                    <strong className="text-text-main">
+                                        {product.flash_sale.limit_per_user} sản phẩm/khách
+                                    </strong>
+                                </span>
+                                {!product.flash_sale.allow_cod && (
+                                    <span className="rounded-md bg-amber-100 border border-amber-300 px-2 py-0.5 text-[11px] font-semibold text-amber-900">
+                                        Chỉ thanh toán Online (Hạn{" "}
+                                        {product.flash_sale.payment_timeout_minutes} phút)
+                                    </span>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                ) : (
+                    <div className="space-y-2">
+                        <div className="p-4 sm:p-5 rounded-2xl bg-primary-light/30 border border-primary/20 flex items-baseline gap-3 flex-wrap">
+                            <span className="text-2xl sm:text-3xl font-black text-[#ef4444] tracking-tight">
+                                {formatPrice(product.sale_price ?? product.price)}
+                            </span>
+                            {product.sale_price && (
+                                <span className="text-sm text-text-muted line-through">
+                                    {formatPrice(product.price)}
+                                </span>
+                            )}
+                            {product.discount_percent && product.discount_percent > 0 && (
+                                <span className="px-2.5 py-0.5 rounded-lg bg-amber-400 text-amber-950 text-xs font-black">
+                                    -{product.discount_percent}%
+                                </span>
+                            )}
+                        </div>
+                        {product.flash_sale && product.flash_sale.status === "UPCOMING" && (
+                            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+                                <span className="font-semibold">
+                                    ⚡ Sắp mở Flash Sale giá{" "}
+                                    <strong className="text-rose-600">
+                                        {formatPrice(product.flash_sale.flash_price)}
+                                    </strong>
+                                </span>
+                                <div className="flex items-center gap-1.5">
+                                    <span>Bắt đầu sau:</span>
+                                    <CountdownTimer targetTime={product.flash_sale.start_at} size="sm" />
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                )}
 
                 {/* BỘ CHỌN SỐ LƯỢNG */}
                 <div className="pt-2 space-y-2">

@@ -451,9 +451,23 @@ class OrderRepository:
             product.sold += quantity
 
     def restore_inventory(self, order: Order) -> None:
-        """Hoàn trả tồn kho và giảm số lượng bán khi đơn hàng bị hủy."""
+        """Hoàn trả tồn kho, số lượng bán và suất Flash Sale (nếu có) khi đơn hàng bị hủy."""
+        from src.app.core.redis import FlashSaleRedisService
+        from src.app.modules.flash_sales.repository import FlashSaleRepository
+
+        fs_repo = FlashSaleRepository(self.db)
+        decrement_user = order.cancelled_by_type in ("ADMIN", "SHOP_OWNER")
+
         for item in order.order_details:
             product = self.get_product_by_id(item.product_id)
             if product:
                 product.quantity += item.quantity
                 product.sold = max(0, product.sold - item.quantity)
+            if item.flash_sale_item_id:
+                fs_repo.restore_flash_sold(item.flash_sale_item_id, item.quantity)
+                FlashSaleRedisService.release_item(
+                    flash_sale_item_id=item.flash_sale_item_id,
+                    user_id=str(order.user_id),
+                    quantity=item.quantity,
+                    decrement_user_count=decrement_user,
+                )

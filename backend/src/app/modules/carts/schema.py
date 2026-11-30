@@ -47,6 +47,11 @@ class CartItemResponse(BaseModel):
     quantity: int
     subtotal: Decimal
     stock_quantity: int
+    is_flash_sale: bool = False
+    flash_sale_item_id: int | None = None
+    flash_sale_allow_cod: bool = True
+    flash_sale_limit_per_user: int | None = None
+    flash_sale_remaining: int | None = None
 
     model_config = ConfigDict(from_attributes=True)
 

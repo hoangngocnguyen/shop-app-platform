@@ -9,9 +9,13 @@ from src.app.core.config import settings
 from src.app.core.database import Base
 from src.app.modules.banners.models import Banner  # noqa: F401
 from src.app.modules.carts.model import Cart, CartItem  # noqa: F401
-from src.app.modules.chat.model import ProductEmbedding  # noqa: F401
 from src.app.modules.categories.model import Category  # noqa: F401
-from src.app.modules.posts.model import Post, Topic  # noqa: F401
+from src.app.modules.chat.model import ProductEmbedding  # noqa: F401
+from src.app.modules.flash_sales.model import (  # noqa: F401
+    FlashSaleCampaign,
+    FlashSaleItem,
+    FlashSaleSlot,
+)
 from src.app.modules.locations.model import (  # noqa: F401
     AdministrativeRegion,
     AdministrativeUnit,
@@ -20,6 +24,7 @@ from src.app.modules.locations.model import (  # noqa: F401
     Ward,
 )
 from src.app.modules.orders.model import Order, OrderDetail, OrderLog  # noqa: F401
+from src.app.modules.posts.model import Post, Topic  # noqa: F401
 from src.app.modules.products.model import Product  # noqa: F401
 from src.app.modules.roles.model import Role  # noqa: F401
 from src.app.modules.shipper.model import Shipper  # noqa: F401

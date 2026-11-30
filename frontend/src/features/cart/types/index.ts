@@ -35,6 +35,11 @@ export interface CartItemResponse {
     quantity: number;
     subtotal: CartMoney;
     stock_quantity: number;
+    is_flash_sale?: boolean;
+    flash_sale_item_id?: number | null;
+    flash_sale_allow_cod?: boolean;
+    flash_sale_limit_per_user?: number | null;
+    flash_sale_remaining?: number | null;
 }
 
 export interface CartResponse {

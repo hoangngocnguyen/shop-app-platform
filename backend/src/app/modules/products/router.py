@@ -1,10 +1,12 @@
 from decimal import Decimal
+
 from fastapi import APIRouter, Depends, Path, Query, status
 from sqlalchemy.orm import Session
 
 from src.app.core.database import get_db
 from src.app.core.pagination import PaginatedResponse, PaginationParams
 from src.app.core.response import ApiResponse, success_response
+from src.app.modules.flash_sales.service import FlashSaleService
 from src.app.modules.products.schema import (
     PriceOptionDTO,
     PublicProductDetailResponse,
@@ -47,7 +49,10 @@ def get_price_options() -> ApiResponse[list[PriceOptionDTO]]:
 def get_products(
     page: int = Query(default=1, ge=1, description="Số trang hiện tại (bắt đầu từ 1)"),
     page_size: int = Query(
-        default=12, ge=1, le=100, description="Số lượng mục mỗi trang (mặc định phía Client là 12)"
+        default=12,
+        ge=1,
+        le=100,
+        description="Số lượng mục mỗi trang (mặc định phía Client là 12)",
     ),
     category_slug: str | None = Query(
         default=None, description="Lọc theo slug danh mục (VD: dien-thoai, laptop)"
@@ -60,10 +65,10 @@ def get_products(
         description="Key dải giá cố định: duoi-500k, 500k-1trieu, 1trieu-3trieu, 3trieu-5trieu, tren-5trieu",
     ),
     min_price: Decimal | None = Query(
-        default=None, ge=Decimal("0"), description="Giá sàn tùy chỉnh (VNĐ)"
+        default=None, ge=0, description="Giá sàn tùy chỉnh (VNĐ)"
     ),
     max_price: Decimal | None = Query(
-        default=None, ge=Decimal("0"), description="Giá trần tùy chỉnh (VNĐ)"
+        default=None, ge=0, description="Giá trần tùy chỉnh (VNĐ)"
     ),
     sort_by: str = Query(
         default="newest",
@@ -75,11 +80,12 @@ def get_products(
     Endpoint tìm kiếm & lọc sản phẩm nâng cao:
     - **search**: Nếu có truyền từ khóa search, hệ thống ưu tiên reset về page = 1.
     """
-    # Auto reset page: Nếu người dùng nhập từ khóa tìm kiếm mới, bắt đầu từ trang 1
+    # #1. Auto reset page: Nếu người dùng nhập từ khóa tìm kiếm mới, bắt đầu từ trang 1
     current_page = 1 if (search and page == 1) else page
     pagination = PaginationParams(page=current_page, page_size=page_size)
 
-    result = ProductService.get_public_products(
+    # #2. Lấy danh sách sản phẩm phân trang (trả về PaginatedResponse chứa các ORM Product)
+    paginated_result = ProductService.get_public_products(
         db=db,
         pagination=pagination,
         category_slug=category_slug,
@@ -89,6 +95,20 @@ def get_products(
         max_price=max_price,
         sort_by=sort_by,
     )
+
+    # #3. Chuyển đổi danh sách Product ORM sang PublicProductResponse DTOs
+    public_items = [
+        PublicProductResponse.model_validate(p) for p in paginated_result.items
+    ]
+    result = PaginatedResponse[PublicProductResponse](
+        items=public_items,
+        total=paginated_result.total,
+        page=paginated_result.page,
+        page_size=paginated_result.page_size,
+        total_pages=paginated_result.total_pages,
+    )
+
+    # #4. Trả về kết quả thành công
     return success_response(
         data=result,
         message="Lấy danh sách sản phẩm thành công",
@@ -109,9 +129,18 @@ def get_product_detail(
     """
     Endpoint lấy chi tiết sản phẩm:
     """
+    # #1. Lấy thông tin sản phẩm từ database (ORM model)
     product = ProductService.get_product_detail(db=db, product_id=id)
+
+    # #2. Chuyển đổi ORM model sang Pydantic DTO (PublicProductDetailResponse)
+    product_detail = PublicProductDetailResponse.model_validate(product)
+
+    # #3. Lấy thông tin flash sale và gán vào DTO
+    product_detail.flash_sale = FlashSaleService(db).get_product_flash_sale_info(id)
+
+    # #4. Trả về response thành công
     return success_response(
-        data=product,
+        data=product_detail,
         message="Lấy thông tin chi tiết sản phẩm thành công",
     )
 
@@ -125,14 +154,24 @@ def get_product_detail(
 )
 def get_related_products(
     id: int = Path(..., description="ID sản phẩm đang xem"),
-    limit: int = Query(default=4, ge=1, le=20, description="Số lượng sản phẩm liên quan cần lấy"),
+    limit: int = Query(
+        default=4, ge=1, le=20, description="Số lượng sản phẩm liên quan cần lấy"
+    ),
     db: Session = Depends(get_db),
 ) -> ApiResponse[list[PublicProductResponse]]:
     """
     Endpoint lấy sản phẩm liên quan:
     """
-    related = ProductService.get_related_products(db=db, product_id=id, limit=limit)
+    # #1. Lấy danh sách sản phẩm liên quan từ service (dạng ORM Product)
+    related_products = ProductService.get_related_products(
+        db=db, product_id=id, limit=limit
+    )
+
+    # #2. Chuyển đổi danh sách ORM Product sang danh sách PublicProductResponse DTOs
+    public_related = [PublicProductResponse.model_validate(p) for p in related_products]
+
+    # #3. Trả về kết quả thành công
     return success_response(
-        data=related,
+        data=public_related,
         message="Lấy danh sách sản phẩm liên quan thành công",
     )
