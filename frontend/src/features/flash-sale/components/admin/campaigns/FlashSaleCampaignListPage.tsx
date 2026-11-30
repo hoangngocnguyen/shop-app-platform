@@ -48,6 +48,9 @@ export default function FlashSaleCampaignListPage() {
     FlashSaleActivityFilter.ALL,
   );
   const [loading, setLoading] = useState(true);
+  const [pendingCampaignIds, setPendingCampaignIds] = useState<Set<number>>(
+    new Set(),
+  );
   const [createOpen, setCreateOpen] = useState(false);
   const [editingCampaign, setEditingCampaign] =
     useState<FlashSaleCampaignDetailResponse | null>(null);
@@ -154,18 +157,46 @@ export default function FlashSaleCampaignListPage() {
   };
 
   const toggleActive = async (campaign: FlashSaleCampaignResponse) => {
-    const form = new FormData();
-    form.append("is_active", String(!campaign.is_active));
-    try {
-      await flashSaleApi.updateCampaign(campaign.campaign_id, form);
-      toast.success(
-        campaign.is_active
-          ? "Đã tạm dừng chiến dịch"
-          : "Đã kích hoạt chiến dịch",
+    if (pendingCampaignIds.has(campaign.campaign_id)) return;
+    const nextIsActive = !campaign.is_active;
+    setPendingCampaignIds((current) =>
+      new Set(current).add(campaign.campaign_id),
+    );
+    const updateCampaign = (isActive: boolean) =>
+      setCampaigns((current) =>
+        current.flatMap((item) => {
+          if (item.campaign_id !== campaign.campaign_id) return [item];
+          if (
+            (active === FlashSaleActivityFilter.ACTIVE && !isActive) ||
+            (active === FlashSaleActivityFilter.PAUSED && isActive)
+          ) {
+            return [];
+          }
+          return [{ ...item, is_active: isActive }];
+        }),
       );
-      await load(page);
+    updateCampaign(nextIsActive);
+    const form = new FormData();
+    form.append("is_active", String(nextIsActive));
+    try {
+      const updated = await flashSaleApi.updateCampaign(
+        campaign.campaign_id,
+        form,
+      );
+      updateCampaign(updated.is_active);
+      toast.success(
+        updated.is_active ? "Đã kích hoạt chiến dịch" : "Đã tạm dừng chiến dịch",
+      );
     } catch (error) {
+      updateCampaign(campaign.is_active);
       toast.error(parseErrorMessage(error, "Không thể đổi trạng thái"));
+      await load(page);
+    } finally {
+      setPendingCampaignIds((current) => {
+        const next = new Set(current);
+        next.delete(campaign.campaign_id);
+        return next;
+      });
     }
   };
 
@@ -337,18 +368,29 @@ export default function FlashSaleCampaignListPage() {
                     <div className="flex items-center gap-1.5">
                       <Switch
                         checked={campaign.is_active}
+                        disabled={pendingCampaignIds.has(campaign.campaign_id)}
                         onCheckedChange={() => void toggleActive(campaign)}
                         label={`${campaign.is_active ? FlashSaleActivityStatus.PAUSED : "Cho hoạt động"} ${campaign.name}`}
                       />
+                      {pendingCampaignIds.has(campaign.campaign_id) && (
+                        <span role="status" className="text-[10px] text-text-muted">
+                          Đang lưu
+                        </span>
+                      )}
 
                       <button
                         type="button"
-                        disabled={campaign.is_active}
+                        disabled={
+                          campaign.is_active ||
+                          pendingCampaignIds.has(campaign.campaign_id)
+                        }
                         onClick={() => void openEditCampaign(campaign.campaign_id)}
                         title={
-                          campaign.is_active
-                            ? "Tạm ngưng trước khi chỉnh sửa"
-                            : "Chỉnh sửa"
+                          pendingCampaignIds.has(campaign.campaign_id)
+                            ? "Đang cập nhật trạng thái. Vui lòng đợi trước khi chỉnh sửa."
+                            : campaign.is_active
+                              ? "Tạm ngưng trước khi chỉnh sửa"
+                              : "Chỉnh sửa"
                         }
                         aria-label={`Chỉnh sửa ${campaign.name}`}
                         className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-hover hover:text-text-main disabled:cursor-not-allowed disabled:opacity-40"

@@ -7,6 +7,8 @@ import type { FlashSaleSlotResponse } from "@/features/flash-sale/types";
 interface FlashSaleSlotActionsMenuProps {
   slot: FlashSaleSlotResponse;
   warming: boolean;
+  slotPending?: boolean;
+  bulkPending?: boolean;
   onEdit: () => void;
   onWarmup: () => void;
   onActivateAll: () => void;
@@ -20,6 +22,8 @@ const actionClass =
 export function FlashSaleSlotActionsMenu({
   slot,
   warming,
+  slotPending = false,
+  bulkPending = false,
   onEdit,
   onWarmup,
   onActivateAll,
@@ -65,11 +69,13 @@ export function FlashSaleSlotActionsMenu({
     >
       <button
         type="button"
+        disabled={slotPending}
         aria-label="Thao tác khác với khung giờ"
         aria-expanded={open}
         aria-controls={menuId}
         onClick={() => setOpen((current) => !current)}
-        className="flex h-10 w-10 items-center justify-center rounded-lg border border-surface-border text-text-sub transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        title={slotPending ? "Đang cập nhật trạng thái khung giờ" : undefined}
+        className="flex h-10 w-10 items-center justify-center rounded-lg border border-surface-border text-text-sub transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-wait disabled:opacity-50"
       >
         <MoreHorizontal className="h-5 w-5" />
       </button>
@@ -83,7 +89,8 @@ export function FlashSaleSlotActionsMenu({
           <button
             type="button"
             role="menuitem"
-            disabled={slot.is_active}
+            disabled={slot.is_active || slotPending}
+            title={slotPending ? "Đang cập nhật trạng thái khung giờ" : undefined}
             onClick={() => closeAndRun(onEdit)}
             className={`${actionClass} w-full text-left whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed`}
           >
@@ -107,6 +114,7 @@ export function FlashSaleSlotActionsMenu({
               <button
                 type="button"
                 role="menuitem"
+                disabled={bulkPending}
                 onClick={() => closeAndRun(onActivateAll)}
                 className={`${actionClass} w-full text-left whitespace-nowrap`}
               >
@@ -115,6 +123,7 @@ export function FlashSaleSlotActionsMenu({
               <button
                 type="button"
                 role="menuitem"
+                disabled={bulkPending}
                 onClick={() => closeAndRun(onPauseAll)}
                 className={`${actionClass} w-full text-left whitespace-nowrap`}
               >

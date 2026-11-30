@@ -16,6 +16,9 @@ import { FlashSaleSlotActionsMenu } from "./FlashSaleSlotActionsMenu";
 interface FlashSaleSlotPanelProps {
   slot: FlashSaleSlotResponse;
   warming: boolean;
+  slotPending?: boolean;
+  bulkPending?: boolean;
+  pendingItemIds?: ReadonlySet<number>;
   onToggleSlot: () => void;
   onAddItem: () => void;
   onEditSlot: () => void;
@@ -31,6 +34,9 @@ interface FlashSaleSlotPanelProps {
 export function FlashSaleSlotPanel({
   slot,
   warming,
+  slotPending = false,
+  bulkPending = false,
+  pendingItemIds = new Set<number>(),
   onToggleSlot,
   onAddItem,
   onEditSlot,
@@ -95,8 +101,14 @@ export function FlashSaleSlotPanel({
 
         <div className="flex shrink-0 flex-wrap items-center gap-2.5 self-end sm:self-center">
           <div className="inline-flex items-center gap-2 px-2.5 py-1.5">
+            {slotPending && (
+              <span role="status" className="text-xs text-text-muted">
+                Đang lưu
+              </span>
+            )}
             <Switch
               checked={slot.is_active}
+              disabled={slotPending}
               onCheckedChange={onToggleSlot}
               label={`${slot.is_active ? "Tạm ngưng" : "Cho hoạt động"} khung giờ ${slot.title || slot.slot_id}`}
             />
@@ -122,6 +134,8 @@ export function FlashSaleSlotPanel({
           <FlashSaleSlotActionsMenu
             slot={slot}
             warming={warming}
+            slotPending={slotPending}
+            bulkPending={bulkPending}
             onEdit={onEditSlot}
             onWarmup={onWarmup}
             onActivateAll={onActivateAll}
@@ -145,6 +159,7 @@ export function FlashSaleSlotPanel({
       ) : (
         <FlashSaleItemsTable
           items={slot.items}
+          pendingItemIds={pendingItemIds}
           onToggle={onToggleItem}
           onEdit={onEditItem}
           onDelete={onDeleteItem}

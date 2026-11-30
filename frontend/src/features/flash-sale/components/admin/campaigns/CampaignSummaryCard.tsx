@@ -12,6 +12,7 @@ interface CampaignSummaryCardProps {
   slotCount: number;
   productCount: number;
   totalSold: number;
+  pending?: boolean;
   onToggle: () => void;
   onEdit: () => void;
 }
@@ -21,6 +22,7 @@ export function CampaignSummaryCard({
   slotCount,
   productCount,
   totalSold,
+  pending = false,
   onToggle,
   onEdit,
 }: CampaignSummaryCardProps) {
@@ -70,16 +72,24 @@ export function CampaignSummaryCard({
         </div>
 
         <div className="flex shrink-0 items-center gap-2.5 self-end sm:self-center">
+          {pending && (
+            <span role="status" className="text-xs text-text-muted">
+              Đang lưu
+            </span>
+          )}
           <Switch
             checked={campaign.is_active}
+            disabled={pending}
             onCheckedChange={onToggle}
             label={`${campaign.is_active ? FlashSaleActivityStatus.PAUSED : "Cho hoạt động"} chiến dịch ${campaign.name}`}
           />
           <button
             type="button"
-            disabled={campaign.is_active}
+            disabled={campaign.is_active || pending}
             title={
-              campaign.is_active
+              pending
+                ? "Đang cập nhật trạng thái. Vui lòng đợi trước khi chỉnh sửa."
+                : campaign.is_active
                 ? "Tạm ngưng trước khi chỉnh sửa"
                 : "Chỉnh sửa chiến dịch"
             }
