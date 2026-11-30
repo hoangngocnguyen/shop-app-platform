@@ -6,6 +6,16 @@ export interface ProductResponse {
     product_name: string;
     price: number | string;
     sale_price: number | string | null;
+    effective_price?: number | string | null;
+    flash_sale?: {
+        flash_sale_item_id: number;
+        status: "ACTIVE" | "UPCOMING" | "ENDED";
+        flash_price: number | string;
+        remaining_quantity: number;
+        flash_quantity: number;
+        flash_sold: number;
+        limit_per_user: number;
+    } | null;
     discount_percent: number | null;
     in_stock: boolean;
     sold: number;

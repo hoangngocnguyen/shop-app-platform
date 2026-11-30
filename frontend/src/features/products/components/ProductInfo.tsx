@@ -149,7 +149,7 @@ export default function ProductInfo({ product }: ProductInfoProps) {
                 </div>
 
                 {/* KHỐI GIÁ SẢN PHẨM */}
-                {product.flash_sale && product.flash_sale.status === "ACTIVE" && product.flash_sale.remaining_quantity > 0 ? (
+                {product.flash_sale && product.flash_sale.status === "ACTIVE" && product.flash_sale.remaining_quantity > 0 && product.flash_sale.eligible !== false ? (
                     <div className="rounded-2xl border border-rose-300 bg-gradient-to-br from-rose-50 via-surface-card to-orange-50 overflow-hidden shadow-xs">
                         <div className="flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-orange-500 to-rose-600 px-4 py-2 text-white">
                             <div className="flex items-center gap-1.5 text-xs sm:text-sm font-extrabold uppercase tracking-wide">
@@ -199,7 +199,7 @@ export default function ProductInfo({ product }: ProductInfoProps) {
                     <div className="space-y-2">
                         <div className="p-4 sm:p-5 rounded-2xl bg-primary-light/30 border border-primary/20 flex items-baseline gap-3 flex-wrap">
                             <span className="text-2xl sm:text-3xl font-black text-[#ef4444] tracking-tight">
-                                {formatPrice(product.sale_price ?? product.price)}
+                                {formatPrice(product.effective_price ?? product.sale_price ?? product.price)}
                             </span>
                             {product.sale_price && (
                                 <span className="text-sm text-text-muted line-through">
@@ -225,6 +225,9 @@ export default function ProductInfo({ product }: ProductInfoProps) {
                                     <CountdownTimer targetTime={product.flash_sale.start_at} size="sm" />
                                 </div>
                             </div>
+                        )}
+                        {product.flash_sale?.fallback_reason && (
+                            <p className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-900">{product.flash_sale.fallback_reason} Giá hiện tại áp dụng theo khuyến mãi thường.</p>
                         )}
                     </div>
                 )}

@@ -124,7 +124,7 @@ export default function FlashSalePage() {
         </div>
 
         {isLoading ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
             {Array.from({ length: 10 }).map((_, idx) => (
               <div
                 key={idx}
@@ -171,7 +171,7 @@ export default function FlashSalePage() {
             </div>
 
             {currentSlot && currentSlot.items.length > 0 ? (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
                 {currentSlot.items.map((item) => (
                   <FlashSaleProductCard
                     key={item.flash_sale_item_id}

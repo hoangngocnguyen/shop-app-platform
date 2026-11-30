@@ -132,6 +132,11 @@ export default function CartItemRow({
                     <p className="text-sm font-semibold text-status-error">
                         Thành tiền: {formatPrice(item.subtotal)}
                     </p>
+                    {item.fallback_reason && (
+                        <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-2 py-1">
+                            {item.fallback_reason} Giá khuyến mãi thường đang được áp dụng.
+                        </p>
+                    )}
                 </div>
             </div>
 
