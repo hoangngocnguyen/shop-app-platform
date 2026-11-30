@@ -10,6 +10,9 @@ import { useCartStore } from "@/features/cart/stores";
 import { useAuthStore } from "@/features/auth/stores/useAuthStore";
 import { toast } from "@/common/stores/useToastStore";
 import { useRouter } from "next/navigation";
+import formatSold from "@/common/utils/formatSold";
+import { FlashSaleSlotStatus } from "@/features/flash-sale/enums";
+import { FlashSaleProgressBar } from "@/features/flash-sale/components";
 
 interface ProductCardProps {
     product: ProductResponse;
@@ -104,46 +107,39 @@ export default function ProductCard({ product }: ProductCardProps) {
                     </h3>
 
                     {/* GIÁ BÁN */}
-                    <div className="flex items-baseline gap-2 mb-2 flex-wrap">
-                        <span className="text-sm sm:text-base font-black text-price">
+                    <div className="mb-2 flex flex-col">
+                        <span className="text-sm sm:text-base font-black text-price leading-tight">
                             {formatPrice(currentPrice)}
                         </span>
                         {hasDiscount && (
-                            <span className="text-xs sm:text-sm text-text-muted line-through font-medium">
-                                {formatPrice(product.price)}
-                            </span>
+                            <div className="mt-1 flex items-center gap-1.5">
+                                <span className="text-xs sm:text-sm text-text-muted line-through">
+                                    {formatPrice(product.price)}
+                                </span>
+                                <span className="text-xs sm:text-sm font-medium text-price">
+                                    -{discount}%
+                                </span>
+                            </div>
                         )}
                     </div>
 
                     {/* ĐÁNH GIÁ & ĐÃ BÁN */}
-                    <div className="mb-2 flex items-center gap-1.5 text-[11px] text-text-muted">
-                        <span className="flex items-center gap-0.5 font-bold text-amber-500">
-                            <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
-                            {Number(product.rating || 5).toFixed(1)}
+                    <div className="mb-2 flex items-center gap-1.5 text-[11px] font-medium text-text-sub">
+                        <span className="inline-flex items-center gap-1">
+                            <Star className="h-3.5 w-3.5 fill-accent text-accent" />
+                            <span>{Number(product.rating || 5).toFixed(1)}</span>
                         </span>
-                        <span>·</span>
-                        <span>Đã bán {product.sold}</span>
+                        <span className="text-text-muted">•</span>
+                        <span>Đã bán {formatSold(product.sold)}</span>
                     </div>
 
                     {/* TIẾN ĐỘ FLASH SALE*/}
-                    {product.flash_sale?.status === "ACTIVE" && (
-                        <div
-                            className="relative mb-3.5 flex h-5 w-full items-center justify-center overflow-hidden rounded-full bg-primary-light"
-                            aria-label={`Đã bán ${product.flash_sale.flash_sold} trên ${product.flash_sale.flash_quantity} suất Flash Sale`}
-                        >
-                            <div
-                                className="absolute inset-y-0 left-0 bg-gradient-to-r from-primary-light via-primary/40 to-primary transition-all duration-300"
-                                style={{
-                                    width: `${Math.min(100, Math.round((product.flash_sale.flash_sold / Math.max(1, product.flash_sale.flash_quantity)) * 100))}%`,
-                                }}
-                            />
-
-                            <Flame className="absolute left-1.5 z-10 h-3.5 w-3.5 fill-primary text-primary" />
-
-                            <span className="relative z-10 text-[11px] font-semibold text-text-main">
-                                {product.flash_sale.flash_sold}/{product.flash_sale.flash_quantity} Suất
-                            </span>
-                        </div>
+                    {product.flash_sale?.status === FlashSaleSlotStatus.ACTIVE && (
+                        <FlashSaleProgressBar
+                            sold={product.flash_sale.flash_sold}
+                            total={product.flash_sale.flash_quantity}
+                            className="mb-3.5"
+                        />
                     )}
                 </div>
 

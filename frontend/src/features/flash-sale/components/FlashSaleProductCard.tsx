@@ -3,7 +3,6 @@
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Zap } from "lucide-react";
 import { ROUTES } from "@/constants/routes";
 import { formatPrice } from "@/lib/formatPrice";
 import type { FlashSaleItemResponse } from "../types";
@@ -43,13 +42,6 @@ export const FlashSaleProductCard: React.FC<FlashSaleProductCardProps> = ({
           </div>
         )}
 
-        {/* Badge giảm giá */}
-        {item.discount_percent && (
-          <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-0.5 rounded-lg bg-linear-to-r from-orange-500 to-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white shadow-sm">
-            <Zap className="w-3 h-3 fill-current" />-{item.discount_percent}%
-          </span>
-        )}
-
         {/* Trạng thái hết suất */}
         {isSoldOut && !isUpcoming && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/45">
@@ -79,13 +71,18 @@ export const FlashSaleProductCard: React.FC<FlashSaleProductCardProps> = ({
 
         {/* Giá & Tiến độ bán */}
         <div className="mt-2.5 space-y-2">
-          <div className="flex items-baseline gap-2 flex-wrap">
+          <div className="flex items-baseline flex-wrap">
             <span className="text-sm sm:text-base font-bold text-price">
               {formatPrice(item.flash_price)}
             </span>
-            <span className="text-xs sm:text-sm text-text-muted line-through">
-              {formatPrice(item.original_price)}
-            </span>
+            <div className="mt-1 flex items-center gap-1.5">
+              <span className="text-xs sm:text-sm text-text-muted line-through">
+                {formatPrice(item.original_price)}
+              </span>
+              <span className="text-xs sm:text-sm font-medium text-price">
+                -{item.discount_percent}%
+              </span>
+            </div>
           </div>
 
           {isUpcoming ? (

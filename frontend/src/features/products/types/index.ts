@@ -1,5 +1,5 @@
 import { CategoryResponse } from "@/features/categories/types";
-import type { ProductFlashSaleInfo } from "@/features/flash-sale/types";
+import type { FlashSaleSlotStatus, ProductFlashSaleInfo } from "@/features/flash-sale/types";
 
 export interface ProductResponse {
     product_id: number;
@@ -9,7 +9,7 @@ export interface ProductResponse {
     effective_price?: number | string | null;
     flash_sale?: {
         flash_sale_item_id: number;
-        status: "ACTIVE" | "UPCOMING" | "ENDED";
+        status: FlashSaleSlotStatus;
         flash_price: number | string;
         remaining_quantity: number;
         flash_quantity: number;

@@ -100,6 +100,7 @@ export const HomeFlashSaleSection: React.FC = () => {
               serverTime={data.server_time}
               onExpire={loadFlashSale}
               size="sm"
+              variant="rose"
             />
           </div>
         </div>
