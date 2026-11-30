@@ -2,6 +2,8 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 
+from src.app.modules.flash_sales.pricing import FlashSaleFallbackReason
+
 
 class CartItemBase(BaseModel):
     product_id: int = Field(..., gt=0, description="ID sản phẩm")
@@ -52,6 +54,7 @@ class CartItemResponse(BaseModel):
     flash_sale_allow_cod: bool = True
     flash_sale_limit_per_user: int | None = None
     flash_sale_remaining: int | None = None
+    fallback_reason: FlashSaleFallbackReason | None = None
 
     model_config = ConfigDict(from_attributes=True)
 

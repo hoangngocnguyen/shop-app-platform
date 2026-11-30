@@ -15,6 +15,7 @@ from src.app.modules.carts.schema import (
     SyncCartRequest,
     UpdateCartItemRequest,
 )
+from src.app.modules.flash_sales.pricing import resolve_effective_price
 from src.app.modules.flash_sales.repository import FlashSaleRepository
 from src.app.modules.products.model import Product
 
@@ -76,16 +77,19 @@ class CartService:
 
     @classmethod
     def _build_cart_item_response(
-        cls, item: CartItem, flash_sale_item=None
+        cls, item: CartItem, flash_sale_item=None, user_purchased_count: int = 0
     ) -> CartItemResponse:
         # #1. Lấy thông tin cơ bản của sản phẩm và giá gốc
         product = item.product
         price = Decimal(str(product.price))
 
         # #2. Xác định giá bán và thông tin flash sale (nếu có) hoặc giá thường
-        if flash_sale_item is not None:
-            effective_price = Decimal(str(flash_sale_item.flash_price))
-            discount_percent = flash_sale_item.discount_percent
+        pricing = resolve_effective_price(
+            product, flash_sale_item, user_purchased_count, item.quantity
+        )
+        if pricing.is_flash_sale_applied:
+            effective_price = pricing.effective_price
+            discount_percent = pricing.discount_percent
             is_fs = True
             fs_id = flash_sale_item.flash_sale_item_id
             fs_allow_cod = flash_sale_item.allow_cod
@@ -94,10 +98,8 @@ class CartService:
                 0, flash_sale_item.flash_quantity - flash_sale_item.flash_sold
             )
         else:
-            effective_price = (
-                product.sale_price if product.sale_price is not None else product.price
-            )
-            discount_percent = product.discount_percent
+            effective_price = pricing.effective_price
+            discount_percent = pricing.discount_percent
             is_fs = False
             fs_id = None
             fs_allow_cod = True
@@ -125,6 +127,7 @@ class CartService:
             flash_sale_allow_cod=fs_allow_cod,
             flash_sale_limit_per_user=fs_limit,
             flash_sale_remaining=fs_remaining,
+            fallback_reason=pricing.fallback_reason,
         )
 
     @classmethod
@@ -137,14 +140,25 @@ class CartService:
 
         # #1. Lấy map thông tin flash sale cho các sản phẩm trong giỏ hàng (nếu có db)
         fs_map = {}
+        fs_repo = FlashSaleRepository(db) if db is not None else None
         if db is not None and cart.cart_items:
             product_ids = [ci.product_id for ci in cart.cart_items]
-            fs_map = FlashSaleRepository(db).get_active_items_for_products(product_ids)
+            fs_map = FlashSaleRepository(db).get_active_items_for_products(
+                product_ids, include_sold_out=True
+            )
 
         # #2. Duyệt qua từng sản phẩm trong giỏ hàng để xây dựng response chi tiết và tính tổng
         for item in cart.cart_items:
             cart_item_response = cls._build_cart_item_response(
-                item, flash_sale_item=fs_map.get(item.product_id)
+                item,
+                flash_sale_item=fs_map.get(item.product_id),
+                user_purchased_count=(
+                    fs_repo.get_user_purchased_count(
+                        fs_map[item.product_id].flash_sale_item_id, cart.user_id
+                    )
+                    if fs_repo and item.product_id in fs_map
+                    else 0
+                ),
             )
             items.append(cart_item_response)
 
