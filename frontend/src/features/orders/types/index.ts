@@ -80,6 +80,7 @@ export interface CheckoutPreviewRequest {
     cart_item_ids?: number[] | null;
 }
 export interface CheckoutItemResponse {
+    order_detail_id?: number | null;
     product_id: number;
     product_name: string;
     product_image: string | null;
@@ -119,6 +120,7 @@ export interface OrderCreateResponse {
     status: OrderStatus;
 }
 export interface OrderItemSummaryResponse {
+    order_detail_id?: number | null;
     product_id: number;
     product_name: string;
     product_image: string | null;
