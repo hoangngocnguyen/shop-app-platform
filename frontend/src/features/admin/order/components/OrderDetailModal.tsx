@@ -19,6 +19,7 @@ import {
 import { Modal } from "@/components/ui/Modal";
 import { useAdminOrderStore } from "../stores";
 import { ORDER_STATUS } from "@/features/orders/types";
+import { AdminOrderReviewsPanel } from "@/features/reviews/components/AdminOrderReviewsPanel";
 import {
     formatMoney,
     getOrderStatusClass,
@@ -291,6 +292,9 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                             </div>
                         </div>
                     )}
+
+                    {/* 5.5. Đánh giá từ khách hàng (chỉ hiện với đơn đã giao / hoàn thành) */}
+                    <AdminOrderReviewsPanel orderId={order.order_id} orderStatus={order.status} />
 
                     {/* 6. Footer Actions */}
                     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-surface-border pt-4">
