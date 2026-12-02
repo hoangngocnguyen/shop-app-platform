@@ -4,6 +4,7 @@ import Image from "next/image";
 import { CalendarClock, MapPin, Package2, Truck, XCircle, Check } from "lucide-react";
 import { ORDER_STATUS, type OrderDetailResponse } from "@/features/orders/types";
 import { formatDateTime, formatMoney, getPaymentStatusClass, getPaymentStatusLabel, getStatusLabel } from "@/features/orders/utils/orderStatus";
+import { OrderItemReviewAction } from "@/features/reviews/components/OrderItemReviewAction";
 
 interface OrderHistoryExpandPanelProps {
     order: OrderDetailResponse | null;
@@ -155,6 +156,13 @@ export function OrderHistoryExpandPanel({ order, loading = false }: OrderHistory
                                         <div className="mt-1.5 text-xs sm:text-sm font-semibold text-price">
                                             Thành tiền: {formatMoney(item.total_price)}
                                         </div>
+                                        {item.order_detail_id && (
+                                            <OrderItemReviewAction
+                                                orderItemId={item.order_detail_id}
+                                                orderStatus={order.status}
+                                                productName={item.product_name}
+                                            />
+                                        )}
                                     </div>
                                 </div>
                             ))}
