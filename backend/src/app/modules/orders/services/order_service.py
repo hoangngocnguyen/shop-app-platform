@@ -407,6 +407,7 @@ class OrderService:
 
                 order_items.append(
                     OrderItemSummaryResponse(
+                        order_detail_id=d.order_detail_id,
                         product_id=d.product_id,
                         product_name=p_name,
                         product_image=img_url,
@@ -489,6 +490,7 @@ class OrderService:
 
             items_response.append(
                 CheckoutItemResponse(
+                    order_detail_id=detail.order_detail_id,
                     product_id=detail.product_id,
                     product_name=p_name,
                     product_image=img_url,

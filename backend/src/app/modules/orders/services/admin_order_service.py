@@ -105,6 +105,7 @@ class AdminOrderService:
                 prod = detail.product
                 item_summaries.append(
                     OrderItemSummaryResponse(
+                        order_detail_id=detail.order_detail_id,
                         product_id=detail.product_id,
                         product_name=prod.product_name if prod else f"Sản phẩm #{detail.product_id}",
                         product_image=prod.image_src if prod and prod.image_src else None,
