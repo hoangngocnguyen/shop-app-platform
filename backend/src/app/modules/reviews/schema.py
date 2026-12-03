@@ -163,6 +163,10 @@ class ReviewItemResponse(ReviewBase):
 
     review_id: PositiveInt = Field(..., description="ID duy nhất của đánh giá")
     reviewer_name: str = Field(..., description="Tên người đánh giá")
+    reviewer_avatar: str | None = Field(
+        default=None,
+        description="URL ảnh đại diện của người đánh giá",
+    )
     variant_name: str | None = Field(
         default=None,
         description="Tên phân loại sản phẩm đã mua lúc đặt hàng",
@@ -174,6 +178,16 @@ class ReviewItemResponse(ReviewBase):
         description="Danh sách URL ảnh đính kèm (tối đa 3 ảnh)",
     )
     created_at: datetime = Field(..., description="Thời điểm tạo đánh giá (ISO-8601)")
+
+    # Quyền thao tác của chính chủ đánh giá (khi đã đăng nhập)
+    is_owner: bool = Field(
+        default=False,
+        description="True nếu đánh giá thuộc về người dùng đang đăng nhập",
+    )
+    can_edit: bool = Field(
+        default=False,
+        description="True nếu người dùng là chủ sở hữu và chưa dùng hết lượt sửa (1 lần)",
+    )
 
     # Thông tin mở rộng dành cho ADMIN / STAFF quản lý trực tiếp dưới sản phẩm
     user_id: UUID | None = Field(
@@ -252,3 +266,16 @@ class OrderReviewsResponse(BaseModel):
     )
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class ReviewEligibilityResponse(BaseModel):
+    """Kiểm tra người dùng hiện tại có OrderItem đã hoàn thành nhưng chưa đánh giá cho sản phẩm hay không."""
+
+    can_review: bool = Field(
+        default=False,
+        description="True nếu người dùng có ít nhất 1 đơn hàng hoàn thành chứa sản phẩm này và chưa đánh giá",
+    )
+    order_item_id: PositiveInt | None = Field(
+        default=None,
+        description="ID chi tiết đơn hàng (OrderDetail) hợp lệ đầu tiên để gửi đánh giá",
+    )

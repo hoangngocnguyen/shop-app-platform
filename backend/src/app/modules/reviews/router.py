@@ -14,6 +14,7 @@ from src.app.core.response import ApiResponse, success_response
 from src.app.modules.reviews.schema import (
     CreateReviewRequest,
     ProductReviewListResponse,
+    ReviewEligibilityResponse,
     ReviewQueryParams,
     ReviewResponse,
     UpdateReviewRequest,
@@ -93,8 +94,32 @@ def get_product_reviews(
         product_id=product_id,
         query_params=query_params,
         is_privileged=_is_privileged_user(current_user),
+        current_user_id=current_user.user_id if current_user else None,
     )
     return success_response(data=result, message="Lấy danh sách đánh giá thành công")
+
+
+@router.get(
+    "/products/{product_id}/review-eligibility",
+    response_model=ApiResponse[ReviewEligibilityResponse],
+    status_code=status.HTTP_200_OK,
+    summary="Kiểm tra quyền đánh giá sản phẩm của người dùng hiện tại",
+    description="Trả về `can_review=true` và `order_item_id` nếu người dùng đã mua sản phẩm ở đơn hoàn thành nhưng chưa đánh giá.",
+)
+def get_product_review_eligibility(
+    product_id: int = Path(..., gt=0, description="ID sản phẩm"),
+    db: Session = Depends(get_db),
+    current_user: User | None = Depends(get_optional_current_user),
+) -> ApiResponse[ReviewEligibilityResponse]:
+    result = ReviewService.check_product_review_eligibility(
+        db=db,
+        product_id=product_id,
+        user_id=current_user.user_id if current_user else None,
+    )
+    return success_response(
+        data=result,
+        message="Kiểm tra điều kiện đánh giá thành công",
+    )
 
 
 @router.get(
