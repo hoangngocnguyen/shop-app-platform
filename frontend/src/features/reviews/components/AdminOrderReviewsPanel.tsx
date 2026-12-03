@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
+  ExternalLink,
   Eye,
   EyeOff,
   Loader2,
@@ -96,9 +97,13 @@ export function AdminOrderReviewsPanel({
               className="rounded-xl border border-surface-border bg-surface-card p-3"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs sm:text-sm font-semibold text-text-main">
-                  {item.product_name || `Sản phẩm #${item.product_id}`}
-                </p>
+                <Link
+                  href={`/products/${item.product_id}#reviews`}
+                  className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-text-main transition-colors hover:text-primary hover:underline"
+                >
+                  <span>{item.product_name || `Sản phẩm #${item.product_id}`}</span>
+                  <ExternalLink className="h-3.5 w-3.5 shrink-0 text-primary" />
+                </Link>
                 {!item.review ? (
                   <span className="rounded-full bg-surface-hover px-2.5 py-0.5 text-[11px] font-medium text-text-muted">
                     Chưa đánh giá

@@ -3,12 +3,15 @@
 import React, { useEffect, useState } from "react";
 import { Edit3, Loader2, Star, Trash2 } from "lucide-react";
 import { useReviewStore } from "../stores";
+import type { ReviewResponse } from "../types";
 import { ReviewFormModal } from "./ReviewFormModal";
 
 interface OrderItemReviewActionProps {
   orderItemId: number;
   orderStatus: string;
   productName?: string;
+  initialReview?: ReviewResponse | null;
+  hasInitialReview?: boolean;
 }
 
 const REVIEWABLE_STATUSES = new Set(["COMPLETED", "DELIVERED"]);
@@ -17,6 +20,8 @@ export function OrderItemReviewAction({
   orderItemId,
   orderStatus,
   productName,
+  initialReview = null,
+  hasInitialReview = false,
 }: OrderItemReviewActionProps) {
   const {
     orderItemReviews,
@@ -33,10 +38,15 @@ export function OrderItemReviewAction({
     orderItemReviews,
     orderItemId
   );
-  const existingReview = orderItemReviews[orderItemId] ?? null;
+  const existingReview = hasCached
+    ? (orderItemReviews[orderItemId] ?? null)
+    : initialReview;
 
   useEffect(() => {
-    if (!isReviewable || hasCached) return;
+    if (!isReviewable || hasInitialReview || hasCached) {
+      setIsChecking(false);
+      return;
+    }
     let active = true;
     setIsChecking(true);
     fetchOrderItemReview(orderItemId).finally(() => {
@@ -45,7 +55,13 @@ export function OrderItemReviewAction({
     return () => {
       active = false;
     };
-  }, [isReviewable, hasCached, orderItemId, fetchOrderItemReview]);
+  }, [
+    isReviewable,
+    hasInitialReview,
+    hasCached,
+    orderItemId,
+    fetchOrderItemReview,
+  ]);
 
   if (!isReviewable) return null;
 
@@ -57,7 +73,7 @@ export function OrderItemReviewAction({
 
   return (
     <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-surface-border/50 pt-2">
-      {isChecking ? (
+      {isChecking && !hasCached && !hasInitialReview ? (
         <span className="inline-flex items-center gap-1.5 text-xs text-text-muted">
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
           Đang kiểm tra đánh giá...
@@ -72,7 +88,7 @@ export function OrderItemReviewAction({
             </span>
           </div>
 
-          {existingReview.edit_count < 1 && (
+          {existingReview.edit_count < 1 ? (
             <button
               type="button"
               onClick={() => setIsModalOpen(true)}
@@ -81,6 +97,10 @@ export function OrderItemReviewAction({
               <Edit3 className="h-3.5 w-3.5" />
               Sửa
             </button>
+          ) : (
+            <span className="rounded-full bg-surface-hover px-2 py-0.5 text-[11px] text-text-muted">
+              Đã chỉnh sửa
+            </span>
           )}
 
           <button
