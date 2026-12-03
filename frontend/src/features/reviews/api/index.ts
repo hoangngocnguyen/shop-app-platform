@@ -3,6 +3,7 @@ import type {
   CreateReviewPayload,
   OrderReviewsResponse,
   ProductReviewListResponse,
+  ReviewEligibilityResponse,
   ReviewQueryParams,
   ReviewResponse,
   UpdateReviewPayload,
@@ -129,6 +130,19 @@ export const reviewApi = {
   ): Promise<OrderReviewsResponse> => {
     const response = await api.get<OrderReviewsResponse>(
       `/admin/orders/${encodeURIComponent(orderId)}/reviews`
+    );
+    return response.data;
+  },
+
+  /**
+   * Kiểm tra người dùng hiện tại có OrderItem đã hoàn thành nhưng chưa đánh giá cho sản phẩm không.
+   * GET /api/v1/products/{product_id}/review-eligibility
+   */
+  getProductReviewEligibility: async (
+    productId: number
+  ): Promise<ReviewEligibilityResponse> => {
+    const response = await api.get<ReviewEligibilityResponse>(
+      `/products/${productId}/review-eligibility`
     );
     return response.data;
   },

@@ -5,6 +5,7 @@ import type {
   CreateReviewPayload,
   OrderReviewsResponse,
   ProductReviewListResponse,
+  ReviewEligibilityResponse,
   ReviewQueryParams,
   ReviewResponse,
   ReviewStatus,
@@ -13,6 +14,7 @@ import type {
 
 interface ReviewState {
   productReviews: ProductReviewListResponse | null;
+  reviewEligibility: ReviewEligibilityResponse | null;
   orderItemReviews: Record<number, ReviewResponse | null>;
   adminOrderReviews: OrderReviewsResponse | null;
   isLoading: boolean;
@@ -23,6 +25,9 @@ interface ReviewState {
     productId: number,
     params?: ReviewQueryParams
   ) => Promise<ProductReviewListResponse | null>;
+  fetchReviewEligibility: (
+    productId: number
+  ) => Promise<ReviewEligibilityResponse | null>;
   fetchOrderItemReview: (
     orderItemId: number
   ) => Promise<ReviewResponse | null>;
@@ -47,6 +52,7 @@ interface ReviewState {
 
 export const useReviewStore = create<ReviewState>((set) => ({
   productReviews: null,
+  reviewEligibility: null,
   orderItemReviews: {},
   adminOrderReviews: null,
   isLoading: false,
@@ -65,6 +71,17 @@ export const useReviewStore = create<ReviewState>((set) => ({
         "Không thể tải danh sách đánh giá"
       );
       set({ error: message, isLoading: false });
+      return null;
+    }
+  },
+
+  fetchReviewEligibility: async (productId) => {
+    try {
+      const data = await reviewApi.getProductReviewEligibility(productId);
+      set({ reviewEligibility: data });
+      return data;
+    } catch {
+      set({ reviewEligibility: { can_review: false, order_item_id: null } });
       return null;
     }
   },

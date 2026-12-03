@@ -42,11 +42,16 @@ export interface ReviewResponse {
 export interface ReviewItemResponse {
   review_id: number;
   reviewer_name: string;
+  reviewer_avatar?: string | null;
   variant_name?: string | null;
   rating: number;
   comment?: string | null;
   images?: string[] | null;
   created_at: string;
+
+  // Quyền thao tác của chính chủ đánh giá
+  is_owner?: boolean;
+  can_edit?: boolean;
 
   // Các trường quản trị chỉ trả về cho ADMIN / STAFF
   user_id?: string | null;
@@ -79,4 +84,9 @@ export interface OrderReviewsResponse {
   order_status: string;
   user_id: string;
   items: OrderItemReviewDetail[];
+}
+
+export interface ReviewEligibilityResponse {
+  can_review: boolean;
+  order_item_id?: number | null;
 }
