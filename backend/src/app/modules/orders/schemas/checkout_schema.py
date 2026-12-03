@@ -9,6 +9,7 @@ from pydantic import (
 )
 
 from src.app.modules.orders.enums.order_enums import CheckoutType
+from src.app.modules.reviews.schema import ReviewResponse
 
 # ==============================================================================
 # CHECKOUT SCHEMAS
@@ -96,6 +97,10 @@ class CheckoutItemResponse(BaseModel):
     is_flash_sale: bool = Field(default=False)
     flash_sale_item_id: int | None = Field(default=None)
     allow_cod: bool = Field(default=True)
+    review: ReviewResponse | None = Field(
+        default=None,
+        description="Đánh giá của khách hàng cho dòng sản phẩm này (nếu có)",
+    )
 
     model_config = ConfigDict(
         from_attributes=True,

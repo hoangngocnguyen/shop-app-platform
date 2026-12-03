@@ -11,6 +11,7 @@ from decimal import Decimal
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
+from sqlalchemy import select
 from pydantic import HttpUrl
 
 from src.app.core.config import settings
@@ -29,6 +30,8 @@ from src.app.modules.orders.enums.order_enums import (
 )
 from src.app.modules.orders.model import Order, OrderDetail
 from src.app.modules.orders.repositories.repository import OrderRepository
+from src.app.modules.reviews.model import Review
+from src.app.modules.reviews.schema import ReviewResponse
 from src.app.modules.orders.schemas.checkout_schema import CheckoutItemResponse
 from src.app.modules.orders.schemas.order_requests import (
     CancelOrderRequest,
@@ -475,6 +478,19 @@ class OrderService:
         if not order:
             raise NotFoundException("Đơn hàng", order_id)
 
+        reviews_by_item: dict[int, ReviewResponse] = {}
+        if (
+            order.status in {OrderStatus.COMPLETED.value, OrderStatus.DELIVERED.value}
+            and order.order_details
+        ):
+            detail_ids = [d.order_detail_id for d in order.order_details]
+            reviews = self.repository.db.scalars(
+                select(Review).where(Review.order_item_id.in_(detail_ids))
+            ).all()
+            reviews_by_item = {
+                r.order_item_id: ReviewResponse.model_validate(r) for r in reviews
+            }
+
         items_response: list[CheckoutItemResponse] = []
         subtotal = Decimal("0.00")
         for detail in order.order_details:
@@ -497,6 +513,7 @@ class OrderService:
                     price=price_dec,
                     quantity=detail.quantity,
                     total_price=total_item_price,
+                    review=reviews_by_item.get(detail.order_detail_id),
                 )
             )
 

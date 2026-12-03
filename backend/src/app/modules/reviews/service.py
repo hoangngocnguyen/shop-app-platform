@@ -32,6 +32,7 @@ from src.app.modules.reviews.schema import (
     ReviewItemResponse,
     ReviewQueryParams,
     ReviewResponse,
+    ReviewEligibilityResponse,
     ReviewStatus,
     UpdateReviewRequest,
     UpdateReviewStatusRequest,
@@ -294,6 +295,7 @@ class ReviewService:
         product_id: int,
         query_params: ReviewQueryParams,
         is_privileged: bool = False,
+        current_user_id: UUID | None = None,
     ) -> ProductReviewListResponse:
         """
         Lấy danh sách đánh giá của sản phẩm:
@@ -354,14 +356,25 @@ class ReviewService:
                     if r.user
                     else "Người dùng"
                 ),
+                reviewer_avatar=r.user.avatar_url if r.user else None,
                 variant_name=None,
                 rating=r.rating,
                 comment=r.comment,
                 images=r.images or [],
                 created_at=r.created_at,
+                is_owner=bool(current_user_id and r.user_id == current_user_id),
+                can_edit=bool(
+                    current_user_id
+                    and r.user_id == current_user_id
+                    and r.edit_count < 1
+                ),
                 user_id=r.user_id if is_privileged else None,
                 order_id=(r.order_item.order_id if r.order_item else None) if is_privileged else None,
-                order_item_id=r.order_item_id if is_privileged else None,
+                order_item_id=(
+                    r.order_item_id
+                    if (is_privileged or (current_user_id and r.user_id == current_user_id))
+                    else None
+                ),
                 status=ReviewStatus(r.status) if is_privileged else None,
             )
             for r in reviews
@@ -584,4 +597,37 @@ class ReviewService:
             order_status=order.status,
             user_id=order.user_id,
             items=items,
+        )
+
+    @staticmethod
+    def check_product_review_eligibility(
+        db: Session,
+        product_id: int,
+        user_id: UUID | None,
+    ) -> ReviewEligibilityResponse:
+        """
+        Kiểm tra người dùng hiện tại có OrderItem nào thuộc đơn hàng COMPLETED/DELIVERED
+        của sản phẩm `product_id` mà chưa từng được đánh giá hay không.
+        """
+        if user_id is None:
+            return ReviewEligibilityResponse(can_review=False, order_item_id=None)
+
+        eligible_detail_id = db.scalar(
+            select(OrderDetail.order_detail_id)
+            .join(Order, OrderDetail.order_id == Order.order_id)
+            .outerjoin(Review, Review.order_item_id == OrderDetail.order_detail_id)
+            .where(Order.user_id == user_id)
+            .where(Order.status.in_(REVIEWABLE_ORDER_STATUSES))
+            .where(OrderDetail.product_id == product_id)
+            .where(Review.review_id.is_(None))
+            .order_by(Order.order_date.desc(), OrderDetail.order_detail_id.desc())
+            .limit(1)
+        )
+
+        if eligible_detail_id is None:
+            return ReviewEligibilityResponse(can_review=False, order_item_id=None)
+
+        return ReviewEligibilityResponse(
+            can_review=True,
+            order_item_id=eligible_detail_id,
         )
