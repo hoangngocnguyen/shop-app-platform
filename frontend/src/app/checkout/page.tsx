@@ -15,6 +15,7 @@ import {
     Loader2,
     MapPin,
     PackageCheck,
+    QrCode,
     ShieldCheck,
     X,
 } from "lucide-react";
@@ -24,6 +25,9 @@ import { useShippingAddressStore } from "@/features/shipping-address/stores";
 import type { ShippingAddressResponse } from "@/features/shipping-address/types";
 import { useOrderStore } from "@/features/orders/stores";
 import { PAYMENT_METHOD, type CheckoutPreviewRequest, type CheckoutPreviewResponse, type CheckoutType, type PaymentMethod } from "@/features/orders/types";
+import { paymentApi } from "@/features/payment/api";
+import SepayQrModal from "@/features/payment/sepay/components/SepayQrModal";
+import type { SepayQrData } from "@/features/payment/types";
 import { productApi } from "@/features/products/api";
 
 const formatMoney = (value: number | string) => {
@@ -153,6 +157,7 @@ function CheckoutPageContent() {
     const {
         previewCheckout,
         createOrder,
+        setSelectedOrder,
         isLoading: orderLoading,
         error: orderError,
     } = useOrderStore();
@@ -174,7 +179,11 @@ function CheckoutPageContent() {
     const [editingAddress, setEditingAddress] = useState<ShippingAddressResponse | null>(null);
     const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
     const [isFetchingPreview, setIsFetchingPreview] = useState(true);
+    const [sepayOrderId, setSepayOrderId] = useState("");
+    const [sepayQrData, setSepayQrData] = useState<SepayQrData | null>(null);
+    const [isSepayModalOpen, setIsSepayModalOpen] = useState(false);
     const submitRequestLockRef = useRef(false);
+    const hasPaidSepayRef = useRef(false);
 
     useEffect(() => {
         fetchUserAddresses();
@@ -224,7 +233,7 @@ function CheckoutPageContent() {
     const currentSelectedAddress = selectedAddress ?? defaultAddress;
 
     const subtotal = useMemo(() => Number(previewData?.subtotal ?? 0), [previewData]);
-    const shippingFee = 0;
+    const shippingFee: number = 30000;
     const total = subtotal + shippingFee;
 
     const submitOrder = async () => {
@@ -263,6 +272,37 @@ function CheckoutPageContent() {
                 return;
             }
 
+            if (paymentMethod === PAYMENT_METHOD.BANK_TRANSFER) {
+                try {
+                    const payment = await paymentApi.createPayment({ order_id: result.order_id });
+                    if (payment?.qr_data) {
+                        hasPaidSepayRef.current = false;
+                        setSepayOrderId(result.order_id);
+                        setSepayQrData(payment.qr_data);
+                        setIsSepayModalOpen(true);
+                        return;
+                    }
+                } catch {
+                    toast.error("Không thể khởi tạo mã QR ngay lúc này. Bạn có thể thanh toán lại trong Lịch sử đơn hàng.");
+                    router.push("/user/orders");
+                    return;
+                }
+            }
+
+            if (paymentMethod === PAYMENT_METHOD.VNPAY) {
+                try {
+                    const payment = await paymentApi.createPayment({ order_id: result.order_id });
+                    if (payment?.payment_url) {
+                        window.location.href = payment.payment_url;
+                        return;
+                    }
+                } catch {
+                    toast.error("Không thể chuyển hướng tới VNPAY. Bạn có thể thanh toán lại trong Lịch sử đơn hàng.");
+                    router.push("/user/orders");
+                    return;
+                }
+            }
+
             router.push(`/checkout/success?order_id=${encodeURIComponent(result.order_id)}`);
         } catch {
             toast.error("Có lỗi xảy ra trong quá trình đặt hàng.");
@@ -276,18 +316,22 @@ function CheckoutPageContent() {
         try {
             if (editingAddress) {
                 const updated = await updateAddress(editingAddress.id, data as Parameters<typeof updateAddress>[1]);
-                if (updated) {
-                    await fetchUserAddresses();
-                    setSelectedAddress(updated);
-                    toast.success("Cập nhật địa chỉ thành công!");
+                if (!updated) {
+                    toast.error(useShippingAddressStore.getState().error || "Không thể cập nhật địa chỉ, vui lòng thử lại.");
+                    return;
                 }
+                await fetchUserAddresses();
+                setSelectedAddress(updated);
+                toast.success("Cập nhật địa chỉ thành công!");
             } else {
                 const created = await createAddress(data as Parameters<typeof createAddress>[0]);
-                if (created) {
-                    await fetchUserAddresses();
-                    setSelectedAddress(created);
-                    toast.success("Thêm địa chỉ thành công!");
+                if (!created) {
+                    toast.error(useShippingAddressStore.getState().error || "Không thể lưu địa chỉ, vui lòng thử lại.");
+                    return;
                 }
+                await fetchUserAddresses();
+                setSelectedAddress(created);
+                toast.success("Thêm địa chỉ thành công!");
             }
             setIsAddressFormOpen(false);
             setEditingAddress(null);
@@ -428,6 +472,7 @@ function CheckoutPageContent() {
                             <div className="space-y-2.5">
                                 {[
                                     { value: PAYMENT_METHOD.COD, label: "Thanh toán khi nhận hàng (COD)", description: "Thanh toán tiền mặt khi giao hàng tận nơi", icon: Banknote },
+                                    { value: PAYMENT_METHOD.BANK_TRANSFER, label: "Chuyển khoản VietQR (SePay)", description: "Quét mã QR ngân hàng, xác nhận tự động 24/7", icon: QrCode },
                                     { value: PAYMENT_METHOD.VNPAY, label: "Cổng thanh toán VNPAY", description: "Thanh toán online bảo mật qua thẻ ATM, QR Code hoặc ví điện tử", icon: CreditCard },
                                 ].map((option) => {
                                     const Icon = option.icon;
@@ -625,6 +670,32 @@ function CheckoutPageContent() {
                     isFirstAddress={addresses.length === 0}
                 />
             ) : null}
+
+            <SepayQrModal
+                isOpen={isSepayModalOpen}
+                orderId={sepayOrderId}
+                qrData={sepayQrData}
+                onClose={() => {
+                    setIsSepayModalOpen(false);
+                    if (!hasPaidSepayRef.current && sepayOrderId) {
+                        toast.info("Đơn hàng đang chờ thanh toán. Bạn có thể quét lại mã QR trong Lịch sử đơn hàng.");
+                        router.push("/user/orders");
+                    }
+                }}
+                onRefreshQr={async () => {
+                    if (!sepayOrderId) return;
+                    const payment = await paymentApi.createPayment({ order_id: sepayOrderId });
+                    if (payment?.qr_data) {
+                        setSepayQrData(payment.qr_data);
+                    }
+                }}
+                onPaymentSuccess={(updatedOrder) => {
+                    hasPaidSepayRef.current = true;
+                    setSelectedOrder(updatedOrder);
+                    setIsSepayModalOpen(false);
+                    router.push(`/checkout/success?order_id=${encodeURIComponent(sepayOrderId)}`);
+                }}
+            />
         </main>
     );
 }

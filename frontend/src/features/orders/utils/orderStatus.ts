@@ -102,8 +102,8 @@ export function canPayOrder(
     if (!paymentMethod || !orderStatus) return false;
 
     // 1. Chỉ các phương thức thanh toán Online mới cho phép thanh toán lại (tránh COD)
-    const ONLINE_PAYMENT_METHODS = [PAYMENT_METHOD.VNPAY]; // Sau này có thể thêm MOMO, ZALOPAY...
-    const isOnlinePayment = ONLINE_PAYMENT_METHODS.includes(paymentMethod.toUpperCase() as any);
+    const ONLINE_PAYMENT_METHODS: string[] = [PAYMENT_METHOD.VNPAY, PAYMENT_METHOD.BANK_TRANSFER];
+    const isOnlinePayment = ONLINE_PAYMENT_METHODS.includes(paymentMethod.toUpperCase());
 
     // 2. Kiểm tra trạng thái thanh toán (Chưa trả tiền và Chưa bị hoàn tiền)
     const isPaid = paymentStatus?.toUpperCase() === PAYMENT_STATUS.PAID;
