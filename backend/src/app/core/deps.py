@@ -6,7 +6,7 @@ from fastapi import Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
-from src.app.core.auth import get_current_auth_id
+from src.app.core.auth import get_current_auth_id, get_optional_current_auth_id
 from src.app.core.database import get_db
 from src.app.core.exceptions import (
     ForbiddenException,
@@ -59,6 +59,29 @@ async def get_current_user_id(
     Dependency tiện ích lấy trực tiếp user_id (UUID) từ current_user đã xác thực.
     """
     return current_user.user_id
+
+
+async def get_optional_current_user(
+    auth_id: UUID | None = Depends(get_optional_current_auth_id),
+    db: Session = Depends(get_db),
+) -> Any | None:
+    """
+    Dependency lấy User hiện tại nếu đã đăng nhập, trả về None nếu là khách (không báo lỗi 401).
+    """
+    if auth_id is None:
+        return None
+
+    from src.app.modules.users.model import User
+
+    query = (
+        select(User)
+        .options(joinedload(User.role))
+        .where(User.auth_user_id == auth_id)
+    )
+    user = db.scalar(query)
+    if not user or user.is_blocked:
+        return None
+    return user
 
 
 def require_role(required_role: str) -> Callable:

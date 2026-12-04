@@ -10,6 +10,7 @@ from src.app.core.exceptions import UnauthorizedException
 
 # 1. Cấu hình HTTPBearer để lấy token từ Header (Authorization: Bearer <token>)
 security = HTTPBearer()
+optional_security = HTTPBearer(auto_error=False)
 
 
 @lru_cache(maxsize=1)
@@ -63,3 +64,16 @@ async def get_current_auth_id(
 ) -> UUID:
     """Lấy UUID sub (auth_user_id) từ decoded token payload"""
     return UUID(payload["sub"])
+
+
+async def get_optional_current_auth_id(
+    credentials: HTTPAuthorizationCredentials | None = Depends(optional_security),
+) -> UUID | None:
+    """Trích xuất auth_user_id nếu có Bearer token hợp lệ, ngược lại trả về None."""
+    if not credentials:
+        return None
+    try:
+        payload = await get_jwt_payload(credentials)
+        return UUID(payload["sub"])
+    except Exception:
+        return None
