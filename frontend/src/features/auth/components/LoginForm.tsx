@@ -52,7 +52,7 @@ export function LoginForm() {
 
     try {
       const supabase = createClient();
-      const { error } = await supabase.auth.signInWithPassword({
+      const { data, error } = await supabase.auth.signInWithPassword({
         email: values.email.trim(),
         password: values.password,
       });
@@ -62,7 +62,7 @@ export function LoginForm() {
         return;
       }
 
-      const user = await sync();
+      const user = await sync(data.session?.access_token);
       if (!user) {
         await supabase.auth.signOut();
         setErrorMsg('Đăng nhập thành công nhưng không thể đồng bộ tài khoản. Vui lòng thử lại.');

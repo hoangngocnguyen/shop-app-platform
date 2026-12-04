@@ -43,10 +43,14 @@ export default function ProductCard({ product }: ProductCardProps) {
 
         setIsAdding(true);
         try {
-            await addToCart({
+            const updatedCart = await addToCart({
                 product_id: product.product_id,
                 quantity: 1,
             });
+            if (!updatedCart) {
+                toast.error(useCartStore.getState().error || "Không thể thêm vào giỏ hàng, vui lòng thử lại!");
+                return;
+            }
             toast.success(`Đã thêm "${product.product_name}" vào giỏ hàng!`);
         } catch (err) {
             console.error("Lỗi khi thêm vào giỏ:", err);
