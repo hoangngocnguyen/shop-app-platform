@@ -1,8 +1,9 @@
 """HTTP routes for payments management and gateway integrations."""
 
+import logging
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
@@ -13,8 +14,12 @@ from src.app.modules.payments.schemas import (
     CreatePaymentRequest,
     CreatePaymentResponse,
 )
+from src.app.modules.payments.sepay.schemas import SepayWebhookPayload
+from src.app.modules.payments.sepay.service import SepayService
 from src.app.modules.payments.service import PaymentService
 from src.app.modules.payments.vnpay.service import VNPayService
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/payments",
@@ -25,7 +30,7 @@ router = APIRouter(
 @router.post(
     "/create-payment",
     response_model=ApiResponse[CreatePaymentResponse],
-    summary="Khởi tạo thanh toán cho đơn hàng (Hỗ trợ COD, VNPAY)",
+    summary="Khởi tạo thanh toán cho đơn hàng (Hỗ trợ COD, VNPAY, SePay VietQR)",
 )
 def create_payment(
     payload: CreatePaymentRequest,
@@ -107,6 +112,43 @@ def vnpay_ipn(
     vnpay_service = VNPayService(db=db)
     result = vnpay_service.handle_ipn(params)
 
+    return JSONResponse(
+        status_code=200,
+        content=result,
+    )
+
+
+# =============================================================================
+# SEPAY VIETQR GATEWAY ENDPOINTS
+# =============================================================================
+
+
+@router.post(
+    "/sepay/webhook",
+    summary="Xử lý Server-to-Server Webhook từ SePay VietQR",
+    tags=["Cổng thanh toán SePay VietQR"],
+)
+def sepay_webhook(
+    payload: SepayWebhookPayload,
+    authorization: str | None = Header(default=None),
+    db: Session = Depends(get_db),
+):
+    """
+    Nhận thông báo biến động số dư từ SePay (`Authorization: Apikey <SEPAY_API_KEY>`).
+    Trả về `{"success": true}` với HTTP 200 theo đúng đặc tả của SePay.
+    """
+    if not SepayService.verify_api_key(authorization):
+        logger.warning(
+            "Từ chối SePay webhook id=%s do thiếu hoặc sai Authorization Apikey",
+            payload.id,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail={"success": False, "message": "Invalid SePay API Key"},
+        )
+
+    sepay_service = SepayService(db=db)
+    result = sepay_service.handle_webhook(payload)
     return JSONResponse(
         status_code=200,
         content=result,

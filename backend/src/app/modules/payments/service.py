@@ -21,16 +21,18 @@ from src.app.modules.payments.schemas import (
     CreatePaymentRequest,
     CreatePaymentResponse,
 )
+from src.app.modules.payments.sepay.service import SepayService
 from src.app.modules.payments.vnpay.service import VNPayService
 
 
 class PaymentService:
-    """Service điều phối nghiệp vụ thanh toán tổng thể giữa Orders và các Cổng thanh toán (VNPAY, COD)."""
+    """Service điều phối nghiệp vụ thanh toán tổng thể giữa Orders và các Cổng thanh toán (VNPAY, SePay VietQR, COD)."""
 
     def __init__(
         self,
         db: Session,
         vnpay_service: VNPayService | None = None,
+        sepay_service: SepayService | None = None,
     ) -> None:
         self.db = db
         self.order_repo = OrderRepository(db)
@@ -38,6 +40,8 @@ class PaymentService:
             secret_key=settings.VNP_HASH_SECRET, db=db
         )
         self.vnpay_service.order_repo = self.order_repo
+        self.sepay_service = sepay_service or SepayService(db=db)
+        self.sepay_service.order_repo = self.order_repo
 
     def create_payment(
         self,
@@ -95,9 +99,10 @@ class PaymentService:
 
         # 5. Kiểm tra thời hạn thanh toán (Chỉ áp dụng cho thanh toán online)
         current_method = order.payment_method
-        if current_method == PaymentMethod.VNPAY.value and isinstance(
-            order.order_date, datetime
-        ):
+        if current_method in {
+            PaymentMethod.VNPAY.value,
+            PaymentMethod.BANK_TRANSFER.value,
+        } and isinstance(order.order_date, datetime):
             order_date = order.order_date
             if order_date.tzinfo is None:
                 order_date = order_date.replace(tzinfo=UTC)
@@ -128,7 +133,11 @@ class PaymentService:
         if current_method == PaymentMethod.VNPAY.value:
             return self.vnpay_service.create_payment(order, client_ip)
 
-        # 6.2. Thanh toán khi nhận hàng (COD)
+        # 6.2. Thanh toán chuyển khoản SePay VietQR (BANK_TRANSFER)
+        if current_method == PaymentMethod.BANK_TRANSFER.value:
+            return self.sepay_service.create_payment(order)
+
+        # 6.3. Thanh toán khi nhận hàng (COD)
         if current_method == PaymentMethod.COD.value:
             return CreatePaymentResponse(
                 order_id=order.order_id,

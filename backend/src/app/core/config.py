@@ -36,6 +36,15 @@ class Settings(BaseSettings):
     VNP_RETURN_URL: str = Field(default="")
     VNP_IPN_URL: str = Field(default="")
 
+    # SePay VietQR
+    SEPAY_BANK_CODE: str = Field(default="")
+    SEPAY_ACCOUNT_NUMBER: str = Field(default="")
+    SEPAY_ACCOUNT_NAME: str = Field(default="")
+    SEPAY_API_KEY: str = Field(default="")
+    SEPAY_QR_TEMPLATE: str = Field(default="compact")
+    SEPAY_TRANSFER_PREFIX: str = Field(default="SEVQR")
+    SEPAY_QR_EXPIRE_MINUTES: int = Field(default=5)
+
     @property
     def JWKS_URL(self) -> str:
         return f"{self.SUPABASE_URL}/auth/v1/.well-known/jwks.json"
