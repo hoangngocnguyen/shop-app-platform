@@ -62,8 +62,11 @@ export async function GET(request: Request) {
       });
       if (meResponse.ok) {
         const payload = await meResponse.json();
-        if (payload?.data?.role?.code?.toUpperCase() === "ADMIN") {
+        const roleCode = payload?.data?.role?.code?.toUpperCase();
+        if (roleCode === "ADMIN") {
           destination = ROUTES.ADMIN.DASHBOARD;
+        } else if (roleCode === "SHIPPER") {
+          destination = ROUTES.SHIPPER.ORDERS;
         }
       }
     } catch {

@@ -21,6 +21,7 @@ class UserRole(str, Enum):
     ADMIN = "ADMIN"
     CUSTOMER = "CUSTOMER"
     STAFF = "STAFF"
+    SHIPPER = "SHIPPER"
 
 
 class UserStatus(str, Enum):
@@ -59,7 +60,7 @@ class AdminUserQueryParams(BaseModel):
     page: int = Field(default=0, ge=0, description="Số trang (mặc định = 0)")
     page_size: int = Field(default=10, ge=1, le=100, description="Số lượng bản ghi mỗi trang (mặc định = 10)")
     search: Optional[str] = Field(default=None, description="Tìm kiếm theo tên, userId, hoặc số điện thoại")
-    role: Optional[UserRole] = Field(default=None, description="Lọc theo vai trò (ADMIN, CUSTOMER, STAFF)")
+    role: Optional[UserRole] = Field(default=None, description="Lọc theo vai trò")
     status: Optional[UserStatus] = Field(default=None, description="Lọc theo tình trạng tài khoản (ACTIVE, BLOCKED)")
     sortBy: Optional[str] = Field(default="createdAt", description="Trường dùng để sắp xếp (VD: createdAt, fullName)")
     sortDir: Optional[SortDirection] = Field(default=SortDirection.DESC, description="Chiều sắp xếp: asc hoặc desc")
