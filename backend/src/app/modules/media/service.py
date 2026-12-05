@@ -1,6 +1,9 @@
 import cloudinary.uploader
 from fastapi import HTTPException, UploadFile, status
 
+from src.app.core.config import settings
+from src.app.core.exceptions import AppException
+
 
 class MediaService:
     @staticmethod
@@ -12,6 +15,21 @@ class MediaService:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="File tải lên phải là hình ảnh",
+            )
+
+        cloudinary_credentials = (
+            settings.CLOUDINARY_CLOUD_NAME,
+            settings.CLOUDINARY_API_KEY,
+            settings.CLOUDINARY_API_SECRET,
+        )
+        if not all(value.strip() for value in cloudinary_credentials):
+            raise AppException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                message=(
+                    "Dịch vụ lưu trữ ảnh chưa được cấu hình đầy đủ. "
+                    "Vui lòng liên hệ quản trị viên."
+                ),
+                error_code="MEDIA_STORAGE_NOT_CONFIGURED",
             )
 
         try:
