@@ -15,6 +15,7 @@ interface UserRoleModalProps {
 const ROLE_OPTIONS = [
   { value: UserRole.CUSTOMER, label: USER_ROLE_LABELS[UserRole.CUSTOMER] },
   { value: UserRole.STAFF, label: USER_ROLE_LABELS[UserRole.STAFF] },
+  { value: UserRole.SHIPPER, label: USER_ROLE_LABELS[UserRole.SHIPPER] },
   { value: UserRole.ADMIN, label: USER_ROLE_LABELS[UserRole.ADMIN] },
 ];
 

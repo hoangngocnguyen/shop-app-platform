@@ -59,7 +59,7 @@ const initialState = {
   selectedUser: null,
   total: 0,
   totalPages: 0,
-  stats: { total: 0, customers: 0, admins: 0, staff: 0, blocked: 0 },
+  stats: { total: 0, customers: 0, admins: 0, staff: 0, shippers: 0, blocked: 0 },
   queryParams: initialQueryParams,
   isLoading: false,
   isSubmitting: false,

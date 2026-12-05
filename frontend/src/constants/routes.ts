@@ -46,4 +46,7 @@ export const ROUTES = {
     STATISTICS: '/admin/statistics',
     USERS: '/admin/users',
   },
+  SHIPPER: {
+    ORDERS: '/shipper/orders',
+  },
 } as const;

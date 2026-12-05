@@ -21,6 +21,7 @@ class UserRole(str, Enum):
     ADMIN = "ADMIN"
     CUSTOMER = "CUSTOMER"
     STAFF = "STAFF"
+    SHIPPER = "SHIPPER"
 
 
 class UserStatus(str, Enum):
@@ -169,6 +170,7 @@ class UserStatsResponse(BaseModel):
     customers: int = Field(..., description="Số tài khoản khách hàng")
     admins: int = Field(..., description="Số tài khoản quản trị viên")
     staff: int = Field(..., description="Số tài khoản nhân viên")
+    shippers: int = Field(..., description="Số tài khoản shipper")
     blocked: int = Field(..., description="Số tài khoản bị khóa")
 
 

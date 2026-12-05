@@ -6,6 +6,17 @@
 !.env.example
 !.env*.example
 
+# Private keys & local package cache
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+id_rsa
+id_ed25519
+id_ecdsa
+.pnpm-store/
+
 # IDE & Editor
 .vscode/*
 !.vscode/extensions.json

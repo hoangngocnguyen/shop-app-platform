@@ -54,9 +54,8 @@ export const OrderBulkToolbar: React.FC = () => {
 
                     {/* Nhóm nút hành động */}
                     <div className="flex flex-wrap items-center gap-2">
-                        {/* 1. Nút Xác nhận đơn hàng (PENDING hoặc ALL) */}
-                        {(selectedStatus === "ALL" ||
-                            selectedStatus === ORDER_STATUS.PENDING) && (
+                        {/* Chỉ xác nhận đơn đang chờ xác nhận */}
+                        {selectedStatus === ORDER_STATUS.PENDING && (
                             <button
                                 type="button"
                                 disabled={isActionLoading}
@@ -68,9 +67,8 @@ export const OrderBulkToolbar: React.FC = () => {
                             </button>
                         )}
 
-                        {/* 2. Nút Bắt đầu giao (PROCESSING hoặc ALL) */}
-                        {(selectedStatus === "ALL" ||
-                            selectedStatus === ORDER_STATUS.PROCESSING) && (
+                        {/* Chỉ bắt đầu giao các đơn đang xử lý */}
+                        {selectedStatus === ORDER_STATUS.PROCESSING && (
                             <button
                                 type="button"
                                 disabled={isActionLoading}
@@ -82,9 +80,8 @@ export const OrderBulkToolbar: React.FC = () => {
                             </button>
                         )}
 
-                        {/* 3. Nút Đã giao (SHIPPING hoặc ALL) */}
-                        {(selectedStatus === "ALL" ||
-                            selectedStatus === ORDER_STATUS.SHIPPING) && (
+                        {/* Chỉ hoàn tất các đơn đang giao */}
+                        {selectedStatus === ORDER_STATUS.SHIPPING && (
                             <button
                                 type="button"
                                 disabled={isActionLoading}
@@ -94,6 +91,13 @@ export const OrderBulkToolbar: React.FC = () => {
                                 <PackageCheck className="w-4 h-4" />
                                 <span>Đã giao ({count})</span>
                             </button>
+                        )}
+
+                        {selectedStatus === "ALL" && (
+                            <span className="inline-flex items-center gap-1.5 px-2 text-xs font-medium text-text-sub">
+                                <AlertTriangle className="size-4 shrink-0 text-status-warning" aria-hidden />
+                                Chọn tab trạng thái cụ thể để thao tác hàng loạt
+                            </span>
                         )}
 
                         {/* Nút Hủy chọn */}

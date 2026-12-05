@@ -7,7 +7,7 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-shop_app_platform}
       POSTGRES_USER: ${POSTGRES_USER:-shop_app_platform}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-shop_app_secret_password_2026}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the project .env file}
 
     ports:
       - "5433:5432"
@@ -51,7 +51,7 @@ services:
         condition: service_healthy
 
     environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-shop_app_platform}:${POSTGRES_PASSWORD:-shop_app_secret_password_2026}@db:5432/${POSTGRES_DB:-shop_app_platform}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-shop_app_platform}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the project .env file}@db:5432/${POSTGRES_DB:-shop_app_platform}
       REDIS_URL: redis://redis:6379/0
       SECRET_KEY: ${SECRET_KEY}
 

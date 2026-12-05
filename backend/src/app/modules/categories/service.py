@@ -251,6 +251,7 @@ class CategoryService:
         """
         Xóa đơn lẻ danh mục. Chặn xóa nếu còn sản phẩm hoặc danh mục con.
         """
+        from src.app.modules.products.model import Product
         # Bước 1: Tìm danh mục cần xóa
         category = db.scalar(
             select(Category).where(Category.category_id == category_id)
@@ -302,6 +303,7 @@ class CategoryService:
         Xóa hàng loạt danh mục trong một Database Transaction duy nhất.
         Nếu bất kỳ danh mục nào chứa sản phẩm -> Rollback toàn bộ transaction.
         """
+        from src.app.modules.products.model import Product
         # Bước 1: Lấy danh sách các danh mục theo danh sách ID
         categories = list(
             db.scalars(
