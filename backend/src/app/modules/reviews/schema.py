@@ -210,6 +210,14 @@ class ReviewItemResponse(ReviewBase):
     model_config = ConfigDict(from_attributes=True)
 
 
+class RatingBreakdownItem(BaseModel):
+    """Thống kê số lượng và tỷ lệ phần trăm cho từng mức sao (1–5)."""
+
+    rating: int = Field(..., ge=1, le=5, description="Số sao (1 đến 5)")
+    count: int = Field(..., ge=0, description="Số lượt đánh giá ở mức sao này")
+    percentage: float = Field(..., ge=0, le=100, description="Tỷ lệ phần trăm (%)")
+
+
 class ProductReviewListResponse(BaseModel):
     """Schema trả về danh sách đánh giá có lọc và phân trang của một sản phẩm."""
 
@@ -218,6 +226,16 @@ class ProductReviewListResponse(BaseModel):
         ...,
         ge=0,
         description="Tổng số đánh giá VISIBLE của sản phẩm",
+    )
+    average_rating: float = Field(
+        default=0.0,
+        ge=0,
+        le=5,
+        description="Điểm đánh giá trung bình (trên các đánh giá VISIBLE)",
+    )
+    rating_breakdown: list[RatingBreakdownItem] = Field(
+        default_factory=list,
+        description="Phân bổ số lượng và tỷ lệ % theo từng mức sao (từ 5 đến 1)",
     )
     page: int = Field(default=1, ge=1, description="Trang hiện tại")
     page_size: int = Field(default=10, ge=1, le=100, description="Số bản ghi mỗi trang")

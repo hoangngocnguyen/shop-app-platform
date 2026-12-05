@@ -29,6 +29,7 @@ from src.app.modules.reviews.schema import (
     OrderItemReviewDetail,
     OrderReviewsResponse,
     ProductReviewListResponse,
+    RatingBreakdownItem,
     ReviewItemResponse,
     ReviewQueryParams,
     ReviewResponse,
@@ -307,11 +308,31 @@ class ReviewService:
         if not product:
             raise NotFoundException(resource="Sản phẩm", id_or_slug=product_id)
 
-        total_reviews = db.scalar(
-            select(func.count(Review.review_id))
+        grouped_counts = db.execute(
+            select(Review.rating, func.count(Review.review_id))
             .where(Review.product_id == product_id)
             .where(Review.status == ReviewStatus.VISIBLE.value)
-        ) or 0
+            .group_by(Review.rating)
+        ).all()
+        counts_map = {int(r): int(c) for r, c in grouped_counts}
+        total_reviews = sum(counts_map.values())
+        average_rating = (
+            round(sum(r * c for r, c in counts_map.items()) / total_reviews, 1)
+            if total_reviews > 0
+            else 0.0
+        )
+        rating_breakdown = [
+            RatingBreakdownItem(
+                rating=star,
+                count=counts_map.get(star, 0),
+                percentage=(
+                    round((counts_map.get(star, 0) / total_reviews) * 100, 1)
+                    if total_reviews > 0
+                    else 0.0
+                ),
+            )
+            for star in (5, 4, 3, 2, 1)
+        ]
 
         base_stmt = (
             select(Review)
@@ -383,6 +404,8 @@ class ReviewService:
         return ProductReviewListResponse(
             product_id=product_id,
             total_reviews=total_reviews,
+            average_rating=average_rating,
+            rating_breakdown=rating_breakdown,
             page=query_params.page,
             page_size=query_params.page_size,
             total_elements=total_elements,
