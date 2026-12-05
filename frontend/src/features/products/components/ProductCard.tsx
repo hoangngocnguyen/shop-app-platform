@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Image from "next/image";
-import { ShoppingCart, Loader2, Star, Flame, Zap } from "lucide-react";
+import { ShoppingCart, Loader2, Star } from "lucide-react";
 import { ProductResponse } from "../types";
 import { formatPrice } from "@/lib/formatPrice";
 import { ROUTES } from "@/constants/routes";
@@ -39,6 +39,8 @@ export default function ProductCard({ product }: ProductCardProps) {
         e.preventDefault();
         e.stopPropagation();
 
+        if (isAdding) return;
+
         if (!isAuthenticated()) {
             toast.warning("Vui lòng đăng nhập để thêm sản phẩm vào giỏ hàng!");
             router.push(ROUTES.AUTH.LOGIN);
@@ -61,7 +63,8 @@ export default function ProductCard({ product }: ProductCardProps) {
             toast.success(`Đã thêm "${product.product_name}" vào giỏ hàng!`);
         } catch (err) {
             console.error("Lỗi khi thêm vào giỏ:", err);
-            toast.error("Không thể thêm vào giỏ hàng, vui lòng thử lại!");
+            const errorMessage = useCartStore.getState().error;
+            toast.error(errorMessage || "Không thể thêm vào giỏ hàng, vui lòng thử lại!");
         } finally {
             setIsAdding(false);
         }

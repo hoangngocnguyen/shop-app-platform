@@ -1,3 +1,4 @@
+import logging
 from functools import lru_cache
 from uuid import UUID
 
@@ -7,6 +8,8 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from src.app.core.config import settings
 from src.app.core.exceptions import UnauthorizedException
+
+logger = logging.getLogger(__name__)
 
 # 1. Cấu hình HTTPBearer để lấy token từ Header (Authorization: Bearer <token>)
 security = HTTPBearer()
@@ -51,7 +54,9 @@ async def get_jwt_payload(
         )
         return payload
 
-    except jwt.PyJWTError:
+    except jwt.PyJWTError as exc:
+        logger.warning("JWT verification failed: %s", exc)
+
         raise UnauthorizedException(
             message="Token xác thực không hợp lệ hoặc đã hết hạn",
             error_code="INVALID_TOKEN",

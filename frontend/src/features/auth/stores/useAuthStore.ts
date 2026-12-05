@@ -12,7 +12,7 @@ interface AuthState {
   setUser: (user: User | null) => void;
   setIsLoading: (isLoading: boolean) => void;
   fetchUser: () => Promise<void>;
-  sync: () => Promise<User | null>;
+  sync: (accessToken?: string) => Promise<User | null>;
   logout: () => Promise<void>;
 }
 
@@ -38,11 +38,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
-  sync: () => {
+  sync: (accessToken?: string) => {
     if (!syncPromise) {
       syncPromise = (async () => {
         try {
-          await syncUser();
+          await syncUser(accessToken);
           const user = await getCurrentUser();
           set({ user, isLoading: false });
           return user;
