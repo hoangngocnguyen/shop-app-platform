@@ -57,7 +57,8 @@ def db_session():
     admin_role = Role(id=1, code="ADMIN", name="Quản trị viên")
     customer_role = Role(id=2, code="CUSTOMER", name="Khách hàng")
     staff_role = Role(id=3, code="STAFF", name="Nhân viên")
-    session.add_all([admin_role, customer_role, staff_role])
+    shipper_role = Role(id=4, code="SHIPPER", name="Nhân viên giao hàng")
+    session.add_all([admin_role, customer_role, staff_role, shipper_role])
     session.commit()
 
     # 2. Seed Users
@@ -99,7 +100,16 @@ def db_session():
         role_id=2,
         is_blocked=True,
     )
-    session.add_all([admin_user, cust_free, cust_with_order, cust_blocked])
+    shipper_user = User(
+        user_id=uuid.uuid4(),
+        auth_user_id=uuid.uuid4(),
+        username="shipper_test",
+        email="shipper@shopapp.vn",
+        name="Shipper User",
+        role_id=4,
+        is_blocked=False,
+    )
+    session.add_all([admin_user, cust_free, cust_with_order, cust_blocked, shipper_user])
     session.commit()
 
     # 3. Seed Order cho cust_with_order để test ràng buộc toàn vẹn khi xóa
@@ -203,6 +213,12 @@ def test_03_get_users_filter_role_and_status(admin_client):
     items_admin = res_admin.json()["data"]["content"]
     assert all(u["role"] == "ADMIN" for u in items_admin)
 
+    res_shipper = admin_client.get("/api/v1/admin/users?role=SHIPPER")
+    assert res_shipper.status_code == 200
+    items_shipper = res_shipper.json()["data"]["content"]
+    assert len(items_shipper) == 1
+    assert items_shipper[0]["role"] == "SHIPPER"
+
     # Lọc trạng thái BLOCKED
     res_blocked = admin_client.get("/api/v1/admin/users?status=BLOCKED")
     assert res_blocked.status_code == 200
@@ -219,6 +235,7 @@ def test_04_get_user_stats(admin_client):
     assert stats["total"] >= 4
     assert stats["customers"] >= 3
     assert stats["admins"] >= 1
+    assert stats["shippers"] == 1
     assert stats["blocked"] >= 1
 
 
@@ -263,14 +280,14 @@ def test_06_block_and_unblock_user(admin_client, db_session):
 
 
 def test_07_update_user_role(admin_client, db_session):
-    """Kiểm tra cập nhật vai trò người dùng (thăng cấp lên STAFF)."""
+    """Kiểm tra cập nhật vai trò người dùng thành SHIPPER."""
     user = db_session.query(User).filter(User.username == "cust_free").first()
     res = admin_client.patch(
         f"/api/v1/admin/users/{user.user_id}/role",
-        json={"role": "STAFF"},
+        json={"role": "SHIPPER"},
     )
     assert res.status_code == 200
-    assert res.json()["data"]["role"] == "STAFF"
+    assert res.json()["data"]["role"] == "SHIPPER"
 
 
 def test_08_delete_user_constraints(admin_client, db_session):
