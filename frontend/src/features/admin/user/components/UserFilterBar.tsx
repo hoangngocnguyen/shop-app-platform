@@ -59,6 +59,7 @@ export function UserFilterBar({
         >
           <option value="all">Tất cả vai trò</option>
           <option value={UserRole.ADMIN}>{USER_ROLE_LABELS[UserRole.ADMIN]}</option>
+          <option value={UserRole.SHIPPER}>{USER_ROLE_LABELS[UserRole.SHIPPER]}</option>
           <option value={UserRole.STAFF}>{USER_ROLE_LABELS[UserRole.STAFF]}</option>
           <option value={UserRole.CUSTOMER}>{USER_ROLE_LABELS[UserRole.CUSTOMER]}</option>
         </select>

@@ -98,3 +98,6 @@ def require_any_role(required_roles: list[str]) -> Callable:
         return current_user
 
     return multi_role_checker
+
+
+require_shipper = require_any_role(["SHIPPER", "ADMIN"])

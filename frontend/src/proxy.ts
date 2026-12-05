@@ -16,10 +16,12 @@ export async function proxy(request: NextRequest) {
   const isAuthRoute =
     pathname.startsWith(ROUTES.AUTH.LOGIN) ||
     pathname.startsWith(ROUTES.AUTH.REGISTER);
+  const isAdminRoute = pathname.startsWith('/admin');
+  const isShipperRoute = pathname.startsWith('/shipper');
 
-  // Các route yêu cầu đăng nhập (bắt đầu bằng /user hoặc /admin)
+  // Các route nội bộ yêu cầu tài khoản đã đăng nhập.
   const isProtectedRoute =
-    pathname.startsWith('/user') || pathname.startsWith('/admin');
+    pathname.startsWith('/user') || isAdminRoute || isShipperRoute;
 
   // Kiểm tra xem trình duyệt có cookie Supabase auth nào không
   const hasAuthCookie = request.cookies
@@ -31,14 +33,14 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // Trường hợp 2: Route bảo vệ (/admin, /user) nhưng không có cookie auth -> Chuyển hướng ngay tới login (0ms)
+  // Trường hợp 2: Route bảo vệ nhưng không có cookie auth -> Chuyển hướng ngay tới login.
   if (isProtectedRoute && !hasAuthCookie) {
     const url = request.nextUrl.clone();
     url.pathname = ROUTES.AUTH.LOGIN;
     return NextResponse.redirect(url);
   }
 
-  // Trường hợp 3: Route auth (/login, /register) và không có cookie -> Cho phép vào ngay (0ms)
+  // Trường hợp 3: Route auth (/login, /register) và không có cookie -> Cho phép vào ngay.
   if (isAuthRoute && !hasAuthCookie) {
     return NextResponse.next();
   }
@@ -75,7 +77,7 @@ export async function proxy(request: NextRequest) {
   }
 
   // Supabase xác thực danh tính; quyền ứng dụng nằm trong backend nên kiểm tra /auth/me.
-  if (user && pathname.startsWith('/admin')) {
+  if (user && (isAdminRoute || isShipperRoute)) {
     const apiUrl = process.env.NEXT_PUBLIC_API_URL;
     let roleCode = '';
 
@@ -95,9 +97,17 @@ export async function proxy(request: NextRequest) {
       }
     }
 
-    if (roleCode !== 'ADMIN') {
+    const canAccessRoute = isAdminRoute
+      ? roleCode === 'ADMIN'
+      : roleCode === 'ADMIN' || roleCode === 'SHIPPER';
+
+    if (!canAccessRoute) {
       const url = request.nextUrl.clone();
-      url.pathname = ROUTES.HOME;
+      url.pathname = roleCode === 'SHIPPER'
+        ? ROUTES.SHIPPER.ORDERS
+        : roleCode === 'ADMIN'
+          ? ROUTES.ADMIN.DASHBOARD
+          : ROUTES.HOME;
       url.search = '';
       const redirectResponse = NextResponse.redirect(url);
       response.cookies.getAll().forEach((c) => redirectResponse.cookies.set(c.name, c.value));

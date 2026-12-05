@@ -57,8 +57,11 @@ export interface AdminOrderSummary {
     customer_id?: string;
     customer_name?: string | null;
     customer_email?: string | null;
+    shipper_id?: string | null;
+    shipper_name?: string | null;
     items: AdminOrderItemSummary[];
     delivered_at?: string | null;
+    shipping_at?: string | null;
     cancel_reason?: string | null;
     cancelled_by_type?: CancelledByType | string | null;
     cancelled_at?: string | null;
@@ -109,6 +112,9 @@ export interface AdminOrderDetail {
     created_at: string;
     estimated_delivery_date?: string | null;
     delivered_at?: string | null;
+    shipper_id?: string | null;
+    shipper_name?: string | null;
+    shipping_at?: string | null;
     cancel_reason?: string | null;
     cancelled_by_type?: CancelledByType | string | null;
     cancelled_by_id?: string | null;

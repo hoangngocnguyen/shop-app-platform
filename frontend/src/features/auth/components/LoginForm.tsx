@@ -70,9 +70,12 @@ export function LoginForm() {
       }
 
       toast.success('Đăng nhập thành công.', 'Thành công');
-      router.replace(user.role?.code?.toUpperCase() === 'ADMIN'
+      const roleCode = user.role?.code?.toUpperCase();
+      router.replace(roleCode === 'ADMIN'
         ? ROUTES.ADMIN.DASHBOARD
-        : ROUTES.HOME);
+        : roleCode === 'SHIPPER'
+          ? ROUTES.SHIPPER.ORDERS
+          : ROUTES.HOME);
     } catch (submitError) {
       setErrorMsg(
         submitError instanceof Error

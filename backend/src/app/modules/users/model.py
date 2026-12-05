@@ -150,4 +150,11 @@ class User(Base):
     orders: Mapped[list["Order"]] = relationship(
         "Order",
         back_populates="user",
+        foreign_keys="Order.user_id",
+    )
+
+    shipped_orders: Mapped[list["Order"]] = relationship(
+        "Order",
+        back_populates="shipper",
+        foreign_keys="Order.shipper_id",
     )
