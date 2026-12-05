@@ -60,9 +60,17 @@ export interface ReviewItemResponse {
   status?: ReviewStatus | null;
 }
 
+export interface RatingBreakdownItem {
+  rating: number;
+  count: number;
+  percentage: number;
+}
+
 export interface ProductReviewListResponse {
   product_id: number;
   total_reviews: number;
+  average_rating: number;
+  rating_breakdown: RatingBreakdownItem[];
   page: number;
   page_size: number;
   total_elements: number;

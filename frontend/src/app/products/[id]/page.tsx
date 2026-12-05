@@ -158,7 +158,10 @@ export default function ProductDetailPage() {
                         <ProductDescription product={product} />
 
                         {/* ĐÁNH GIÁ SẢN PHẨM (PHÂN QUYỀN USER / ADMIN / STAFF) */}
-                        <ReviewSection productId={product.product_id} />
+                        <ReviewSection
+                            productId={product.product_id}
+                            productName={product.product_name}
+                        />
 
                         {/* SẢN PHẨM TƯƠNG TỰ CÙNG DANH MỤC */}
                         <RelatedProducts productId={product.product_id} />

@@ -10,7 +10,6 @@ import {
   Eye,
   EyeOff,
   ImageIcon,
-  MessageSquare,
   RotateCcw,
   ShoppingBag,
   Star,
@@ -28,9 +27,10 @@ import { ReviewFormModal } from "./ReviewFormModal";
 
 interface ReviewSectionProps {
   productId: number;
+  productName?: string;
 }
 
-export function ReviewSection({ productId }: ReviewSectionProps) {
+export function ReviewSection({ productId, productName }: ReviewSectionProps) {
   const user = useAuthStore((s) => s.user);
   const roleCode = user?.role?.code?.toUpperCase() ?? "";
   const isPrivileged = roleCode === "ADMIN" || roleCode === "STAFF";
@@ -193,6 +193,11 @@ export function ReviewSection({ productId }: ReviewSectionProps) {
 
   const items = productReviews?.items ?? [];
   const totalReviews = productReviews?.total_reviews ?? 0;
+  const averageRating = productReviews?.average_rating ?? 0;
+  const ratingBreakdown =
+    productReviews?.rating_breakdown && productReviews.rating_breakdown.length > 0
+      ? productReviews.rating_breakdown
+      : [5, 4, 3, 2, 1].map((star) => ({ rating: star, count: 0, percentage: 0 }));
   const totalPages = productReviews?.total_pages ?? 0;
 
   return (
@@ -200,20 +205,66 @@ export function ReviewSection({ productId }: ReviewSectionProps) {
       id="reviews"
       className="scroll-mt-24 rounded-3xl border border-primary/20 bg-surface-card p-6 shadow-xs sm:p-8"
     >
-      {/* Header */}
-      <div className="flex flex-col gap-4 border-b border-surface-border pb-5 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="flex items-center gap-2 text-lg font-bold text-text-main sm:text-xl">
-            <MessageSquare className="h-5 w-5 text-primary" />
-            Đánh giá sản phẩm
-          </h2>
-          <p className="mt-1 text-sm text-text-sub">
-            {totalReviews} đánh giá đang hiển thị
-          </p>
+      {/* Tiêu đề & Tổng quan điểm đánh giá (giống Thế Giới Di Động) */}
+      <div className="border-b border-surface-border pb-6">
+        <h2 className="text-lg font-bold text-text-main sm:text-xl">
+          {productName ? `Đánh giá ${productName}` : "Đánh giá sản phẩm"}
+        </h2>
+
+        <div className="mt-5 grid grid-cols-1 gap-6 rounded-2xl border border-surface-border/70 bg-surface-bg/40 p-4 sm:p-5 md:grid-cols-12 md:items-center">
+          {/* Cột trái: Điểm trung bình & tổng đánh giá */}
+          <div className="flex flex-col items-center justify-center border-b border-surface-border/60 pb-4 md:col-span-4 md:border-b-0 md:border-r md:pb-0 md:pr-6">
+            <div className="flex items-baseline gap-2">
+              <Star className="h-8 w-8 fill-amber-400 text-amber-400 self-center" />
+              <span className="text-4xl font-extrabold tracking-tight text-text-main">
+                {averageRating.toFixed(1)}
+              </span>
+              <span className="text-lg font-medium text-text-muted">/5</span>
+            </div>
+            <p className="mt-1.5 text-sm font-medium text-text-sub">
+              {totalReviews} đánh giá
+            </p>
+          </div>
+
+          {/* Cột phải: Thanh phân bổ 5★ -> 1★ */}
+          <div className="space-y-2 md:col-span-8">
+            {ratingBreakdown.map((row) => {
+              const isSelected = selectedRating === row.rating;
+              return (
+                <button
+                  key={row.rating}
+                  type="button"
+                  onClick={() =>
+                    handleSelectRating(isSelected ? undefined : row.rating)
+                  }
+                  className={`flex w-full items-center gap-3 rounded-lg px-2 py-0.5 text-xs transition-colors hover:bg-surface-hover ${
+                    isSelected ? "bg-primary/10 font-semibold" : ""
+                  }`}
+                  title={`Lọc đánh giá ${row.rating} sao (${row.count})`}
+                >
+                  <span className="inline-flex w-10 shrink-0 items-center justify-end gap-1 font-medium text-text-main">
+                    {row.rating}
+                    <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                  </span>
+
+                  <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-surface-hover">
+                    <div
+                      className="h-full rounded-full bg-primary transition-all duration-300"
+                      style={{ width: `${row.percentage}%` }}
+                    />
+                  </div>
+
+                  <span className="w-12 shrink-0 text-right font-medium text-text-sub">
+                    {row.percentage}%
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        {/* Bộ lọc sao & có ảnh */}
-        <div className="flex flex-wrap items-center gap-2">
+        {/* Bộ lọc nhanh theo sao & có ảnh */}
+        <div className="mt-5 flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => handleSelectRating(undefined)}
