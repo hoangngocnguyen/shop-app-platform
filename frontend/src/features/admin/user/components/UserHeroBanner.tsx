@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { ShieldCheck, UserCheck, UserX, Users, BriefcaseBusiness } from "lucide-react";
+import { ShieldCheck, UserCheck, UserX, Users, BriefcaseBusiness, Truck } from "lucide-react";
 import { UserStatsResponse } from "../types";
 
 export interface UserHeroBannerProps {
@@ -42,6 +42,14 @@ const STAT_CARDS = [
     glowClass: "bg-status-success/20",
   },
   {
+    key: "shippers",
+    label: "SHIPPER",
+    icon: Truck,
+    valueClass: "text-text-main",
+    iconClass: "bg-primary-light text-primary",
+    glowClass: "bg-primary/20",
+  },
+  {
     key: "blocked",
     label: "TÀI KHOẢN BỊ KHÓA",
     icon: UserX,
@@ -53,7 +61,7 @@ const STAT_CARDS = [
 
 export function UserHeroBanner({ stats }: UserHeroBannerProps) {
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-6">
       {STAT_CARDS.map(({ key, label, icon: Icon, valueClass, iconClass, glowClass }) => (
         <div
           key={key}

@@ -2,12 +2,14 @@ export enum UserRole {
   ADMIN = "ADMIN",
   CUSTOMER = "CUSTOMER",
   STAFF = "STAFF",
+  SHIPPER = "SHIPPER",
 }
 
 export const USER_ROLE_LABELS: Record<UserRole, string> = {
   [UserRole.ADMIN]: "Quản trị viên",
   [UserRole.CUSTOMER]: "Khách hàng",
   [UserRole.STAFF]: "Nhân viên",
+  [UserRole.SHIPPER]: "Shipper",
 };
 
 export function getUserRoleLabel(role: UserRole | string): string {
@@ -70,6 +72,7 @@ export interface UserStatsResponse {
   customers: number;
   admins: number;
   staff: number;
+  shippers: number;
   blocked: number;
 }
 
