@@ -12,6 +12,9 @@ export const ROUTES = {
     ADDRESS: '/user/shipping-address',
     ORDERS: '/user/orders',
   },
+  SHIPPER: {
+    ORDERS: '/shipper/orders',
+  },
   ABOUT: {
     FAQ: '/about/faq',
     SHIPPING: '/about/shipping',
