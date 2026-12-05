@@ -9,11 +9,23 @@ from src.app.modules.carts.router import router as cart_router
 from src.app.modules.categories.admin_router import admin_category_router
 from src.app.modules.categories.router import router as categories_router
 from src.app.modules.chat.router import chat_router
+from src.app.modules.delivery.router import router as shipper_orders_router
 from src.app.modules.emails.router import router as email_router
 from src.app.modules.flash_sales import admin_flash_sale_router, flash_sale_router
 from src.app.modules.locations.router import router as locations_router
 from src.app.modules.media import media_router
-from src.app.modules.orders.routers.admin_order_router import admin_order_router
+from src.app.modules.orders.routers.admin_order_action_router import (
+    router as admin_order_action_router,
+)
+from src.app.modules.orders.routers.admin_order_bulk_router import (
+    router as admin_order_bulk_router,
+)
+from src.app.modules.orders.routers.admin_order_cancel_router import (
+    router as admin_order_cancel_router,
+)
+from src.app.modules.orders.routers.admin_order_query_router import (
+    router as admin_order_query_router,
+)
 from src.app.modules.orders.routers.checkout_router import router as checkout_router
 from src.app.modules.orders.routers.order_router import router as order_router
 from src.app.modules.payments.router import router as payments_router
@@ -50,7 +62,14 @@ api_v1_router.include_router(shipping_addresses_router)
 api_v1_router.include_router(cart_router)
 api_v1_router.include_router(checkout_router)
 api_v1_router.include_router(order_router)
-api_v1_router.include_router(admin_order_router)
+for admin_order_routes in (
+    admin_order_query_router,
+    admin_order_bulk_router,
+    admin_order_action_router,
+    admin_order_cancel_router,
+):
+    api_v1_router.include_router(admin_order_routes)
+api_v1_router.include_router(shipper_orders_router)
 api_v1_router.include_router(payments_router)
 api_v1_router.include_router(chat_router)
 api_v1_router.include_router(email_router)
