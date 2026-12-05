@@ -8,6 +8,7 @@ from pydantic import (
     model_validator,
 )
 
+from src.app.modules.flash_sales.pricing import FlashSaleFallbackReason
 from src.app.modules.orders.enums.order_enums import CheckoutType
 
 # ==============================================================================
@@ -60,6 +61,8 @@ class CheckoutPreviewRequest(BaseModel):
                 raise ValueError(
                     "Tất cả ID trong cart_item_ids phải là số nguyên dương (> 0)."
                 )
+            if len(set(self.cart_item_ids)) != len(self.cart_item_ids):
+                raise ValueError("cart_item_ids không được chứa ID trùng lặp.")
         return self
 
     model_config = ConfigDict(
@@ -88,6 +91,10 @@ class CheckoutItemResponse(BaseModel):
     total_price: Decimal = Field(
         ..., ge=0, description="Thành tiền, tính bằng price × quantity"
     )
+    is_flash_sale: bool = Field(default=False)
+    flash_sale_item_id: int | None = Field(default=None)
+    allow_cod: bool = Field(default=True)
+    fallback_reason: FlashSaleFallbackReason | None = None
 
     model_config = ConfigDict(
         from_attributes=True,
@@ -112,6 +119,14 @@ class CheckoutPreviewResponse(BaseModel):
     Snapshot hoàn toàn Stateless do server tính toán và trả về cho Client.
     """
 
+    checkout_type: CheckoutType | None = Field(
+        default=None,
+        description="Nguồn checkout đã được backend xử lý; null với preview từ reorder.",
+    )
+    cart_item_ids: list[int] = Field(
+        default_factory=list,
+        description="ID các dòng cart đã được xác thực; rỗng với BUY_NOW và REORDER.",
+    )
     items: list[CheckoutItemResponse] = Field(
         ..., description="Danh sách sản phẩm trong snapshot checkout"
     )
@@ -119,6 +134,10 @@ class CheckoutPreviewResponse(BaseModel):
         ...,
         ge=0,
         description="Tổng tiền hàng tạm tính, bằng tổng total_price của các sản phẩm",
+    )
+    allow_cod: bool = Field(
+        default=True,
+        description="False nếu có sản phẩm Flash Sale không cho phép thanh toán COD",
     )
 
     model_config = ConfigDict(

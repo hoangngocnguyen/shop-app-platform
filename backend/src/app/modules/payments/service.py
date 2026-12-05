@@ -53,8 +53,8 @@ class PaymentService:
         Khởi tạo thông tin thanh toán cho đơn hàng:
         - Kiểm tra quyền sở hữu đơn hàng
         - Kiểm tra tính hợp lệ trạng thái đơn và trạng thái thanh toán
-        - Kiểm tra thời hạn thanh toán online (24h) và hoàn tồn kho nếu hết hạn
-        - Điều phối tạo Payment URL (VNPAY) hoặc xác nhận phương thức COD
+        - Kiểm tra thời hạn thanh toán online (15 phút Flash Sale / 24h đơn thường) và hoàn tồn kho nếu hết hạn
+        - Điều phối tạo Payment URL (VNPAY), VietQR (SePay) hoặc xác nhận phương thức COD
         """
         # 1. Kiểm tra sự tồn tại của đơn hàng
         order = self.order_repo.get_order_by_id(request.order_id)
@@ -97,17 +97,38 @@ class PaymentService:
                 error_code="ORDER_REFUNDED",
             )
 
-        # 5. Kiểm tra thời hạn thanh toán (Chỉ áp dụng cho thanh toán online)
+        # 5. Kiểm tra thời hạn thanh toán (15 phút cho đơn Flash Sale, 24h cho đơn thường)
         current_method = order.payment_method
-        if current_method in {
+        online_methods = {
             PaymentMethod.VNPAY.value,
             PaymentMethod.BANK_TRANSFER.value,
-        } and isinstance(order.order_date, datetime):
+        }
+        now = datetime.now(UTC)
+
+        expires_at = getattr(order, "payment_expires_at", None)
+        if current_method in online_methods and isinstance(expires_at, datetime):
+            if expires_at.tzinfo is None:
+                expires_at = expires_at.replace(tzinfo=UTC)
+            if now > expires_at:
+                self.order_repo.restore_inventory(order=order)
+                self.order_repo.cancel_order_record(
+                    order=order,
+                    cancel_reason="Hủy đơn hàng tự động do quá thời hạn thanh toán Flash Sale (15 phút)",
+                    cancelled_by_type=CancelledByType.SYSTEM.value,
+                    cancelled_by_id=None,
+                    cancelled_at=now,
+                    log_description="Hệ thống tự động hủy đơn Flash Sale do quá hạn thanh toán 15 phút",
+                )
+                raise BadRequestException(
+                    message="Đơn hàng Flash Sale đã quá thời hạn thanh toán (15 phút)",
+                    error_code="PAYMENT_EXPIRED",
+                )
+
+        if current_method in online_methods and isinstance(order.order_date, datetime):
             order_date = order.order_date
             if order_date.tzinfo is None:
                 order_date = order_date.replace(tzinfo=UTC)
 
-            now = datetime.now(UTC)
             elapsed_hours = (now - order_date).total_seconds() / 3600
 
             if elapsed_hours > 24:

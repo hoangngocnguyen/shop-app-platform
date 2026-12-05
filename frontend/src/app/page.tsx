@@ -10,8 +10,11 @@ import {
   ProductCardSkeleton,
 } from "@/features/products/components";
 import { useProductStore } from "@/features/products/stores";
+import { FeaturedPostsSection } from "@/features/posts/components/FeaturedPostsSection";
 import { EmptyState, Button } from "@/components/ui";
 import { AlertCircle, ChevronDown, CheckCircle2, PackageSearch } from "lucide-react";
+import { StorefrontBanners } from "@/features/banners/components/StorefrontBanners";
+import { HomeFlashSaleSection } from "@/features/flash-sale/components";
 
 export default function HomePage() {
   const {
@@ -65,6 +68,8 @@ export default function HomePage() {
 
       {/* NỘI DUNG CHÍNH */}
       <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <StorefrontBanners />
+        <HomeFlashSaleSection />
 
         {/* 1. THANH TAB DANH MỤC */}
         <CategoryTabs />
@@ -132,7 +137,7 @@ export default function HomePage() {
               </div>
 
               {/* KHU VỰC PHÂN TRANG DẠNG CUỘN / TẢI THÊM (LOAD MORE) */}
-              <div className="flex flex-col items-center justify-center pt-8 pb-4 gap-3">
+              <div className="flex flex-col items-center justify-center pt-4 pb-1 gap-2">
                 {page < totalPages ? (
                   <div className="flex flex-col items-center gap-2.5">
                     <Button
@@ -168,6 +173,9 @@ export default function HomePage() {
           )}
 
         </section>
+
+        {/* 4. BÀI VIẾT NỔI BẬT GẦN NHẤT */}
+        <FeaturedPostsSection />
       </main>
 
       {/* CHÂN TRANG FOOTER */}

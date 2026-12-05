@@ -1,15 +1,27 @@
 import logging
+from datetime import UTC, datetime
 from decimal import Decimal
+
+from fastapi import UploadFile
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session, joinedload
 
-from fastapi import UploadFile
 from src.app.core.exceptions import (
     BadRequestException,
     NotFoundException,
 )
 from src.app.core.pagination import PaginatedResponse, PaginationParams, paginate_query
 from src.app.modules.categories.model import Category
+from src.app.modules.chat.vector_store import (
+    delete_product_embeddings,
+    safe_sync_product_embeddings,
+)
+from src.app.modules.flash_sales.model import (
+    FlashSaleCampaign,
+    FlashSaleItem,
+    FlashSaleSlot,
+)
+from src.app.modules.flash_sales.schema import compute_slot_status
 from src.app.modules.media.cloudinary_folders import PRODUCT
 from src.app.modules.media.service import MediaService
 from src.app.modules.orders.model import OrderDetail
@@ -23,11 +35,36 @@ from src.app.modules.products.schema import (
 logger = logging.getLogger(__name__)
 
 PRICE_OPTIONS_CONFIG: list[dict] = [
-    {"key": "duoi-500k", "label": "Dưới 500.000đ", "min": Decimal("0"), "max": Decimal("500000")},
-    {"key": "500k-1trieu", "label": "500.000đ - 1.000.000đ", "min": Decimal("500000"), "max": Decimal("1000000")},
-    {"key": "1trieu-3trieu", "label": "1.000.000đ - 3.000.000đ", "min": Decimal("1000000"), "max": Decimal("3000000")},
-    {"key": "3trieu-5trieu", "label": "3.000.000đ - 5.000.000đ", "min": Decimal("3000000"), "max": Decimal("5000000")},
-    {"key": "tren-5trieu", "label": "Trên 5.000.000đ", "min": Decimal("5000000"), "max": None},
+    {
+        "key": "duoi-500k",
+        "label": "Dưới 500.000đ",
+        "min": Decimal(0),
+        "max": Decimal(500000),
+    },
+    {
+        "key": "500k-1trieu",
+        "label": "500.000đ - 1.000.000đ",
+        "min": Decimal(500000),
+        "max": Decimal(1000000),
+    },
+    {
+        "key": "1trieu-3trieu",
+        "label": "1.000.000đ - 3.000.000đ",
+        "min": Decimal(1000000),
+        "max": Decimal(3000000),
+    },
+    {
+        "key": "3trieu-5trieu",
+        "label": "3.000.000đ - 5.000.000đ",
+        "min": Decimal(3000000),
+        "max": Decimal(5000000),
+    },
+    {
+        "key": "tren-5trieu",
+        "label": "Trên 5.000.000đ",
+        "min": Decimal(5000000),
+        "max": None,
+    },
 ]
 
 
@@ -53,22 +90,78 @@ class ProductService:
         """
         Lọc và tìm kiếm danh sách sản phẩm nâng cao phía Client.
         """
-        # Bước 1: Khởi tạo câu truy vấn cơ bản và eager-load quan hệ danh mục
-        query = select(Product).options(joinedload(Product.category))
+        now = datetime.now(UTC)
+        ranked_fs = (
+            select(
+                FlashSaleItem.product_id.label("product_id"),
+                FlashSaleItem.flash_sale_item_id.label("flash_sale_item_id"),
+                FlashSaleItem.flash_price.label("flash_price"),
+                FlashSaleItem.flash_quantity.label("flash_quantity"),
+                FlashSaleItem.flash_sold.label("flash_sold"),
+                FlashSaleItem.limit_per_user.label("limit_per_user"),
+                FlashSaleSlot.start_at.label("start_at"),
+                FlashSaleSlot.end_at.label("end_at"),
+                func.row_number()
+                .over(
+                    partition_by=FlashSaleItem.product_id,
+                    order_by=(
+                        FlashSaleSlot.start_at.asc(),
+                        FlashSaleItem.flash_sale_item_id.asc(),
+                    ),
+                )
+                .label("row_num"),
+            )
+            .join(FlashSaleSlot, FlashSaleItem.slot_id == FlashSaleSlot.slot_id)
+            .join(
+                FlashSaleCampaign,
+                FlashSaleSlot.campaign_id == FlashSaleCampaign.campaign_id,
+            )
+            .join(Product, Product.product_id == FlashSaleItem.product_id)
+            .where(
+                FlashSaleItem.is_active.is_(True),
+                FlashSaleSlot.is_active.is_(True),
+                FlashSaleCampaign.is_active.is_(True),
+                FlashSaleSlot.start_at <= now,
+                FlashSaleSlot.end_at > now,
+                FlashSaleItem.flash_sold < FlashSaleItem.flash_quantity,
+                Product.quantity > 0,
+                FlashSaleItem.flash_price < Product.price,
+            )
+            .subquery()
+        )
+        fs = select(ranked_fs).where(ranked_fs.c.row_num == 1).subquery()
+        effective_price = func.coalesce(
+            fs.c.flash_price, Product.sale_price, Product.price
+        )
+        query = (
+            select(
+                Product,
+                fs.c.flash_sale_item_id,
+                fs.c.flash_price,
+                fs.c.flash_quantity,
+                fs.c.flash_sold,
+                fs.c.limit_per_user,
+                fs.c.start_at,
+                fs.c.end_at,
+            )
+            .outerjoin(fs, fs.c.product_id == Product.product_id)
+            .options(joinedload(Product.category))
+        )
 
         # Bước 2: Lọc theo danh mục nếu có category_slug
         if category_slug and category_slug.strip():
-            query = query.join(Category, Product.category_id == Category.category_id).where(
-                Category.slug == category_slug.strip().lower()
-            )
+            query = query.join(
+                Category, Product.category_id == Category.category_id
+            ).where(Category.slug == category_slug.strip().lower())
 
         # Bước 3: Tìm kiếm từ khóa theo tên sản phẩm
         if search and search.strip():
             query = query.where(Product.product_name.ilike(f"%{search.strip()}%"))
 
         # Bước 4: Lọc theo dải giá (ưu tiên price_option, sau đó đến min_price/max_price)
-        effective_price = func.coalesce(Product.sale_price, Product.price)
-        selected_option = next((opt for opt in PRICE_OPTIONS_CONFIG if opt["key"] == price_option), None)
+        selected_option = next(
+            (opt for opt in PRICE_OPTIONS_CONFIG if opt["key"] == price_option), None
+        )
 
         if selected_option:
             if selected_option["min"] is not None:
@@ -91,8 +184,40 @@ class ProductService:
         else:
             query = query.order_by(Product.product_id.desc())
 
-        # Bước 6: Thực thi phân trang tự động bằng paginate_query
-        return paginate_query(db=db, query=query, pagination=pagination)
+        count = int(
+            db.scalar(select(func.count()).select_from(query.order_by(None).subquery()))
+            or 0
+        )
+        rows = db.execute(
+            query.offset(pagination.offset).limit(pagination.page_size)
+        ).all()
+        products: list[Product] = []
+        for row in rows:
+            product = row[0]
+            product.effective_price = (
+                row[2] if row[1] is not None else (product.sale_price or product.price)
+            )
+            product.flash_sale_summary = None
+            if row[1] is not None:
+                product.flash_sale_summary = {
+                    "flash_sale_item_id": row[1],
+                    "status": compute_slot_status(row[6], row[7], now).value,
+                    "flash_price": row[2],
+                    "remaining_quantity": max(0, row[3] - row[4]),
+                    "flash_quantity": row[3],
+                    "flash_sold": row[4],
+                    "limit_per_user": row[5],
+                }
+            products.append(product)
+        return PaginatedResponse[Product](
+            items=products,
+            total=count,
+            page=pagination.page,
+            page_size=pagination.page_size,
+            total_pages=max(
+                1, (count + pagination.page_size - 1) // pagination.page_size
+            ),
+        )
 
     @staticmethod
     def get_price_options() -> list[PriceOptionDTO]:
@@ -140,7 +265,9 @@ class ProductService:
         Lấy danh sách các sản phẩm liên quan cùng danh mục (loại trừ chính sản phẩm đang xem).
         """
         # Bước 1: Lấy chi tiết sản phẩm hiện tại để biết category_id
-        current_product = ProductService.get_product_detail(db=db, product_id=product_id)
+        current_product = ProductService.get_product_detail(
+            db=db, product_id=product_id
+        )
 
         # Bước 2: Truy vấn các sản phẩm cùng danh mục khác
         query = (
@@ -263,6 +390,7 @@ class ProductService:
         db.commit()
         db.refresh(new_product)
 
+        await safe_sync_product_embeddings(db=db, product_ids=[new_product.product_id])
         return new_product
 
     @staticmethod
@@ -298,6 +426,30 @@ class ProductService:
         new_sale_price = (
             payload.sale_price if payload.sale_price is not None else product.sale_price
         )
+
+        if payload.price is not None and new_price != product.price:
+            now = datetime.now(UTC)
+            conflict = db.execute(
+                select(FlashSaleItem.flash_sale_item_id, FlashSaleItem.flash_price)
+                .join(FlashSaleSlot, FlashSaleItem.slot_id == FlashSaleSlot.slot_id)
+                .join(
+                    FlashSaleCampaign,
+                    FlashSaleSlot.campaign_id == FlashSaleCampaign.campaign_id,
+                )
+                .where(
+                    FlashSaleItem.product_id == product_id,
+                    FlashSaleItem.is_active.is_(True),
+                    FlashSaleSlot.is_active.is_(True),
+                    FlashSaleCampaign.is_active.is_(True),
+                    FlashSaleSlot.end_at > now,
+                    FlashSaleItem.flash_price >= new_price,
+                )
+            ).first()
+            if conflict:
+                raise BadRequestException(
+                    message=f"Giá niêm yết mới không thể thấp hơn hoặc bằng giá Flash Sale của item #{conflict[0]} ({conflict[1]}đ)",
+                    error_code="PRODUCT_PRICE_CONFLICTS_WITH_FLASH_SALE",
+                )
 
         if new_sale_price is not None and new_price is not None:
             if new_sale_price > new_price:
@@ -355,6 +507,8 @@ class ProductService:
 
         db.commit()
         db.refresh(product)
+
+        await safe_sync_product_embeddings(db=db, product_ids=[product.product_id])
         return product
 
     @staticmethod
@@ -382,7 +536,8 @@ class ProductService:
                 error_code="PRODUCT_IN_ORDERS",
             )
 
-        # Bước 3: Xóa sản phẩm khỏi database
+        # Bước 3: Xóa embedding liên quan và xóa sản phẩm khỏi database
+        delete_product_embeddings(db=db, product_ids=[product_id])
         db.delete(product)
         db.commit()
 
@@ -406,9 +561,7 @@ class ProductService:
         """
         # Bước 1: Lấy danh sách sản phẩm theo danh sách ID
         products = list(
-            db.scalars(
-                select(Product).where(Product.product_id.in_(product_ids))
-            ).all()
+            db.scalars(select(Product).where(Product.product_id.in_(product_ids))).all()
         )
         if not products:
             raise NotFoundException(
@@ -437,13 +590,11 @@ class ProductService:
             p.image_public_id for p in products if p.image_public_id
         ]
 
-        # Bước 4: Thực thi xóa hàng loạt trong database
+        # Bước 4: Thực thi xóa embedding liên quan và xóa hàng loạt sản phẩm trong database
+        target_ids = [p.product_id for p in products]
         deleted_count = len(products)
-        db.execute(
-            delete(Product).where(
-                Product.product_id.in_([p.product_id for p in products])
-            )
-        )
+        delete_product_embeddings(db=db, product_ids=target_ids)
+        db.execute(delete(Product).where(Product.product_id.in_(target_ids)))
         db.commit()
 
         # Bước 5: Dọn dẹp các ảnh tương ứng trên Cloudinary

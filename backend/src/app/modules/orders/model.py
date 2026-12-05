@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import (
     JSON,
+    Boolean,
     DateTime,
     ForeignKey,
     Integer,
@@ -151,6 +152,13 @@ class Order(Base):
         comment="Thời điểm thanh toán thành công",
     )
 
+    payment_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+        index=True,
+        comment="Hạn chót thanh toán online (15 phút cho đơn Flash Sale)",
+    )
+
     # Giao hàng
     estimated_delivery_date: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
@@ -264,6 +272,21 @@ class OrderDetail(Base):
         index=True,
         nullable=False,
         comment="Sản phẩm được mua",
+    )
+
+    flash_sale_item_id: Mapped[int | None] = mapped_column(
+        Integer,
+        ForeignKey("flash_sale_items.flash_sale_item_id", ondelete="SET NULL"),
+        index=True,
+        nullable=True,
+        comment="Mã item Flash Sale nếu mua theo giá Flash Sale",
+    )
+
+    is_flash_sale: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        nullable=False,
+        comment="Đánh dấu dòng đơn hàng được áp dụng giá Flash Sale",
     )
 
     quantity: Mapped[int] = mapped_column(

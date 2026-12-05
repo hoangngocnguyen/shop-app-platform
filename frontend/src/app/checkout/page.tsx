@@ -40,6 +40,8 @@ const buildPreviewFromProduct = (productId: number, quantity: number, product: {
     const totalPrice = price * quantity;
 
     return {
+        checkout_type: "BUY_NOW",
+        cart_item_ids: [],
         items: [
             {
                 product_id: productId,
@@ -122,6 +124,11 @@ function ProductListCard({ previewData, isFetchingPreview }: { previewData: Chec
                             </span>
                             <span className="font-semibold text-price">{formatMoney(item.total_price)}</span>
                         </div>
+                        {item.fallback_reason && (
+                            <p className="mt-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] text-amber-900">
+                                {item.fallback_reason} Giá khuyến mãi thường đang được áp dụng.
+                            </p>
+                        )}
                     </div>
                 </div>
             ))}
@@ -251,10 +258,21 @@ function CheckoutPageContent() {
             return;
         }
 
+        const checkoutType = previewData.checkout_type;
+        const cartItemIds = previewData.cart_item_ids;
+        if (!checkoutType || (checkoutType === "CART" && cartItemIds.length === 0)) {
+            toast.error("Không xác định được nguồn checkout. Vui lòng tải lại trang.");
+            return;
+        }
+
         submitRequestLockRef.current = true;
         setIsSubmittingOrder(true);
 
         try {
+            const effectivePaymentMethod =
+                previewData.allow_cod === false && paymentMethod === PAYMENT_METHOD.COD
+                    ? PAYMENT_METHOD.VNPAY
+                    : paymentMethod;
             const result = await createOrder({
                 items: previewData.items.map((item) => ({
                     product_id: item.product_id,
@@ -262,8 +280,10 @@ function CheckoutPageContent() {
                     price: item.price,
                 })),
                 expected_subtotal: previewData.subtotal,
+                checkout_type: checkoutType,
+                cart_item_ids: checkoutType === "CART" ? cartItemIds : undefined,
                 address_id: currentSelectedAddress.id,
-                payment_method: paymentMethod,
+                payment_method: effectivePaymentMethod,
                 note: note.trim() || null,
             });
 
@@ -470,21 +490,38 @@ function CheckoutPageContent() {
                             </div>
 
                             <div className="space-y-2.5">
+                                {previewData?.allow_cod === false && (
+                                    <div className="flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
+                                        <AlertCircle className="h-4 w-4 shrink-0 text-amber-600" />
+                                        <span>
+                                            Đơn hàng có sản phẩm Flash Sale không hỗ trợ COD. Vui lòng thanh toán qua VNPAY trong 15 phút sau khi đặt.
+                                        </span>
+                                    </div>
+                                )}
                                 {[
                                     { value: PAYMENT_METHOD.COD, label: "Thanh toán khi nhận hàng (COD)", description: "Thanh toán tiền mặt khi giao hàng tận nơi", icon: Banknote },
                                     { value: PAYMENT_METHOD.BANK_TRANSFER, label: "Chuyển khoản VietQR (SePay)", description: "Quét mã QR ngân hàng, xác nhận tự động 24/7", icon: QrCode },
                                     { value: PAYMENT_METHOD.VNPAY, label: "Cổng thanh toán VNPAY", description: "Thanh toán online bảo mật qua thẻ ATM, QR Code hoặc ví điện tử", icon: CreditCard },
                                 ].map((option) => {
                                     const Icon = option.icon;
-                                    const isSelected = paymentMethod === option.value;
+                                    const isCodDisabled = option.value === PAYMENT_METHOD.COD && previewData?.allow_cod === false;
+                                    const effectiveMethod = previewData?.allow_cod === false && paymentMethod === PAYMENT_METHOD.COD ? PAYMENT_METHOD.VNPAY : paymentMethod;
+                                    const isSelected = effectiveMethod === option.value;
 
                                     return (
                                         <button
                                             key={option.value}
                                             type="button"
-                                            onClick={() => setPaymentMethod(option.value as PaymentMethod)}
+                                            disabled={isCodDisabled}
+                                            onClick={() => {
+                                                if (!isCodDisabled) {
+                                                    setPaymentMethod(option.value as PaymentMethod);
+                                                }
+                                            }}
                                             className={`flex w-full items-center gap-3 rounded-lg border p-3 text-left transition-colors sm:p-3.5 ${
-                                                isSelected
+                                                isCodDisabled
+                                                    ? "cursor-not-allowed opacity-50 border-surface-border bg-surface-bg/30"
+                                                    : isSelected
                                                     ? "border-primary bg-primary-light/20 ring-1 ring-primary/30"
                                                     : "border-surface-border bg-surface-bg/40 hover:bg-surface-card hover:border-surface-border/80"
                                             }`}

@@ -1,12 +1,23 @@
 import { CategoryResponse } from "@/features/categories/types";
+import type { FlashSaleSlotStatus, ProductFlashSaleInfo } from "@/features/flash-sale/types";
 
 export interface ProductResponse {
     product_id: number;
     product_name: string;
     price: number | string;
     sale_price: number | string | null;
+    effective_price?: number | string | null;
+    flash_sale?: {
+        flash_sale_item_id: number;
+        status: FlashSaleSlotStatus;
+        flash_price: number | string;
+        remaining_quantity: number;
+        flash_quantity: number;
+        flash_sold: number;
+        limit_per_user: number;
+    } | null;
     discount_percent: number | null;
-    quantity: number;
+    in_stock: boolean;
     sold: number;
     rating: number | string | null;
     brand: string | null;
@@ -19,6 +30,7 @@ export interface ProductResponse {
 
 export interface ProductDetailResponse extends ProductResponse {
     category: CategoryResponse | null;
+    flash_sale?: ProductFlashSaleInfo | null;
 }
 
 export interface PriceOptionDTO {
