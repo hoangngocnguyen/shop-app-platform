@@ -19,7 +19,7 @@ export default function CartBottomBar({
                 <div>
                     <div className="flex items-baseline gap-2">
                         <span className="text-sm font-semibold text-text-sub">Tổng cộng:</span>
-                        <span className="text-xl font-bold text-status-error">
+                        <span className="text-xl font-bold text-price">
                             {formatPrice(totalPrice)}
                         </span>
                     </div>

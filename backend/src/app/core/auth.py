@@ -56,7 +56,7 @@ async def get_jwt_payload(
 
     except jwt.PyJWTError as exc:
         logger.warning("JWT verification failed: %s", exc)
-        # [REFACTOR: Ném UnauthorizedException chuẩn thay vì HTTPException thô]
+
         raise UnauthorizedException(
             message="Token xác thực không hợp lệ hoặc đã hết hạn",
             error_code="INVALID_TOKEN",

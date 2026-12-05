@@ -1,3 +1,5 @@
+import type { FlashSaleFallbackReason } from "@/features/flash-sale/types";
+
 // 1. Base interface chứa các thuộc tính dùng chung
 export interface CartItemBase {
     product_id: number;
@@ -35,6 +37,12 @@ export interface CartItemResponse {
     quantity: number;
     subtotal: CartMoney;
     stock_quantity: number;
+    is_flash_sale?: boolean;
+    flash_sale_item_id?: number | null;
+    flash_sale_allow_cod?: boolean;
+    flash_sale_limit_per_user?: number | null;
+    flash_sale_remaining?: number | null;
+    fallback_reason?: FlashSaleFallbackReason | null;
 }
 
 export interface CartResponse {

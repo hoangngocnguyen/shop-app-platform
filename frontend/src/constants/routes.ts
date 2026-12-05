@@ -4,6 +4,8 @@ export const ROUTES = {
     LOGIN: '/login',
     REGISTER: '/register',
     CALLBACK: '/auth-callback',
+    FORGOT_PASSWORD: '/forgot-password',
+    RESET_PASSWORD: '/reset-password',
   },
   USER: {
     PROFILE: '/user/profile',
@@ -19,7 +21,13 @@ export const ROUTES = {
   PRODUCTS: {
     DETAIL: (id: number | string) => `/products/${id}`,
   },
+  POSTS: {
+    ROOT: '/posts',
+    TOPIC: (topic: string) => `/posts/${topic}`,
+    DETAIL: (topic: string, slug: string) => `/posts/${topic}/${slug}`,
+  },
   CART: '/user/cart',
+  FLASH_SALE: '/flash-sale',
   CHECKOUT: '/checkout',
   CHECKOUT_TEST: '/checkout/test',
   CHECKOUT_SUCCESS: '/checkout/success',
@@ -31,7 +39,10 @@ export const ROUTES = {
     DASHBOARD: '/admin',
     PRODUCTS: '/admin/product',
     CATEGORIES: '/admin/category',
+    BANNERS: '/admin/banners',
+    POSTS: '/admin/posts',
     ORDERS: '/admin/orders',
+    FLASH_SALES: '/admin/flash-sale',
     STATISTICS: '/admin/statistics',
     USERS: '/admin/users',
   },

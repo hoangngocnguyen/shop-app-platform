@@ -6,18 +6,23 @@ và quản lý vòng đời đơn hàng (Xác nhận nhận hàng, Hủy đơn k
 
 import random
 import string
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from pydantic import HttpUrl
 
+from src.app.core.config import settings
 from src.app.core.exceptions import AppException, BadRequestException, NotFoundException
-from src.app.core.pagination import PaginatedResponse, paginate_list
+from src.app.core.pagination import paginate_list
+from src.app.core.redis import FlashSaleRedisService
+from src.app.modules.flash_sales.pricing import resolve_effective_price
+from src.app.modules.flash_sales.repository import FlashSaleRepository
 from src.app.modules.orders.enums.order_enums import (
     CANCEL_REASON_TEXT,
     CancelledByType,
+    CheckoutType,
     CustomerCancelReason,
     OrderStatus,
     PaymentMethod,
@@ -83,9 +88,11 @@ class OrderService:
         Tạo đơn hàng chính thức từ snapshot checkout:
         - Kiểm tra địa chỉ giao hàng hợp lệ thuộc user.
         - Kiểm tra chéo tồn kho và đơn giá hiện tại trong Database.
-        - Trừ tồn kho và ghi nhận DB trong cùng một transaction.
+        - Với checkout CART, xác minh và xóa các dòng cart đã chọn cùng transaction.
+        - Trừ tồn kho và ghi nhận đơn hàng trong cùng một transaction.
         """
         self.repository.begin()
+        reserved_redis: list[tuple[int, int]] = []
         try:
             # 1. Kiểm tra địa chỉ giao hàng
             address = self.repository.get_shipping_address(
@@ -103,11 +110,59 @@ class OrderService:
                     )
                 requested[item.product_id] = (item.quantity, item.price)
 
-            # 3. Kiểm tra chéo tồn kho và đơn giá hiện tại trong DB
+            selected_cart_items = []
+            if request.checkout_type == CheckoutType.CART:
+                cart_item_ids = request.cart_item_ids or []
+                selected_cart_items = self.repository.get_cart_items_for_user(
+                    user_id=user_id,
+                    cart_item_ids=cart_item_ids,
+                    for_update=True,
+                )
+                found_ids = {item.cart_item_id for item in selected_cart_items}
+                missing_ids = [
+                    item_id for item_id in cart_item_ids if item_id not in found_ids
+                ]
+                if missing_ids:
+                    raise NotFoundException("Sản phẩm trong giỏ hàng", missing_ids[0])
+
+                cart_quantities: dict[int, int] = {}
+                for cart_item in selected_cart_items:
+                    cart_quantities[cart_item.product_id] = (
+                        cart_quantities.get(cart_item.product_id, 0)
+                        + cart_item.quantity
+                    )
+                requested_quantities = {
+                    product_id: quantity
+                    for product_id, (quantity, _) in requested.items()
+                }
+                if cart_quantities != requested_quantities:
+                    raise AppException(
+                        status_code=409,
+                        message=(
+                            "Sản phẩm hoặc số lượng trong giỏ hàng đã thay đổi. "
+                            "Vui lòng tải lại checkout."
+                        ),
+                        error_code="CART_CHANGED",
+                    )
+
+            # 3. Kiểm tra chéo tồn kho, Flash Sale (Redis Lua + DB Lock) và đơn giá hiện tại
+            db = getattr(self.repository, "db", None)
+            fs_repo = FlashSaleRepository(db) if db is not None else None
+            sorted_product_ids = sorted(requested.keys())
+            active_fs_map = (
+                fs_repo.get_active_items_for_products(
+                    sorted_product_ids, for_update=True, include_sold_out=True
+                )
+                if fs_repo is not None
+                else {}
+            )
+
             order_details: list[OrderDetail] = []
             subtotal = Decimal("0.00")
+            has_flash_sale = False
 
-            for product_id, (qty, snapshot_price) in requested.items():
+            for product_id in sorted_product_ids:
+                qty, snapshot_price = requested[product_id]
                 product = self.repository.get_product_by_id(product_id, for_update=True)
                 if not product:
                     raise NotFoundException("Sản phẩm", product_id)
@@ -123,27 +178,102 @@ class OrderService:
                         error_code="INSUFFICIENT_STOCK",
                     )
 
-                current_unit_price = self._determine_effective_price(product)
-
-                # 409 Conflict: Giá thay đổi
-                if current_unit_price != snapshot_price:
-                    raise AppException(
-                        status_code=409,
-                        message=(
-                            f"Đơn giá hiện tại trên Database của sản phẩm '{product.product_name}' "
-                            f"({current_unit_price}) khác với giá trong snapshot checkout ({snapshot_price})."
-                        ),
-                        error_code="PRICE_CHANGED",
-                        errors={
-                            "product_id": str(product_id),
-                            "current_price": str(current_unit_price),
-                        },
+                fs_item = active_fs_map.get(product_id)
+                is_flash_sale_item = False
+                fs_item_id: int | None = None
+                bought = (
+                    fs_repo.get_user_purchased_count(
+                        fs_item.flash_sale_item_id, user_id
                     )
+                    if fs_repo is not None and fs_item is not None
+                    else 0
+                )
+                pricing = resolve_effective_price(product, fs_item, bought, qty)
+
+                if (
+                    fs_item is not None
+                    and pricing.is_flash_sale_applied
+                    and pricing.effective_price == snapshot_price
+                ):
+                    # Kiểm tra allow_cod
+                    if (
+                        not fs_item.allow_cod
+                        and request.payment_method == PaymentMethod.COD
+                    ):
+                        raise BadRequestException(
+                            message=f"Sản phẩm Flash Sale '{product.product_name}' chỉ hỗ trợ thanh toán trực tuyến, không hỗ trợ COD.",
+                            error_code="FLASH_SALE_COD_NOT_ALLOWED",
+                        )
+
+                    # Thử giữ suất nguyên tử trên Redis trước (Lua Script)
+                    redis_res = FlashSaleRedisService.reserve_item(
+                        flash_sale_item_id=fs_item.flash_sale_item_id,
+                        user_id=str(user_id),
+                        quantity=qty,
+                        limit_per_user=fs_item.limit_per_user,
+                    )
+                    if redis_res == -1:
+                        raise AppException(
+                            status_code=409,
+                            message=f"Suất Flash Sale cho '{product.product_name}' đã hết.",
+                            error_code="FLASH_SALE_SOLD_OUT",
+                        )
+                    if redis_res == -2:
+                        raise BadRequestException(
+                            message=f"Bạn đã vượt quá giới hạn mua ({fs_item.limit_per_user} sản phẩm) cho deal '{product.product_name}'.",
+                            error_code="FLASH_SALE_LIMIT_EXCEEDED",
+                        )
+                    if redis_res == 1:
+                        reserved_redis.append((fs_item.flash_sale_item_id, qty))
+                    else:
+                        # Fallback PostgreSQL khi Redis chưa warm-up hoặc không khả dụng
+                        bought = fs_repo.get_user_purchased_count(
+                            fs_item.flash_sale_item_id, user_id
+                        )
+                        if bought + qty > fs_item.limit_per_user:
+                            raise BadRequestException(
+                                message=f"Bạn đã vượt quá giới hạn mua ({fs_item.limit_per_user} sản phẩm) cho deal '{product.product_name}'.",
+                                error_code="FLASH_SALE_LIMIT_EXCEEDED",
+                            )
+
+                    # Trừ suất Flash Sale nguyên tử trên PostgreSQL
+                    if not fs_repo.atomic_increment_flash_sold(
+                        fs_item.flash_sale_item_id, qty
+                    ):
+                        raise AppException(
+                            status_code=409,
+                            message=f"Suất Flash Sale cho '{product.product_name}' vừa hết.",
+                            error_code="FLASH_SALE_SOLD_OUT",
+                        )
+
+                    current_unit_price = Decimal(str(fs_item.flash_price))
+                    is_flash_sale_item = True
+                    fs_item_id = fs_item.flash_sale_item_id
+                    has_flash_sale = True
+                else:
+                    current_unit_price = self._determine_effective_price(product)
+
+                    # 409 Conflict: Giá thay đổi (hoặc hết suất / hết giờ Flash Sale)
+                    if current_unit_price != snapshot_price:
+                        raise AppException(
+                            status_code=409,
+                            message=(
+                                f"Đơn giá hiện tại trên Database của sản phẩm '{product.product_name}' "
+                                f"({current_unit_price}) khác với giá trong snapshot checkout ({snapshot_price})."
+                            ),
+                            error_code="PRICE_CHANGED",
+                            errors={
+                                "product_id": str(product_id),
+                                "current_price": str(current_unit_price),
+                            },
+                        )
 
                 subtotal += current_unit_price * qty
                 order_details.append(
                     OrderDetail(
                         product_id=product_id,
+                        flash_sale_item_id=fs_item_id,
+                        is_flash_sale=is_flash_sale_item,
                         quantity=qty,
                         price=current_unit_price,
                     )
@@ -166,12 +296,18 @@ class OrderService:
                 self.repository.deduct_inventory(product_id=product_id, quantity=qty)
 
             # 5. Tạo Order chính thức
+            now_utc = datetime.now(UTC)
+            payment_expires_at = (
+                now_utc + timedelta(minutes=settings.FLASH_SALE_PAYMENT_TIMEOUT_MINUTES)
+                if has_flash_sale and request.payment_method != PaymentMethod.COD
+                else None
+            )
             total_amount = subtotal + shipping_fee
             new_order_id = self._generate_order_id()
             new_order = Order(
                 order_id=new_order_id,
                 user_id=user_id,
-                order_date=datetime.now(UTC),
+                order_date=now_utc,
                 status=OrderStatus.PENDING.value,
                 total=total_amount,
                 address_id=address.id,
@@ -185,6 +321,7 @@ class OrderService:
                 payment_method=request.payment_method.value,
                 payment_status=PaymentStatus.PENDING.value,
                 payment_date=None,
+                payment_expires_at=payment_expires_at,
                 delivered_at=None,
                 return_period_day=7,
                 note=request.note,
@@ -204,14 +341,38 @@ class OrderService:
                 log_description=initial_note,
             )
 
-            return OrderCreateResponse(
+            if request.checkout_type == CheckoutType.CART:
+                deleted_count = self.repository.delete_cart_items_for_user(
+                    user_id=user_id,
+                    cart_item_ids=request.cart_item_ids or [],
+                )
+                if deleted_count != len(request.cart_item_ids or []):
+                    raise AppException(
+                        status_code=409,
+                        message=(
+                            "Giỏ hàng đã thay đổi trong lúc tạo đơn. "
+                            "Vui lòng thử lại."
+                        ),
+                        error_code="CART_CHANGED",
+                    )
+
+            response = OrderCreateResponse(
                 order_id=created_order.order_id,
                 payment_method=created_order.payment_method,
                 total=Decimal(str(created_order.total)),
                 status=OrderStatus(created_order.status),
             )
+            self.repository.commit()
+            return response
         except Exception:
             self.repository.rollback()
+            for fs_item_id, qty in reserved_redis:
+                FlashSaleRedisService.release_item(
+                    flash_sale_item_id=fs_item_id,
+                    user_id=str(user_id),
+                    quantity=qty,
+                    decrement_user_count=True,
+                )
             raise
 
     # ==========================================================================
@@ -225,7 +386,7 @@ class OrderService:
         search: str | None = None,
         page: int = 1,
         page_size: int = 10,
-    ) -> PaginatedResponse[OrderSummaryResponse]:
+    ) -> OrderListResponse:
         """Lấy danh sách lịch sử đơn hàng của người dùng hiện tại (hỗ trợ phân trang và lọc)."""
         status_val = order_status.value if order_status else None
         orders, total_items, total_pages = self.repository.get_user_orders_paginated(
@@ -308,12 +469,18 @@ class OrderService:
                 )
             )
 
-        return paginate_list(
+        paginated = paginate_list(
             items=summary_items,
             total=total_items,
             page=page,
             page_size=page_size,
         )
+        raw_counts = self.repository.count_orders_by_statuses_for_user(user_id=user_id)
+        status_counts = {
+            "ALL": sum(raw_counts.values()),
+            **{status.value: raw_counts.get(status.value, 0) for status in OrderStatus},
+        }
+        return OrderListResponse(**paginated.model_dump(), status_counts=status_counts)
 
     # ==========================================================================
     # 3. GET ORDER DETAIL (GET /api/v1/orders/{order_id})
@@ -501,11 +668,15 @@ class OrderService:
         )
 
         if request.reason_code == CustomerCancelReason.OTHER:
-            display_reason = f"Lý do khác: {custom_reason}" if custom_reason else "Lý do khác"
+            display_reason = (
+                f"Lý do khác: {custom_reason}" if custom_reason else "Lý do khác"
+            )
             log_reason = f"[{reason_code_str}] Lý do khác: {custom_reason}"
         elif custom_reason:
             display_reason = f"{reason_label} ({custom_reason})"
-            log_reason = f"[{reason_code_str}] {reason_label} (Chi tiết: {custom_reason})"
+            log_reason = (
+                f"[{reason_code_str}] {reason_label} (Chi tiết: {custom_reason})"
+            )
         else:
             display_reason = reason_label
             log_reason = f"[{reason_code_str}] {reason_label}"
@@ -516,7 +687,9 @@ class OrderService:
         # 2. Cập nhật trạng thái và thông tin hủy
         # cancel_reason lưu display_reason sạch cho FE; log_desc đầy đủ cho audit/admin
         cancelled_now = datetime.now(UTC)
-        log_desc = f"Khách hàng hủy đơn hàng. Lý do: {log_reason}. Tồn kho đã được hoàn trả."
+        log_desc = (
+            f"Khách hàng hủy đơn hàng. Lý do: {log_reason}. Tồn kho đã được hoàn trả."
+        )
 
         updated_order = self.repository.cancel_order_record(
             order=order,
