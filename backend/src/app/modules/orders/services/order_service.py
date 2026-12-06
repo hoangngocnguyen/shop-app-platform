@@ -18,6 +18,7 @@ from src.app.core.config import settings
 from src.app.core.exceptions import AppException, BadRequestException, NotFoundException
 from src.app.core.pagination import paginate_list
 from src.app.core.redis import FlashSaleRedisService
+from src.app.modules.flash_sales.pricing import resolve_effective_price
 from src.app.modules.flash_sales.repository import FlashSaleRepository
 from src.app.modules.orders.enums.order_enums import (
     CANCEL_REASON_TEXT,
@@ -183,10 +184,25 @@ class OrderService:
                 fs_item = active_fs_map.get(product_id)
                 is_flash_sale_item = False
                 fs_item_id: int | None = None
+                bought = (
+                    fs_repo.get_user_purchased_count(
+                        fs_item.flash_sale_item_id, user_id
+                    )
+                    if fs_repo is not None and fs_item is not None
+                    else 0
+                )
+                pricing = resolve_effective_price(product, fs_item, bought, qty)
 
-                if fs_item is not None and Decimal(str(fs_item.flash_price)) == snapshot_price:
+                if (
+                    fs_item is not None
+                    and pricing.is_flash_sale_applied
+                    and pricing.effective_price == snapshot_price
+                ):
                     # Kiểm tra allow_cod
-                    if not fs_item.allow_cod and request.payment_method == PaymentMethod.COD:
+                    if (
+                        not fs_item.allow_cod
+                        and request.payment_method == PaymentMethod.COD
+                    ):
                         raise BadRequestException(
                             message=f"Sản phẩm Flash Sale '{product.product_name}' chỉ hỗ trợ thanh toán trực tuyến, không hỗ trợ COD.",
                             error_code="FLASH_SALE_COD_NOT_ALLOWED",
@@ -224,7 +240,9 @@ class OrderService:
                             )
 
                     # Trừ suất Flash Sale nguyên tử trên PostgreSQL
-                    if not fs_repo.atomic_increment_flash_sold(fs_item.flash_sale_item_id, qty):
+                    if not fs_repo.atomic_increment_flash_sold(
+                        fs_item.flash_sale_item_id, qty
+                    ):
                         raise AppException(
                             status_code=409,
                             message=f"Suất Flash Sale cho '{product.product_name}' vừa hết.",

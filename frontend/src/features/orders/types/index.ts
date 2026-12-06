@@ -1,5 +1,3 @@
-import type { ReviewResponse } from "@/features/reviews/types";
-
 export type CheckoutType = "BUY_NOW" | "CART";
 
 export const ORDER_STATUS = {
@@ -92,7 +90,6 @@ export interface CheckoutItemResponse {
     is_flash_sale?: boolean;
     flash_sale_item_id?: number | null;
     allow_cod?: boolean;
-    review?: ReviewResponse | null;
 }
 export interface CheckoutPreviewResponse {
     checkout_type: CheckoutType | null;

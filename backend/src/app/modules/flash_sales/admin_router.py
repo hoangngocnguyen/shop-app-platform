@@ -241,6 +241,22 @@ def set_slot_items_active(
 # ==============================================================================
 
 
+@admin_flash_sale_router.get(
+    "/slots/{slot_id}/product-candidates",
+    response_model=ApiResponse[PaginatedResponse[dict]],
+    summary="Danh sách ứng viên sản phẩm cho slot và trạng thái trùng lịch",
+)
+def get_slot_product_candidates(
+    slot_id: int = Path(..., gt=0),
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    search: str | None = Query(None, max_length=255),
+    db: Session = Depends(get_db),
+) -> ApiResponse[PaginatedResponse[dict]]:
+    data = FlashSaleService(db).get_slot_product_candidates(slot_id, page, page_size, search)
+    return success_response(data=data)
+
+
 @admin_flash_sale_router.post(
     "/slots/{slot_id}/items",
     status_code=status.HTTP_201_CREATED,

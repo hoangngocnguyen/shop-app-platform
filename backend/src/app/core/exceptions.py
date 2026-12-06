@@ -32,6 +32,7 @@ class ErrorResponse(BaseModel):
     errors: dict[str, str] | None = Field(
         default_factory=dict, description="Chi tiết lỗi theo từng trường dữ liệu"
     )
+    details: Any | None = Field(default=None, description="Thông tin có cấu trúc bổ sung cho lỗi nghiệp vụ")
     timestamp: int = Field(default_factory=lambda: int(time.time() * 1000))
 
 
@@ -53,11 +54,13 @@ class AppException(Exception):
         message: str = "Đã xảy ra lỗi nghiệp vụ",
         error_code: str = "BUSINESS_ERROR",
         errors: dict[str, str] | None = None,
+        details: Any | None = None,
     ):
         self.status_code = status_code
         self.message = message
         self.error_code = error_code
         self.errors = errors or {}
+        self.details = details
         super().__init__(message)
 
 
@@ -202,6 +205,7 @@ def build_api_error_response(
     message: str,
     error_code: str = "BUSINESS_ERROR",
     errors: dict[str, str] | None = None,
+    details: Any | None = None,
 ) -> JSONResponse:
     """Hàm tiện ích tạo JSONResponse theo ErrorResponse DTO chuẩn"""
     error_payload = ErrorResponse(
@@ -210,8 +214,12 @@ def build_api_error_response(
         message=message,
         data=None,
         errors=errors or {},
+        details=details,
     )
-    return JSONResponse(status_code=status_code, content=error_payload.model_dump())
+    payload = error_payload.model_dump()
+    if details is None:
+        payload.pop("details", None)
+    return JSONResponse(status_code=status_code, content=payload)
 
 
 async def app_exception_handler(request: Request, exc: Exception) -> JSONResponse:
@@ -222,6 +230,7 @@ async def app_exception_handler(request: Request, exc: Exception) -> JSONRespons
         message=app_exc.message,
         error_code=app_exc.error_code,
         errors=app_exc.errors,
+        details=app_exc.details,
     )
 
 

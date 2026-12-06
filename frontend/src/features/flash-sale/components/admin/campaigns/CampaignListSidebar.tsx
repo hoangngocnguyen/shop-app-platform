@@ -6,11 +6,16 @@ import {
   getCampaignTimeStatus,
 } from "@/features/flash-sale/utils/flashSaleFormat";
 import { FlashSaleActivityStatus } from "@/features/flash-sale/enums";
+import {
+  FLASH_SALE_ADMIN_COPY,
+  getFlashSaleToggleLabel,
+} from "@/features/flash-sale/constants/adminCopy";
 
 interface CampaignListSidebarProps {
   campaigns: FlashSaleCampaignResponse[];
   selectedCampaignId: number | null;
   isLoading: boolean;
+  pendingCampaignIds?: ReadonlySet<number>;
   onCreate: () => void;
   onSelect: (campaignId: number) => void;
   onEdit: (campaignId: number) => void;
@@ -23,6 +28,7 @@ export function CampaignListSidebar({
   campaigns,
   selectedCampaignId,
   isLoading,
+  pendingCampaignIds = new Set<number>(),
   onCreate,
   onSelect,
   onEdit,
@@ -105,9 +111,18 @@ export function CampaignListSidebar({
                 <div className="flex shrink-0 items-center gap-0.5">
                   <button
                     type="button"
-                    disabled={campaign.is_active}
+                    disabled={
+                      campaign.is_active ||
+                      pendingCampaignIds.has(campaign.campaign_id)
+                    }
                     aria-label={`Chỉnh sửa ${campaign.name}`}
-                    title={campaign.is_active ? "Tạm ngưng trước khi chỉnh sửa" : "Chỉnh sửa"}
+                    title={
+                      pendingCampaignIds.has(campaign.campaign_id)
+                        ? FLASH_SALE_ADMIN_COPY.activity.updatingBeforeEdit
+                        : campaign.is_active
+                          ? FLASH_SALE_ADMIN_COPY.activity.pauseCampaignBeforeEdit
+                          : "Chỉnh sửa"
+                    }
                     onClick={() => onEdit(campaign.campaign_id)}
                     className="rounded-lg p-2 text-text-muted transition-colors hover:bg-primary/10 hover:text-primary disabled:cursor-not-allowed disabled:opacity-40"
                   >
@@ -115,9 +130,19 @@ export function CampaignListSidebar({
                   </button>
                   <Switch
                     checked={campaign.is_active}
+                    disabled={pendingCampaignIds.has(campaign.campaign_id)}
                     onCheckedChange={() => onToggle(campaign)}
-                    label={`${campaign.is_active ? FlashSaleActivityStatus.PAUSED : "Cho hoạt động"} ${campaign.name}`}
+                    label={getFlashSaleToggleLabel(
+                      campaign.is_active,
+                      "campaign",
+                      campaign.name,
+                    )}
                   />
+                  {pendingCampaignIds.has(campaign.campaign_id) && (
+                    <span role="status" className="text-[10px] text-text-muted">
+                      Đang lưu
+                    </span>
+                  )}
                   <button
                     type="button"
                     aria-label={`Nhân bản ${campaign.name}`}

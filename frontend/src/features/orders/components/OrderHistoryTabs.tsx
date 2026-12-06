@@ -35,39 +35,49 @@ export function OrderHistoryTabs({ activeStatus, onChange, counts }: OrderHistor
     ];
 
     return (
-        <div ref={tabsScrollRef} className="overflow-x-auto scrollbar-none">
-            <div className="flex min-w-max items-center gap-1.5 rounded-xl border border-surface-border bg-surface-card p-1.5 shadow-xs">
-                {tabs.map((tab) => {
-                    const isActive = tab.value === activeStatus;
-                    const count = counts?.[tab.value] ?? 0;
+        <div
+    ref={tabsScrollRef}
+    className="overflow-x-auto scrollbar-none border-b border-surface-border bg-surface-card"
+>
+    <div className="flex min-w-max items-center gap-1 px-2">
+        {tabs.map((tab) => {
+            const isActive = tab.value === activeStatus;
+            const count = counts?.[tab.value] ?? 0;
 
-                    return (
-                        <button
-                            key={tab.value}
-                            type="button"
-                            onClick={() => onChange(tab.value)}
+            return (
+                <button
+                    key={tab.value}
+                    type="button"
+                    onClick={() => onChange(tab.value)}
+                    className={[
+                        "relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap px-3.5 py-3 text-xs sm:text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring-brand",
+                        isActive
+                            ? "font-semibold text-primary"
+                            : "font-medium text-text-sub hover:text-primary",
+                    ].join(" ")}
+                >
+                    <span>{tab.label}</span>
+                    {count > 0 && (
+                        <span
                             className={[
-                                "inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs sm:text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-status-error focus-visible:ring-offset-2",
+                                "inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full px-1.5 text-[10px] font-semibold leading-none tabular-nums transition-colors",
                                 isActive
-                                    ? "bg-primary text-primary-contrast shadow-xs"
-                                    : "text-text-sub hover:bg-surface-hover hover:text-primary",
+                                    ? "bg-primary text-primary-contrast"
+                                    : "bg-surface-hover text-text-sub",
                             ].join(" ")}
                         >
-                            <span>{tab.label}</span>
-                            {count > 0 && (
-                                <span
-                                    className={[
-                                        "inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-[9px] font-semibold leading-none tabular-nums",
-                                        "bg-status-error text-white",
-                                    ].join(" ")}
-                                >
-                                    {count > 99 ? "99+" : count}
-                                </span>
-                            )}
-                        </button>
-                    );
-                })}
-            </div>
-        </div>
+                            {count > 99 ? "99+" : count}
+                        </span>
+                    )}
+
+                    {/* Thanh gạch chân active */}
+                    {isActive && (
+                        <span className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-primary" />
+                    )}
+                </button>
+            );
+        })}
+    </div>
+</div>
     );
 }

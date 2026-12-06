@@ -4,6 +4,8 @@ from enum import Enum
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from src.app.modules.flash_sales.pricing import FlashSaleFallbackReason
+
 
 class FlashSaleSlotStatus(str, Enum):
     UPCOMING = "UPCOMING"
@@ -85,7 +87,7 @@ class FlashSaleSlotUpdate(BaseModel):
 
 class FlashSaleItemCreate(BaseModel):
     product_id: int = Field(..., gt=0)
-    flash_price: Decimal | None = Field(default=None, gt=Decimal("0"))
+    flash_price: Decimal | None = Field(default=None, gt=Decimal(0))
     discount_percent: int | None = Field(default=None, ge=1, le=99)
     flash_quantity: int = Field(..., gt=0)
     limit_per_user: int = Field(default=1, ge=1)
@@ -126,7 +128,7 @@ class FlashSaleCampaignClone(BaseModel):
 
 
 class FlashSaleItemUpdate(BaseModel):
-    flash_price: Decimal | None = Field(default=None, gt=Decimal("0"))
+    flash_price: Decimal | None = Field(default=None, gt=Decimal(0))
     discount_percent: int | None = Field(default=None, ge=1, le=99)
     flash_quantity: int | None = Field(default=None, gt=0)
     limit_per_user: int | None = Field(default=None, ge=1)
@@ -157,6 +159,7 @@ class FlashSaleItemResponse(BaseModel):
     product_name: str
     product_image: str | None = None
     original_price: Decimal
+    sale_price: Decimal | None = None
     flash_price: Decimal
     discount_percent: int | None = None
     flash_quantity: int
@@ -228,3 +231,5 @@ class ProductFlashSaleInfo(BaseModel):
     allow_cod: bool
     payment_timeout_minutes: int
     user_purchased_count: int = 0
+    eligible: bool = True
+    fallback_reason: FlashSaleFallbackReason | None = None

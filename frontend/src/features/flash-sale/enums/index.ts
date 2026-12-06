@@ -1,7 +1,9 @@
-export enum FlashSaleActivityStatus {
-  ACTIVE = "Hoạt động",
-  PAUSED = "Tạm ngưng",
-}
+import { FLASH_SALE_ADMIN_COPY } from "../constants/adminCopy";
+
+export const FlashSaleActivityStatus = {
+  ACTIVE: FLASH_SALE_ADMIN_COPY.activity.active,
+  PAUSED: FLASH_SALE_ADMIN_COPY.activity.paused,
+} as const;
 
 export enum FlashSaleActivityFilter {
   ALL = "",

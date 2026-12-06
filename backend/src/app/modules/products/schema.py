@@ -7,6 +7,16 @@ from src.app.modules.categories.schema import CategoryResponse
 from src.app.modules.flash_sales.schema import ProductFlashSaleInfo
 
 
+class PublicFlashSaleSummary(BaseModel):
+    flash_sale_item_id: int
+    status: str
+    flash_price: Decimal
+    remaining_quantity: int
+    flash_quantity: int
+    flash_sold: int
+    limit_per_user: int
+
+
 # ==============================================================================
 # 1. SCHEMAS CHO PHÂN HỆ CLIENT / PUBLIC PRODUCTS & BASE
 # ==============================================================================
@@ -90,6 +100,8 @@ class PublicProductResponse(ProductBase):
         description="Trạng thái tồn kho: true nếu còn hàng, false nếu hết hàng",
         examples=[True],
     )
+    effective_price: Decimal | None = None
+    flash_sale: PublicFlashSaleSummary | None = None
 
     @model_validator(mode="before")
     @classmethod
@@ -107,6 +119,8 @@ class PublicProductResponse(ProductBase):
             if field_name != "in_stock"
         }
         payload["in_stock"] = qty > 0
+        payload["effective_price"] = getattr(data, "effective_price", None)
+        payload["flash_sale"] = getattr(data, "flash_sale_summary", None)
         return payload
 
 

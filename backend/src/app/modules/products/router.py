@@ -1,11 +1,15 @@
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, Path, Query, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from src.app.core.auth import get_jwt_payload
 from src.app.core.database import get_db
 from src.app.core.pagination import PaginatedResponse, PaginationParams
 from src.app.core.response import ApiResponse, success_response
+from src.app.modules.flash_sales.pricing import resolve_effective_price
 from src.app.modules.flash_sales.service import FlashSaleService
 from src.app.modules.products.schema import (
     PriceOptionDTO,
@@ -13,12 +17,14 @@ from src.app.modules.products.schema import (
     PublicProductResponse,
 )
 from src.app.modules.products.service import ProductService
+from src.app.modules.users.model import User
 
 # Khởi tạo Router cho phân hệ Client / Public Products
 router = APIRouter(
     prefix="/products",
     tags=["Products - Sản phẩm (Client)"],
 )
+optional_bearer = HTTPBearer(auto_error=False)
 
 
 @router.get(
@@ -122,9 +128,10 @@ def get_products(
     summary="Lấy chi tiết một sản phẩm theo ID (Client)",
     description="Lấy đầy đủ thông tin chi tiết của sản phẩm (Tên, giá gốc, giá sale, trạng thái còn hàng, rating, thương hiệu, danh mục cha).",
 )
-def get_product_detail(
+async def get_product_detail(
     id: int = Path(..., description="Mã định danh duy nhất của sản phẩm"),
     db: Session = Depends(get_db),
+    credentials: HTTPAuthorizationCredentials | None = Depends(optional_bearer),
 ) -> ApiResponse[PublicProductDetailResponse]:
     """
     Endpoint lấy chi tiết sản phẩm:
@@ -136,7 +143,28 @@ def get_product_detail(
     product_detail = PublicProductDetailResponse.model_validate(product)
 
     # #3. Lấy thông tin flash sale và gán vào DTO
-    product_detail.flash_sale = FlashSaleService(db).get_product_flash_sale_info(id)
+    user_id = None
+    if credentials:
+        payload = await get_jwt_payload(credentials)
+        user = db.scalar(select(User).where(User.auth_user_id == payload["sub"]))
+        user_id = user.user_id if user and not user.is_blocked else None
+    flash_service = FlashSaleService(db)
+    product_detail.flash_sale = flash_service.get_product_flash_sale_info(
+        id, user_id=user_id
+    )
+    fs_item = flash_service.repo.get_active_items_for_products(
+        [id], include_sold_out=True
+    ).get(id)
+    bought = (
+        flash_service.repo.get_user_purchased_count(fs_item.flash_sale_item_id, user_id)
+        if fs_item and user_id
+        else 0
+    )
+    pricing = resolve_effective_price(product, fs_item, bought, 1)
+    product_detail.effective_price = pricing.effective_price
+    if product_detail.flash_sale:
+        product_detail.flash_sale.eligible = pricing.is_flash_sale_applied
+        product_detail.flash_sale.fallback_reason = pricing.fallback_reason
 
     # #4. Trả về response thành công
     return success_response(
