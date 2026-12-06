@@ -1,17 +1,19 @@
 """
 Kiểm thử API cho module Shipper Delivery:
-1. GET /api/v1/shipper/orders/available
-2. POST /api/v1/shipper/orders/{order_id}/pickup
-3. GET /api/v1/shipper/orders/my
-4. POST /api/v1/shipper/orders/{order_id}/deliver
-5. Phân quyền RBAC (SHIPPER / ADMIN vs USER)
+1. GET /api/v1/shipper/orders/stats
+2. GET /api/v1/shipper/orders/available
+3. POST /api/v1/shipper/orders/{order_id}/pickup
+4. GET /api/v1/shipper/orders/my
+5. POST /api/v1/shipper/orders/{order_id}/deliver
+6. POST /api/v1/shipper/orders/{order_id}/fail
+7. Phân quyền RBAC (SHIPPER / ADMIN vs USER) & OrderLog extra_data
 """
 
 import io
 import os
 import sys
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from unittest.mock import AsyncMock, patch
 
@@ -27,7 +29,9 @@ from src.app.core.config import settings
 from src.app.core.database import Base, get_db
 from src.app.core.deps import get_current_user
 from src.app.main import app
-from src.app.modules.orders.model import Order, OrderLog
+from src.app.modules.categories.model import Category
+from src.app.modules.orders.model import Order, OrderDetail, OrderLog
+from src.app.modules.products.model import Product
 from src.app.modules.roles.model import Role
 from src.app.modules.users.model import User
 
@@ -47,125 +51,149 @@ TestingSessionLocal = sessionmaker(
 def db_session():
     Base.metadata.create_all(bind=test_engine)
     session = TestingSessionLocal()
+    try:
+        admin_role = Role(id=1, code="ADMIN", name="Quản trị viên")
+        user_role = Role(id=2, code="USER", name="Khách hàng")
+        shipper_role = Role(id=4, code="SHIPPER", name="Nhân viên giao hàng")
+        session.add_all([admin_role, user_role, shipper_role])
+        session.commit()
 
-    admin_role = Role(id=1, code="ADMIN", name="Quản trị viên")
-    user_role = Role(id=2, code="USER", name="Khách hàng")
-    shipper_role = Role(id=4, code="SHIPPER", name="Nhân viên giao hàng")
-    session.add_all([admin_role, user_role, shipper_role])
-    session.commit()
+        customer = User(
+            user_id=uuid.uuid4(),
+            auth_user_id=uuid.uuid4(),
+            username="customer_1",
+            email="customer1@shopapp.vn",
+            name="Khách Hàng",
+            role_id=2,
+            is_blocked=False,
+        )
+        shipper1 = User(
+            user_id=uuid.uuid4(),
+            auth_user_id=uuid.uuid4(),
+            username="shipper_1",
+            email="shipper1@shopapp.vn",
+            name="Shipper Một",
+            role_id=4,
+            is_blocked=False,
+        )
+        shipper2 = User(
+            user_id=uuid.uuid4(),
+            auth_user_id=uuid.uuid4(),
+            username="shipper_2",
+            email="shipper2@shopapp.vn",
+            name="Shipper Hai",
+            role_id=4,
+            is_blocked=False,
+        )
+        session.add_all([customer, shipper1, shipper2])
+        session.commit()
 
-    customer = User(
-        user_id=uuid.uuid4(),
-        auth_user_id=uuid.uuid4(),
-        username="customer_1",
-        email="customer1@shopapp.vn",
-        name="Khách Hàng",
-        role_id=2,
-        is_blocked=False,
-    )
-    shipper1 = User(
-        user_id=uuid.uuid4(),
-        auth_user_id=uuid.uuid4(),
-        username="shipper_1",
-        email="shipper1@shopapp.vn",
-        name="Shipper Một",
-        role_id=4,
-        is_blocked=False,
-    )
-    shipper2 = User(
-        user_id=uuid.uuid4(),
-        auth_user_id=uuid.uuid4(),
-        username="shipper_2",
-        email="shipper2@shopapp.vn",
-        name="Shipper Hai",
-        role_id=4,
-        is_blocked=False,
-    )
-    session.add_all([customer, shipper1, shipper2])
-    session.commit()
+        order_processing = Order(
+            order_id="OD2612050001PROC",
+            user_id=customer.user_id,
+            order_date=datetime.now(UTC),
+            status="PROCESSING",
+            total=Decimal("350000.00"),
+            shipping_recipient_name="Trần Văn Nam",
+            shipping_phone="0901112223",
+            shipping_province_code="79",
+            shipping_province_name="TP. Hồ Chí Minh",
+            shipping_ward_code="26740",
+            shipping_ward_name="Bến Nghé",
+            shipping_address_line="12 Nguyễn Huệ",
+            payment_method="COD",
+            payment_status="PENDING",
+        )
+        order_shipping_s2 = Order(
+            order_id="OD2612050002SHIP",
+            user_id=customer.user_id,
+            order_date=datetime.now(UTC),
+            status="SHIPPING",
+            shipper_id=shipper2.user_id,
+            shipping_at=datetime.now(UTC),
+            total=Decimal("420000.00"),
+            shipping_recipient_name="Lê Thị Lan",
+            shipping_phone="0904445556",
+            shipping_province_code="01",
+            shipping_province_name="Hà Nội",
+            shipping_ward_code="00001",
+            shipping_ward_name="Tràng Tiền",
+            shipping_address_line="88 Hai Bà Trưng",
+            payment_method="COD",
+            payment_status="PENDING",
+        )
+        order_shipping_unassigned = Order(
+            order_id="OD2612050003SHIP",
+            user_id=customer.user_id,
+            order_date=datetime.now(UTC),
+            status="SHIPPING",
+            shipper_id=None,
+            shipping_at=datetime.now(UTC),
+            total=Decimal("280000.00"),
+            shipping_recipient_name="Phạm Minh An",
+            shipping_phone="0907778888",
+            shipping_province_code="79",
+            shipping_province_name="TP. Hồ Chí Minh",
+            shipping_ward_code="26740",
+            shipping_ward_name="Bến Nghé",
+            shipping_address_line="45 Đồng Khởi",
+            payment_method="COD",
+            payment_status="PENDING",
+        )
+        order_online_unpaid = Order(
+            order_id="OD2612050004VNP",
+            user_id=customer.user_id,
+            order_date=datetime.now(UTC),
+            status="PROCESSING",
+            total=Decimal("190000.00"),
+            shipping_recipient_name="Nguyễn Minh Hà",
+            shipping_phone="0908889999",
+            shipping_province_code="79",
+            shipping_province_name="TP. Hồ Chí Minh",
+            shipping_ward_code="26740",
+            shipping_ward_name="Bến Nghé",
+            shipping_address_line="10 Lê Lợi",
+            payment_method="VNPAY",
+            payment_status="PENDING",
+        )
+        session.add_all(
+            [
+                order_processing,
+                order_shipping_s2,
+                order_shipping_unassigned,
+                order_online_unpaid,
+            ]
+        )
+        session.commit()
 
-    order_processing = Order(
-        order_id="OD2612050001PROC",
-        user_id=customer.user_id,
-        order_date=datetime.now(UTC),
-        status="PROCESSING",
-        total=Decimal("350000.00"),
-        shipping_recipient_name="Trần Văn Nam",
-        shipping_phone="0901112223",
-        shipping_province_code="79",
-        shipping_province_name="TP. Hồ Chí Minh",
-        shipping_ward_code="26740",
-        shipping_ward_name="Bến Nghé",
-        shipping_address_line="12 Nguyễn Huệ",
-        payment_method="COD",
-        payment_status="PENDING",
-    )
-    order_shipping_s2 = Order(
-        order_id="OD2612050002SHIP",
-        user_id=customer.user_id,
-        order_date=datetime.now(UTC),
-        status="SHIPPING",
-        shipper_id=shipper2.user_id,
-        shipping_at=datetime.now(UTC),
-        total=Decimal("420000.00"),
-        shipping_recipient_name="Lê Thị Lan",
-        shipping_phone="0904445556",
-        shipping_province_code="01",
-        shipping_province_name="Hà Nội",
-        shipping_ward_code="00001",
-        shipping_ward_name="Tràng Tiền",
-        shipping_address_line="88 Hai Bà Trưng",
-        payment_method="COD",
-        payment_status="PENDING",
-    )
-    order_shipping_unassigned = Order(
-        order_id="OD2612050003SHIP",
-        user_id=customer.user_id,
-        order_date=datetime.now(UTC),
-        status="SHIPPING",
-        shipper_id=None,
-        shipping_at=datetime.now(UTC),
-        total=Decimal("280000.00"),
-        shipping_recipient_name="Phạm Minh An",
-        shipping_phone="0907778888",
-        shipping_province_code="79",
-        shipping_province_name="TP. Hồ Chí Minh",
-        shipping_ward_code="26740",
-        shipping_ward_name="Bến Nghé",
-        shipping_address_line="45 Đồng Khởi",
-        payment_method="COD",
-        payment_status="PENDING",
-    )
-    order_online_unpaid = Order(
-        order_id="OD2612050004VNP",
-        user_id=customer.user_id,
-        order_date=datetime.now(UTC),
-        status="PROCESSING",
-        total=Decimal("190000.00"),
-        shipping_recipient_name="Nguyễn Minh Hà",
-        shipping_phone="0908889999",
-        shipping_province_code="79",
-        shipping_province_name="TP. Hồ Chí Minh",
-        shipping_ward_code="26740",
-        shipping_ward_name="Bến Nghé",
-        shipping_address_line="10 Lê Lợi",
-        payment_method="VNPAY",
-        payment_status="PENDING",
-    )
-    session.add_all(
-        [
-            order_processing,
-            order_shipping_s2,
-            order_shipping_unassigned,
-            order_online_unpaid,
-        ]
-    )
-    session.commit()
+        category = Category(category_id=1, category_name="Điện tử", slug="dien-tu")
+        session.add(category)
+        session.commit()
 
-    yield session
+        product = Product(
+            product_id=1,
+            product_name="Tai nghe Bluetooth SPX",
+            price=Decimal("175000.00"),
+            quantity=20,
+            sold=0,
+            category_id=1,
+        )
+        session.add(product)
+        session.commit()
 
-    session.close()
-    Base.metadata.drop_all(bind=test_engine)
+        detail = OrderDetail(
+            order_id="OD2612050001PROC",
+            product_id=1,
+            quantity=2,
+            price=Decimal("175000.00"),
+        )
+        session.add(detail)
+        session.commit()
+
+        yield session
+    finally:
+        session.close()
+        Base.metadata.drop_all(bind=test_engine)
 
 
 def _client_for_username(db_session, username: str):
@@ -182,10 +210,28 @@ def _client_for_username(db_session, username: str):
     return TestClient(app)
 
 
-def test_delivery_rbac_blocks_customer(db_session):
+def test_delivery_rbac_blocks_customer_and_allows_admin(db_session):
+    admin = User(
+        user_id=uuid.uuid4(),
+        auth_user_id=uuid.uuid4(),
+        username="admin_1",
+        email="admin1@shopapp.vn",
+        name="Quản trị viên",
+        role_id=1,
+        is_blocked=False,
+    )
+    db_session.add(admin)
+    db_session.commit()
+
     with _client_for_username(db_session, "customer_1") as client:
         resp = client.get("/api/v1/shipper/orders/available")
         assert resp.status_code == 403
+
+    with _client_for_username(db_session, "admin_1") as client:
+        resp = client.get("/api/v1/shipper/orders/available")
+        assert resp.status_code == 200
+        stats_resp = client.get("/api/v1/shipper/orders/stats")
+        assert stats_resp.status_code == 200
     app.dependency_overrides.clear()
 
 
@@ -206,6 +252,13 @@ def test_list_available_and_search(db_session):
         search_resp = client.get("/api/v1/shipper/orders/available", params={"q": "Trần Văn Nam"})
         assert search_resp.status_code == 200
         assert search_resp.json()["data"]["total"] == 1
+
+        code_search_resp = client.get(
+            "/api/v1/shipper/orders/available",
+            params={"q": "#OD2612050001PROC"},
+        )
+        assert code_search_resp.status_code == 200
+        assert code_search_resp.json()["data"]["total"] == 1
 
         miss_resp = client.get("/api/v1/shipper/orders/available", params={"q": "Không tồn tại"})
         assert miss_resp.status_code == 200
@@ -308,6 +361,14 @@ def test_my_orders_and_confirm_delivery(db_session):
         assert my_resp.status_code == 200
         assert my_resp.json()["data"]["total"] == 1
 
+        my_code_search_resp = client.get(
+            "/api/v1/shipper/orders/my",
+            params={"status": "SHIPPING", "q": "#OD2612050001PROC"},
+        )
+        assert my_code_search_resp.status_code == 200
+        assert my_code_search_resp.json()["data"]["total"] == 1
+        assert my_code_search_resp.json()["data"]["items"][0]["id"] == "OD2612050001PROC"
+
         # Reject invalid mime type
         bad_file = client.post(
             "/api/v1/shipper/orders/OD2612050001PROC/deliver",
@@ -370,5 +431,243 @@ def test_confirm_delivery_reports_missing_cloudinary_config_with_cors(
         )
         assert response.json()["error_code"] == "MEDIA_STORAGE_NOT_CONFIGURED"
         assert db_session.get(Order, "OD2612050001PROC").status == "SHIPPING"
+
+    app.dependency_overrides.clear()
+
+
+def test_available_includes_order_items_and_ward_search(db_session):
+    with _client_for_username(db_session, "shipper_1") as client:
+        resp = client.get("/api/v1/shipper/orders/available", params={"q": "Bến Nghé"})
+        assert resp.status_code == 200
+        items = resp.json()["data"]["items"]
+        proc = next(o for o in items if o["id"] == "OD2612050001PROC")
+        assert proc["total_items"] == 2
+        assert len(proc["items"]) == 1
+        assert proc["items"][0]["product_name"] == "Tai nghe Bluetooth SPX"
+        assert proc["items"][0]["quantity"] == 2
+    app.dependency_overrides.clear()
+
+
+def test_shipper_stats_cod_and_daily_counts(db_session):
+    shipper1 = db_session.query(User).filter(User.username == "shipper_1").first()
+    customer = db_session.query(User).filter(User.username == "customer_1").first()
+    now = datetime.now(UTC)
+
+    # 1 đơn COD giao thành công hôm nay -> tính vào delivered_today và cod_collected_today
+    cod_today = Order(
+        order_id="OD2612060001COD",
+        user_id=customer.user_id,
+        order_date=now,
+        status="DELIVERED",
+        shipper_id=shipper1.user_id,
+        shipping_at=now,
+        delivered_at=now,
+        total=Decimal("250000.00"),
+        shipping_recipient_name="Khách COD",
+        shipping_phone="0901000001",
+        shipping_province_code="79",
+        shipping_province_name="TP. Hồ Chí Minh",
+        shipping_ward_code="26740",
+        shipping_ward_name="Bến Nghé",
+        shipping_address_line="1 Lê Lợi",
+        payment_method="COD",
+        payment_status="PAID",
+    )
+    # 1 đơn VNPAY giao thành công hôm nay -> tính vào delivered_today, KHÔNG tính vào COD
+    online_today = Order(
+        order_id="OD2612060002VNP",
+        user_id=customer.user_id,
+        order_date=now,
+        status="DELIVERED",
+        shipper_id=shipper1.user_id,
+        shipping_at=now,
+        delivered_at=now,
+        total=Decimal("500000.00"),
+        shipping_recipient_name="Khách Online",
+        shipping_phone="0901000002",
+        shipping_province_code="79",
+        shipping_province_name="TP. Hồ Chí Minh",
+        shipping_ward_code="26740",
+        shipping_ward_name="Bến Nghé",
+        shipping_address_line="2 Lê Lợi",
+        payment_method="VNPAY",
+        payment_status="PAID",
+    )
+    # 1 đơn COD giao hôm kia -> KHÔNG tính vào thống kê hôm nay
+    cod_old = Order(
+        order_id="OD2612010003OLD",
+        user_id=customer.user_id,
+        order_date=now - timedelta(days=3),
+        status="DELIVERED",
+        shipper_id=shipper1.user_id,
+        shipping_at=now - timedelta(days=3),
+        delivered_at=now - timedelta(days=3),
+        total=Decimal("999000.00"),
+        shipping_recipient_name="Khách Cũ",
+        shipping_phone="0901000003",
+        shipping_province_code="79",
+        shipping_province_name="TP. Hồ Chí Minh",
+        shipping_ward_code="26740",
+        shipping_ward_name="Bến Nghé",
+        shipping_address_line="3 Lê Lợi",
+        payment_method="COD",
+        payment_status="PAID",
+    )
+    db_session.add_all([cod_today, online_today, cod_old])
+    db_session.commit()
+
+    with _client_for_username(db_session, "shipper_1") as client:
+        # Nhận thêm 1 đơn đang giao
+        pickup_resp = client.post("/api/v1/shipper/orders/OD2612050001PROC/pickup")
+        assert pickup_resp.status_code == 200
+
+        stats_resp = client.get("/api/v1/shipper/orders/stats")
+        assert stats_resp.status_code == 200
+        stats = stats_resp.json()["data"]
+        assert stats["shipping_count"] == 1
+        assert stats["delivered_today_count"] == 2
+        assert Decimal(str(stats["cod_collected_today"])) == Decimal("250000.00")
+
+    with _client_for_username(db_session, "customer_1") as client:
+        forbidden_resp = client.get("/api/v1/shipper/orders/stats")
+        assert forbidden_resp.status_code == 403
+
+    app.dependency_overrides.clear()
+
+
+def test_fail_delivery_flow_requeue_and_return_on_third_attempt(db_session):
+    with _client_for_username(db_session, "shipper_1") as client:
+        # Không thể báo thất bại đơn của shipper khác (403)
+        forbidden_resp = client.post(
+            "/api/v1/shipper/orders/OD2612050002SHIP/fail",
+            data={"reason_code": "CUSTOMER_UNREACHABLE"},
+        )
+        assert forbidden_resp.status_code == 403
+
+        # Từ chối lý do không hợp lệ (422)
+        invalid_reason = client.post(
+            "/api/v1/shipper/orders/OD2612050002SHIP/fail",
+            data={"reason_code": "UNKNOWN_REASON"},
+        )
+        assert invalid_reason.status_code == 422
+
+        # Từ chối ảnh minh chứng sai định dạng (400)
+        invalid_img = client.post(
+            "/api/v1/shipper/orders/OD2612050002SHIP/fail",
+            data={"reason_code": "CUSTOMER_UNREACHABLE"},
+            files={"proof_image": ("doc.txt", io.BytesIO(b"bad"), "text/plain")},
+        )
+        assert invalid_img.status_code == 400
+
+        # Không thể báo thất bại đơn chưa nhận (shipper_id is None -> 403)
+        unassigned_resp = client.post(
+            "/api/v1/shipper/orders/OD2612050001PROC/fail",
+            data={"reason_code": "CUSTOMER_UNREACHABLE"},
+        )
+        assert unassigned_resp.status_code == 403
+
+        # Không thể báo thất bại đơn của chính mình nhưng đã DELIVERED (-> 400)
+        shipper1 = db_session.query(User).filter(User.username == "shipper_1").first()
+        customer = db_session.query(User).filter(User.username == "customer_1").first()
+        delivered_order = Order(
+            order_id="OD2612060099DELIV",
+            user_id=customer.user_id,
+            order_date=datetime.now(UTC),
+            status="DELIVERED",
+            shipper_id=shipper1.user_id,
+            shipping_at=datetime.now(UTC),
+            delivered_at=datetime.now(UTC),
+            total=Decimal("100000.00"),
+            shipping_recipient_name="Khách Đã Giao",
+            shipping_phone="0909998887",
+            shipping_province_code="79",
+            shipping_province_name="TP. Hồ Chí Minh",
+            shipping_ward_code="26740",
+            shipping_ward_name="Bến Nghé",
+            shipping_address_line="99 Nguyễn Huệ",
+            payment_method="COD",
+            payment_status="PAID",
+        )
+        db_session.add(delivered_order)
+        db_session.commit()
+
+        bad_state = client.post(
+            "/api/v1/shipper/orders/OD2612060099DELIV/fail",
+            data={"reason_code": "CUSTOMER_UNREACHABLE"},
+        )
+        assert bad_state.status_code == 400
+
+        # Lần 1: Nhận đơn -> Báo giao thất bại (có ảnh minh chứng) -> Trả về PROCESSING
+        assert client.post("/api/v1/shipper/orders/OD2612050001PROC/pickup").status_code == 200
+        with patch(
+            "src.app.modules.delivery.service.MediaService.upload_image",
+            new=AsyncMock(
+                return_value={
+                    "url": "https://res.cloudinary.com/demo/fail-1.jpg",
+                    "public_id": "fail-1",
+                }
+            ),
+        ):
+            fail_1 = client.post(
+                "/api/v1/shipper/orders/OD2612050001PROC/fail",
+                data={
+                    "reason_code": "CUSTOMER_UNREACHABLE",
+                    "note": "Gọi 3 cuộc không nghe máy",
+                },
+                files={"proof_image": ("call.jpg", io.BytesIO(b"fakejpeg"), "image/jpeg")},
+            )
+        assert fail_1.status_code == 200
+        data_1 = fail_1.json()["data"]
+        assert data_1["status"] == "PROCESSING"
+        assert data_1["shipper_id"] is None
+        assert data_1["failed_delivery_count"] == 1
+        assert "Khách không nghe máy" in data_1["delivery_note"]
+
+        # Đơn quay lại danh sách chờ giao
+        avail_resp = client.get("/api/v1/shipper/orders/available")
+        assert any(o["id"] == "OD2612050001PROC" for o in avail_resp.json()["data"]["items"])
+
+        # Lần 2: Nhận lại -> Báo giao thất bại không kèm ảnh -> Trả về PROCESSING
+        assert client.post("/api/v1/shipper/orders/OD2612050001PROC/pickup").status_code == 200
+        fail_2 = client.post(
+            "/api/v1/shipper/orders/OD2612050001PROC/fail",
+            data={"reason_code": "RESCHEDULE_REQUESTED", "note": "Khách hẹn chiều mai"},
+        )
+        assert fail_2.status_code == 200
+        data_2 = fail_2.json()["data"]
+        assert data_2["status"] == "PROCESSING"
+        assert data_2["shipper_id"] is None
+        assert data_2["failed_delivery_count"] == 2
+
+        # Lần 3: Nhận lại -> Báo giao thất bại -> Chuyển sang RETURNED
+        assert client.post("/api/v1/shipper/orders/OD2612050001PROC/pickup").status_code == 200
+        fail_3 = client.post(
+            "/api/v1/shipper/orders/OD2612050001PROC/fail",
+            data={"reason_code": "CUSTOMER_REFUSED", "note": "Khách từ chối nhận"},
+        )
+        assert fail_3.status_code == 200
+        data_3 = fail_3.json()["data"]
+        assert data_3["status"] == "RETURNED"
+        assert data_3["failed_delivery_count"] == 3
+        assert data_3["shipper_id"] is not None
+
+        # Không còn xuất hiện trong danh sách chờ giao
+        avail_after = client.get("/api/v1/shipper/orders/available")
+        assert all(o["id"] != "OD2612050001PROC" for o in avail_after.json()["data"]["items"])
+
+        # Kiểm tra OrderLog ghi đầy đủ extra_data
+        logs = (
+            db_session.query(OrderLog)
+            .filter(OrderLog.order_id == "OD2612050001PROC")
+            .order_by(OrderLog.id.asc())
+            .all()
+        )
+        # 3 lần pickup + 3 lần fail = 6 logs
+        assert len(logs) == 6
+        fail_logs = [log for log in logs if (log.extra_data or {}).get("action") == "DELIVERY_FAILED"]
+        assert len(fail_logs) == 3
+        assert fail_logs[0].extra_data["failure_proof_url"] == "https://res.cloudinary.com/demo/fail-1.jpg"
+        assert fail_logs[0].extra_data["attempt"] == 1
+        assert fail_logs[2].extra_data["returned"] is True
 
     app.dependency_overrides.clear()
