@@ -1,9 +1,11 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { CalendarClock, MapPin, Package2, Truck, XCircle, Check } from "lucide-react";
 import { ORDER_STATUS, type OrderDetailResponse } from "@/features/orders/types";
 import { formatDateTime, formatMoney, getPaymentStatusClass, getPaymentStatusLabel, getStatusLabel } from "@/features/orders/utils/orderStatus";
+import { OrderItemReviewAction } from "@/features/reviews/components/OrderItemReviewAction";
 
 interface OrderHistoryExpandPanelProps {
     order: OrderDetailResponse | null;
@@ -146,7 +148,12 @@ export function OrderHistoryExpandPanel({ order, loading = false }: OrderHistory
                                         )}
                                     </div>
                                     <div className="min-w-0 flex-1">
-                                        <p className="text-xs sm:text-sm font-medium text-text-main">{item.product_name}</p>
+                                        <Link
+                                            href={`/products/${item.product_id}`}
+                                            className="text-xs sm:text-sm font-medium text-text-main transition-colors hover:text-primary hover:underline"
+                                        >
+                                            {item.product_name}
+                                        </Link>
                                         <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-text-sub">
                                             <span>Số lượng: {item.quantity}</span>
                                             <span className="text-text-disabled">•</span>
@@ -155,6 +162,15 @@ export function OrderHistoryExpandPanel({ order, loading = false }: OrderHistory
                                         <div className="mt-1.5 text-xs sm:text-sm font-semibold text-price">
                                             Thành tiền: {formatMoney(item.total_price)}
                                         </div>
+                                        {item.order_detail_id && (
+                                            <OrderItemReviewAction
+                                                orderItemId={item.order_detail_id}
+                                                orderStatus={order.status}
+                                                productName={item.product_name}
+                                                initialReview={item.review}
+                                                hasInitialReview={item.review !== undefined}
+                                            />
+                                        )}
                                     </div>
                                 </div>
                             ))}

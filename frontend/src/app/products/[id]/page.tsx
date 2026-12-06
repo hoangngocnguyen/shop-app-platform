@@ -17,6 +17,7 @@ import { productApi } from "@/features/products/api";
 import { EmptyState, Button } from "@/components/ui";
 import { AlertCircle, PackageSearch } from "lucide-react";
 import { ROUTES } from "@/constants/routes";
+import { ReviewSection } from "@/features/reviews/components/ReviewSection";
 
 export default function ProductDetailPage() {
     const params = useParams();
@@ -155,6 +156,12 @@ export default function ProductDetailPage() {
 
                         {/* CARD MÔ TẢ CHI TIẾT */}
                         <ProductDescription product={product} />
+
+                        {/* ĐÁNH GIÁ SẢN PHẨM (PHÂN QUYỀN USER / ADMIN / STAFF) */}
+                        <ReviewSection
+                            productId={product.product_id}
+                            productName={product.product_name}
+                        />
 
                         {/* SẢN PHẨM TƯƠNG TỰ CÙNG DANH MỤC */}
                         <RelatedProducts productId={product.product_id} />

@@ -26,6 +26,7 @@ from src.app.modules.locations.model import (  # noqa: F401
 from src.app.modules.orders.model import Order, OrderDetail, OrderLog  # noqa: F401
 from src.app.modules.posts.model import Post, Topic  # noqa: F401
 from src.app.modules.products.model import Product  # noqa: F401
+from src.app.modules.reviews.model import Review  # noqa: F401
 from src.app.modules.roles.model import Role  # noqa: F401
 from src.app.modules.shipper.model import Shipper  # noqa: F401
 from src.app.modules.shipping_addresses.model import ShippingAddress  # noqa: F401

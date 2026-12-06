@@ -35,6 +35,8 @@ from src.app.modules.orders.schemas.order_responses import (
     OrderStatusCountDTO,
 )
 from src.app.modules.orders.services.admin_order_service import AdminOrderService
+from src.app.modules.reviews.schema import OrderReviewsResponse
+from src.app.modules.reviews.service import ReviewService
 
 admin_order_router = APIRouter(
     prefix="/admin/orders",
@@ -521,4 +523,22 @@ def cancel_order_by_admin(
     return success_response(
         data=result,
         message="Admin hủy đơn hàng thành công",
+    )
+
+
+@admin_order_router.get(
+    "/{order_id}/reviews",
+    response_model=ApiResponse[OrderReviewsResponse],
+    status_code=status.HTTP_200_OK,
+    summary="Xem đánh giá các sản phẩm trong đơn hàng (Admin / Staff)",
+    description="Lấy danh sách sản phẩm thuộc đơn hàng kèm đánh giá tương ứng (nếu khách đã đánh giá) để Admin/Staff theo dõi và kiểm duyệt.",
+)
+def get_order_reviews(
+    order_id: str = Path(..., description="Mã đơn hàng"),
+    db: Session = Depends(get_db),
+) -> ApiResponse[OrderReviewsResponse]:
+    result = ReviewService.get_order_reviews(db=db, order_id=order_id)
+    return success_response(
+        data=result,
+        message="Lấy danh sách đánh giá theo đơn hàng thành công",
     )

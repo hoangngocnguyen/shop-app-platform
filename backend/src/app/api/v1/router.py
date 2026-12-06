@@ -22,6 +22,7 @@ from src.app.modules.posts.topic_router import router as admin_topics_router
 from src.app.modules.posts.user_posts_router import router as client_posts_router
 from src.app.modules.products.admin_router import admin_product_router
 from src.app.modules.products.router import router as products_router
+from src.app.modules.reviews.router import router as reviews_router
 from src.app.modules.shipping_addresses.router import (
     router as shipping_addresses_router,
 )
@@ -56,3 +57,4 @@ api_v1_router.include_router(chat_router)
 api_v1_router.include_router(email_router)
 api_v1_router.include_router(flash_sale_router)
 api_v1_router.include_router(admin_flash_sale_router)
+api_v1_router.include_router(reviews_router)
