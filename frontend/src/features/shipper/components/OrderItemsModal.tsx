@@ -67,23 +67,29 @@ export function OrderItemsModal({ order, onClose }: OrderItemsModalProps) {
           <CodCollectionBadge order={order} />
 
           {(orderDateTime || shippingDateTime || deliveredDateTime) && (
-            <dl className="grid gap-3 rounded-2xl border border-surface-border bg-white p-4 text-xs sm:grid-cols-3">
+            <dl className="divide-y divide-surface-border/70 rounded-xl bg-surface-bg/70 px-3 text-xs">
               {orderDateTime && (
-                <div>
-                  <dt className="font-medium text-text-muted">Ngày tạo</dt>
-                  <dd className="mt-1 font-semibold text-text-main">{orderDateTime}</dd>
+                <div className="flex items-center gap-3 py-1.5">
+                  <dt className="w-16 shrink-0 text-[11px] font-medium text-text-muted">Ngày tạo</dt>
+                  <dd className="whitespace-nowrap text-xs font-medium text-text-main">
+                    {orderDateTime}
+                  </dd>
                 </div>
               )}
               {shippingDateTime && (
-                <div>
-                  <dt className="font-medium text-text-muted">Nhận đơn</dt>
-                  <dd className="mt-1 font-semibold text-text-main">{shippingDateTime}</dd>
+                <div className="flex items-center gap-3 py-1.5">
+                  <dt className="w-16 shrink-0 text-[11px] font-medium text-text-muted">Nhận đơn</dt>
+                  <dd className="whitespace-nowrap text-xs font-medium text-text-main">
+                    {shippingDateTime}
+                  </dd>
                 </div>
               )}
               {deliveredDateTime && (
-                <div>
-                  <dt className="font-medium text-text-muted">Đã giao</dt>
-                  <dd className="mt-1 font-semibold text-text-main">{deliveredDateTime}</dd>
+                <div className="flex items-center gap-3 py-1.5">
+                  <dt className="w-16 shrink-0 text-[11px] font-medium text-text-muted">Đã giao</dt>
+                  <dd className="whitespace-nowrap text-xs font-medium text-text-main">
+                    {deliveredDateTime}
+                  </dd>
                 </div>
               )}
             </dl>
