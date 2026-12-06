@@ -192,6 +192,20 @@ class Order(Base):
         comment="URL ảnh minh chứng giao hàng thành công",
     )
 
+    failed_delivery_count: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        server_default="0",
+        nullable=False,
+        comment="Số lần shipper giao hàng thất bại",
+    )
+
+    delivery_note: Mapped[str | None] = mapped_column(
+        String(500),
+        nullable=True,
+        comment="Ghi chú giao hàng hoặc lý do giao thất bại gần nhất từ shipper",
+    )
+
     return_period_day: Mapped[int] = mapped_column(
         Integer,
         default=7,
