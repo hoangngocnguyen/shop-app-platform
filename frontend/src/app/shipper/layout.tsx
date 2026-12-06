@@ -39,11 +39,8 @@ export default function ShipperLayout({ children }: { children: ReactNode }) {
               <Truck aria-hidden="true" className="size-5" />
             </span>
             <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
-                SPX / LEX Dispatch
-              </p>
               <h1 className="truncate text-base font-bold text-text-main sm:text-lg">
-                Cổng Vận Hành Shipper
+                Quản lý giao hàng
               </h1>
             </div>
           </div>

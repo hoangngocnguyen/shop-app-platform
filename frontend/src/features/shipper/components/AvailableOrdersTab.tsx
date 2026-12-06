@@ -72,7 +72,7 @@ export function AvailableOrdersTab() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Tìm mã đơn, SĐT, tên khách, phường/quận/địa chỉ..."
-            className="h-12 w-full rounded-xl border border-surface-border bg-surface-bg pl-10 pr-10 text-sm text-text-main outline-none transition placeholder:text-text-muted focus:border-primary focus:bg-white focus:ring-4 focus:ring-primary/10"
+            className="h-11 w-full rounded-xl border border-surface-border bg-white pl-10 pr-10 text-sm text-text-main outline-none transition placeholder:text-text-muted focus:border-primary focus:ring-4 focus:ring-primary/10"
           />
           {search && (
             <button
@@ -89,17 +89,17 @@ export function AvailableOrdersTab() {
           <button
             type="submit"
             disabled={loading}
-            className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-contrast shadow-brand-sm transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none"
+            className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-contrast shadow-brand-sm transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none"
           >
             <Search aria-hidden="true" className="size-4" />
-            Tìm tuyến
+            Tìm đơn
           </button>
           <button
             type="button"
             onClick={() => void fetchOrders()}
             disabled={loading}
             aria-label="Làm mới danh sách"
-            className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-surface-border bg-white text-text-sub transition hover:border-primary/40 hover:text-primary disabled:opacity-50"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-surface-border bg-white text-text-sub transition hover:border-primary/40 hover:text-primary disabled:opacity-50"
           >
             <RefreshCw aria-hidden="true" className={`size-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
@@ -108,12 +108,12 @@ export function AvailableOrdersTab() {
 
       {routeTags.length > 0 && (
         <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-          <span className="shrink-0 text-xs font-semibold text-text-muted">Gom tuyến nhanh:</span>
+          <span className="shrink-0 text-xs font-semibold text-text-muted">Khu vực:</span>
           {search && (
             <button
               type="button"
               onClick={() => applyRouteFilter('')}
-              className="shrink-0 rounded-full border border-surface-border bg-surface-bg px-3 py-1 text-xs font-semibold text-text-sub hover:border-primary/40 hover:text-primary"
+              className="shrink-0 rounded-full border border-surface-border bg-white px-3 py-1.5 text-xs font-semibold text-text-sub transition hover:border-primary/40 hover:text-primary"
             >
               Tất cả khu vực
             </button>
@@ -125,9 +125,9 @@ export function AvailableOrdersTab() {
                 key={tag}
                 type="button"
                 onClick={() => applyRouteFilter(active ? '' : tag)}
-                className={`shrink-0 rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
                   active
-                    ? 'border-primary bg-primary text-primary-contrast'
+                    ? 'border-primary/20 bg-primary-light text-primary'
                     : 'border-surface-border bg-white text-text-sub hover:border-primary/40 hover:bg-primary-light hover:text-primary'
                 }`}
               >
@@ -140,14 +140,20 @@ export function AvailableOrdersTab() {
 
       <OrderErrorBanner error={error} loading={loading} onRetry={() => void fetchOrders()} />
 
+      {!loading && total > 0 && (
+        <p className="text-xs font-medium text-text-muted">
+          {total} đơn chờ giao
+        </p>
+      )}
+
       {loading ? (
         <OrderListSkeleton label="Đang tải danh sách đơn chờ giao" />
       ) : orders.length === 0 && !error ? (
-        <div className="rounded-2xl border border-dashed border-surface-border bg-surface-bg px-5 py-12 text-center sm:py-16">
-          <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary-light text-primary">
-            <PackageSearch aria-hidden="true" className="size-7" />
+        <div className="rounded-2xl border border-surface-border bg-white px-5 py-12 text-center shadow-xs sm:py-16">
+          <span className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-primary-light text-primary">
+            <PackageSearch aria-hidden="true" className="size-6" />
           </span>
-          <h3 className="mt-4 font-semibold text-text-main">
+          <h3 className="mt-4 text-base font-bold text-text-main">
             {search.trim() ? 'Chưa tìm thấy đơn phù hợp' : 'Chưa có đơn chờ giao'}
           </h3>
           <p className="mx-auto mt-1.5 max-w-md text-sm leading-6 text-text-sub">

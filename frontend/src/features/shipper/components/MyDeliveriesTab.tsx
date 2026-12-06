@@ -50,18 +50,22 @@ export function MyDeliveriesTab() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none" aria-label="Lọc đơn hàng">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div
+          role="group"
+          className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-xl border border-surface-border bg-surface-hover/70 p-1 scrollbar-none"
+          aria-label="Lọc đơn hàng"
+        >
           {STATUS_FILTERS.map((tab) => (
             <button
               type="button"
               key={tab.value}
               onClick={() => setStatusFilter(tab.value)}
               aria-pressed={statusFilter === tab.value}
-              className={`h-10 shrink-0 rounded-full border px-4 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring-brand ${
+              className={`h-9 shrink-0 rounded-lg px-3 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring-brand sm:text-sm ${
                 statusFilter === tab.value
-                  ? 'border-primary bg-primary text-primary-contrast shadow-brand-sm'
-                  : 'border-surface-border bg-white text-text-sub hover:border-primary/30 hover:bg-primary-light hover:text-primary'
+                  ? 'bg-white text-primary shadow-xs'
+                  : 'text-text-sub hover:text-text-main'
               }`}
             >
               {tab.label}
@@ -74,7 +78,7 @@ export function MyDeliveriesTab() {
             e.preventDefault();
             void fetchOrders();
           }}
-          className="flex gap-2 sm:w-80"
+          className="flex w-full gap-2 lg:max-w-sm"
         >
           <label className="relative flex-1">
             <Search
@@ -87,7 +91,7 @@ export function MyDeliveriesTab() {
               value={mySearch}
               onChange={(e) => setMySearch(e.target.value)}
               placeholder="Tìm mã đơn, SĐT, địa chỉ..."
-              className="h-10 w-full rounded-xl border border-surface-border bg-surface-bg pl-9 pr-8 text-sm text-text-main outline-none transition placeholder:text-text-muted focus:border-primary focus:bg-white"
+              className="h-11 w-full rounded-xl border border-surface-border bg-white pl-9 pr-8 text-sm text-text-main outline-none transition placeholder:text-text-muted focus:border-primary focus:ring-4 focus:ring-primary/10"
             />
             {mySearch && (
               <button
@@ -105,7 +109,7 @@ export function MyDeliveriesTab() {
             onClick={() => void fetchOrders()}
             disabled={loading}
             aria-label="Làm mới đơn của tôi"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-surface-border bg-white text-text-sub transition hover:border-primary/40 hover:text-primary disabled:opacity-50"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-surface-border bg-white text-text-sub transition hover:border-primary/40 hover:text-primary disabled:opacity-50"
           >
             <RefreshCw aria-hidden="true" className={`size-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
@@ -114,16 +118,22 @@ export function MyDeliveriesTab() {
 
       <OrderErrorBanner error={error} loading={loading} onRetry={() => void fetchOrders()} />
 
+      {!loading && total > 0 && (
+        <p className="text-xs font-medium text-text-muted">
+          {total} đơn trong danh sách
+        </p>
+      )}
+
       {loading ? (
         <OrderListSkeleton label="Đang tải đơn của bạn" />
       ) : orders.length === 0 && !error ? (
-        <div className="rounded-2xl border border-dashed border-surface-border bg-surface-bg px-5 py-12 text-center sm:py-16">
-          <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary-light text-primary">
-            <PackageOpen aria-hidden="true" className="size-7" />
+        <div className="rounded-2xl border border-surface-border bg-white px-5 py-12 text-center shadow-xs sm:py-16">
+          <span className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-primary-light text-primary">
+            <PackageOpen aria-hidden="true" className="size-6" />
           </span>
-          <h3 className="mt-4 font-semibold text-text-main">Chưa có đơn hàng trong mục này</h3>
+          <h3 className="mt-4 text-base font-bold text-text-main">Chưa có đơn hàng trong mục này</h3>
           <p className="mx-auto mt-1.5 max-w-md text-sm leading-6 text-text-sub">
-            Các đơn bạn nhận giao sẽ xuất hiện tại đây với đầy đủ nút gọi khách, bản đồ và cập nhật trạng thái.
+            Các đơn bạn nhận giao sẽ xuất hiện tại đây để gọi khách, xem chi tiết và cập nhật trạng thái.
           </p>
           <button
             type="button"
