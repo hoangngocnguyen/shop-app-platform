@@ -160,8 +160,10 @@ export const useShipperStore = create<ShipperState>((set, get) => ({
     set({ submittingId: orderId, error: null });
     try {
       const updated = await shipperApi.confirmDelivery(orderId, file, note);
+      const codCollectionMessage =
+        updated.payment_method?.toUpperCase() === 'COD' ? ' và đã thu tiền COD' : '';
       toast.success(
-        `Đơn #${updated.order_code} đã hoàn tất giao kèm ảnh minh chứng.`,
+        `Đơn #${updated.order_code} đã giao thành công${codCollectionMessage}, kèm ảnh minh chứng.`,
         'Giao hàng thành công'
       );
       await Promise.all([get().fetchOrders(), get().fetchStats()]);
