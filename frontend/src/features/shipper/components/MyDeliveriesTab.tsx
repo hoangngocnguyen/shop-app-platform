@@ -1,81 +1,121 @@
 'use client';
 
-import { ArrowRight, CheckCircle2, MapPin, PackageOpen, Phone, WalletCards } from 'lucide-react';
+import { ArrowRight, PackageOpen, RefreshCw, Search, X } from 'lucide-react';
 import { useState } from 'react';
 import { SHIPPER_PAGE_SIZE, useShipperStore } from '../stores';
 import { ShipperOrder } from '../types';
 import { ConfirmDeliveryModal } from './ConfirmDeliveryModal';
-import { OrderStatusBadge } from './OrderStatusBadge';
+import { FailDeliveryModal } from './FailDeliveryModal';
+import { MyDeliveryCard } from './MyDeliveryCard';
+import { OrderItemsModal } from './OrderItemsModal';
+import { OrderErrorBanner, OrderListSkeleton } from './OrderListStates';
+import { ShipperPagination } from './ShipperPagination';
+
+const STATUS_FILTERS = [
+  { value: '', label: 'Tất cả' },
+  { value: 'SHIPPING', label: 'Đang giao' },
+  { value: 'DELIVERED', label: 'Đã giao' },
+  { value: 'RETURNED', label: 'Hoàn trả' },
+];
 
 export function MyDeliveriesTab() {
   const {
     orders,
+    mySearch,
     page,
     total,
     statusFilter,
     loading,
     error,
     submittingId,
+    setMySearch,
     setPage,
     setActiveTab,
     setStatusFilter,
     fetchOrders,
     confirmDelivery,
+    reportDeliveryFailure,
   } = useShipperStore();
-  const [selectedOrder, setSelectedOrder] = useState<ShipperOrder | null>(null);
-  const totalPages = Math.ceil(total / SHIPPER_PAGE_SIZE);
+
+  const [deliveringOrder, setDeliveringOrder] = useState<ShipperOrder | null>(null);
+  const [failingOrder, setFailingOrder] = useState<ShipperOrder | null>(null);
+  const [inspectingOrder, setInspectingOrder] = useState<ShipperOrder | null>(null);
+
+  const clearMySearch = () => {
+    setMySearch('');
+    setTimeout(() => {
+      void useShipperStore.getState().fetchOrders();
+    }, 0);
+  };
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap gap-2" aria-label="Lọc đơn hàng">
-        {[
-          { value: '', label: 'Tất cả' },
-          { value: 'SHIPPING', label: 'Đang giao' },
-          { value: 'DELIVERED', label: 'Đã giao' },
-        ].map((tab) => (
-          <button
-            type="button"
-            key={tab.value}
-            onClick={() => setStatusFilter(tab.value)}
-            aria-pressed={statusFilter === tab.value}
-            className={`rounded-full border px-4 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring-brand ${
-              statusFilter === tab.value
-                ? 'border-primary bg-primary text-primary-contrast shadow-brand-sm'
-                : 'border-surface-border bg-white text-text-sub hover:border-primary/30 hover:bg-primary-light hover:text-primary'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+    <div className="space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none" aria-label="Lọc đơn hàng">
+          {STATUS_FILTERS.map((tab) => (
+            <button
+              type="button"
+              key={tab.value}
+              onClick={() => setStatusFilter(tab.value)}
+              aria-pressed={statusFilter === tab.value}
+              className={`h-10 shrink-0 rounded-full border px-4 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring-brand ${
+                statusFilter === tab.value
+                  ? 'border-primary bg-primary text-primary-contrast shadow-brand-sm'
+                  : 'border-surface-border bg-white text-text-sub hover:border-primary/30 hover:bg-primary-light hover:text-primary'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
 
-      {error && (
-        <div
-          role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-status-error/20 bg-status-error-bg px-4 py-3 text-sm text-red-700"
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void fetchOrders();
+          }}
+          className="flex gap-2 sm:w-80"
         >
-          {error}
+          <label className="relative flex-1">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-muted"
+            />
+            <span className="sr-only">Tìm trong đơn của tôi</span>
+            <input
+              type="search"
+              value={mySearch}
+              onChange={(e) => setMySearch(e.target.value)}
+              placeholder="Tìm mã đơn, SĐT, địa chỉ..."
+              className="h-10 w-full rounded-xl border border-surface-border bg-surface-bg pl-9 pr-8 text-sm text-text-main outline-none transition placeholder:text-text-muted focus:border-primary focus:bg-white"
+            />
+            {mySearch && (
+              <button
+                type="button"
+                onClick={clearMySearch}
+                aria-label="Xóa tìm kiếm"
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-text-muted hover:text-text-main"
+              >
+                <X aria-hidden="true" className="size-3.5" />
+              </button>
+            )}
+          </label>
           <button
             type="button"
             onClick={() => void fetchOrders()}
             disabled={loading}
-            className="font-semibold underline underline-offset-2 disabled:opacity-50"
+            aria-label="Làm mới đơn của tôi"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-surface-border bg-white text-text-sub transition hover:border-primary/40 hover:text-primary disabled:opacity-50"
           >
-            Thử lại
+            <RefreshCw aria-hidden="true" className={`size-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
-        </div>
-      )}
+        </form>
+      </div>
+
+      <OrderErrorBanner error={error} loading={loading} onRetry={() => void fetchOrders()} />
 
       {loading ? (
-        <div aria-label="Đang tải đơn của bạn" className="grid gap-3">
-          {[0, 1].map((item) => (
-            <div key={item} className="animate-pulse rounded-2xl border border-surface-border p-5">
-              <div className="h-4 w-36 rounded bg-surface-active" />
-              <div className="mt-4 h-3 w-2/3 rounded bg-surface-hover" />
-              <div className="mt-3 h-3 w-1/2 rounded bg-surface-hover" />
-            </div>
-          ))}
-        </div>
+        <OrderListSkeleton label="Đang tải đơn của bạn" />
       ) : orders.length === 0 && !error ? (
         <div className="rounded-2xl border border-dashed border-surface-border bg-surface-bg px-5 py-12 text-center sm:py-16">
           <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary-light text-primary">
@@ -83,128 +123,63 @@ export function MyDeliveriesTab() {
           </span>
           <h3 className="mt-4 font-semibold text-text-main">Chưa có đơn hàng trong mục này</h3>
           <p className="mx-auto mt-1.5 max-w-md text-sm leading-6 text-text-sub">
-            Các đơn bạn nhận sẽ được cập nhật tại đây để tiện theo dõi hành trình.
+            Các đơn bạn nhận giao sẽ xuất hiện tại đây với đầy đủ nút gọi khách, bản đồ và cập nhật trạng thái.
           </p>
           <button
             type="button"
             onClick={() => setActiveTab('available')}
-            className="mt-5 inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-primary transition hover:bg-primary-light focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring-brand"
+            className="mt-5 inline-flex h-11 items-center gap-2 rounded-xl bg-primary-light px-4 text-sm font-semibold text-primary transition hover:bg-primary/15"
           >
             Xem đơn chờ giao
             <ArrowRight aria-hidden="true" className="size-4" />
           </button>
         </div>
       ) : !loading && orders.length > 0 ? (
-        <div className="grid gap-3">
+        <div className="grid gap-3.5">
           {orders.map((order) => (
-            <div
+            <MyDeliveryCard
               key={order.id}
-              className="rounded-2xl border border-surface-border bg-white p-4 transition hover:border-primary/25 hover:shadow-brand-sm sm:p-5"
-            >
-              <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
-                <div className="min-w-0 flex-1 space-y-4">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-medium text-text-muted">Mã đơn</span>
-                    <span className="font-bold text-text-main">#{order.order_code}</span>
-                    <OrderStatusBadge status={order.status} />
-                  </div>
-                  <div className="grid gap-3 text-sm sm:grid-cols-2">
-                    <div className="flex min-w-0 items-start gap-2.5">
-                      <Phone aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
-                      <div className="min-w-0">
-                        <p className="font-semibold text-text-main">{order.recipient_name}</p>
-                        <a
-                          href={`tel:${order.recipient_phone}`}
-                          className="mt-0.5 inline-block text-text-sub underline-offset-2 hover:text-primary hover:underline"
-                        >
-                          {order.recipient_phone}
-                        </a>
-                      </div>
-                    </div>
-                    <div className="flex min-w-0 items-start gap-2.5">
-                      <MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
-                      <p className="leading-5 text-text-sub">{order.shipping_address}</p>
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2 border-t border-surface-border pt-3 text-sm">
-                    <WalletCards aria-hidden="true" className="size-4 shrink-0 text-primary" />
-                    <span className="text-text-sub">{order.payment_method}</span>
-                    <span className="text-text-muted">·</span>
-                    <span className="text-text-sub">
-                      {order.payment_status === 'PAID'
-                        ? 'Đã thanh toán'
-                        : order.payment_method === 'COD'
-                          ? 'Cần thu COD'
-                          : 'Chưa thanh toán'}
-                    </span>
-                    <span className="font-bold text-primary">
-                      {Number(order.total_amount).toLocaleString('vi-VN')} ₫
-                    </span>
-                  </div>
-                  {order.delivery_proof_url && (
-                    <a
-                      href={order.delivery_proof_url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-2 text-sm font-semibold text-primary underline-offset-2 hover:underline"
-                    >
-                      <CheckCircle2 aria-hidden="true" className="size-4" />
-                      Xem ảnh minh chứng đã giao
-                    </a>
-                  )}
-                </div>
-                {order.status === 'SHIPPING' && (
-                  <button
-                    type="button"
-                    onClick={() => setSelectedOrder(order)}
-                    className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-contrast shadow-brand-sm transition hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring-brand"
-                  >
-                    <CheckCircle2 aria-hidden="true" className="size-4" />
-                    Xác nhận đã giao
-                  </button>
-                )}
-              </div>
-            </div>
+              order={order}
+              isAnySubmitting={Boolean(submittingId)}
+              onInspect={setInspectingOrder}
+              onDeliver={setDeliveringOrder}
+              onFail={setFailingOrder}
+            />
           ))}
         </div>
       ) : null}
 
-      {total > SHIPPER_PAGE_SIZE && (
-        <nav
-          aria-label="Phân trang đơn giao của tôi"
-          className="flex flex-wrap items-center justify-between gap-3 border-t border-surface-border pt-4"
-        >
-          <p className="text-sm text-text-sub">
-            Trang {page} / {totalPages} · {total} đơn
-          </p>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => setPage(page - 1)}
-              disabled={loading || page <= 1}
-              className="rounded-lg border border-surface-border px-3 py-2 text-sm font-semibold text-text-sub disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              Trang trước
-            </button>
-            <button
-              type="button"
-              onClick={() => setPage(page + 1)}
-              disabled={loading || page >= totalPages}
-              className="rounded-lg border border-surface-border px-3 py-2 text-sm font-semibold text-text-sub disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              Trang sau
-            </button>
-          </div>
-        </nav>
+      <ShipperPagination
+        page={page}
+        pageSize={SHIPPER_PAGE_SIZE}
+        total={total}
+        loading={loading}
+        ariaLabel="Phân trang đơn giao của tôi"
+        onPageChange={setPage}
+      />
+
+      <OrderItemsModal
+        order={inspectingOrder}
+        onClose={() => setInspectingOrder(null)}
+      />
+
+      {deliveringOrder && (
+        <ConfirmDeliveryModal
+          key={`deliver-${deliveringOrder.id}`}
+          order={deliveringOrder}
+          submitting={submittingId === deliveringOrder.id}
+          onClose={() => setDeliveringOrder(null)}
+          onConfirm={confirmDelivery}
+        />
       )}
 
-      {selectedOrder && (
-        <ConfirmDeliveryModal
-          key={selectedOrder.id}
-          order={selectedOrder}
-          submitting={Boolean(submittingId)}
-          onClose={() => setSelectedOrder(null)}
-          onConfirm={confirmDelivery}
+      {failingOrder && (
+        <FailDeliveryModal
+          key={`fail-${failingOrder.id}`}
+          order={failingOrder}
+          submitting={submittingId === failingOrder.id}
+          onClose={() => setFailingOrder(null)}
+          onSubmit={reportDeliveryFailure}
         />
       )}
     </div>

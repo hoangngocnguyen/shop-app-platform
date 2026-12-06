@@ -1,8 +1,14 @@
 'use client';
 
-import { MapPin, PackageSearch, Phone, RefreshCw, Search, Truck, WalletCards } from 'lucide-react';
+import { PackageSearch, RefreshCw, Search, X } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { SHIPPER_PAGE_SIZE, useShipperStore } from '../stores';
-import { OrderStatusBadge } from './OrderStatusBadge';
+import { ShipperOrder } from '../types';
+import { extractRouteKeyword } from '../utils';
+import { AvailableOrderCard } from './AvailableOrderCard';
+import { OrderItemsModal } from './OrderItemsModal';
+import { OrderErrorBanner, OrderListSkeleton } from './OrderListStates';
+import { ShipperPagination } from './ShipperPagination';
 
 export function AvailableOrdersTab() {
   const {
@@ -18,20 +24,36 @@ export function AvailableOrdersTab() {
     fetchOrders,
     pickupOrder,
   } = useShipperStore();
-  const totalPages = Math.ceil(total / SHIPPER_PAGE_SIZE);
+  const [inspectingOrder, setInspectingOrder] = useState<ShipperOrder | null>(null);
+
+  const routeTags = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const order of orders) {
+      const tag = extractRouteKeyword(order.shipping_address);
+      if (tag) {
+        counts.set(tag, (counts.get(tag) ?? 0) + 1);
+      }
+    }
+    return Array.from(counts.entries()).slice(0, 6);
+  }, [orders]);
 
   const handlePickup = async (id: string) => {
     try {
       await pickupOrder(id);
-      alert('Nhận đơn thành công! Đơn đã chuyển sang mục Đơn của tôi.');
-    } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : 'Không thể nhận đơn');
-      void fetchOrders();
+    } catch {
+      // Lỗi đã được hiển thị qua toast và cập nhật danh sách trong store
     }
   };
 
+  const applyRouteFilter = (keyword: string) => {
+    setSearch(keyword);
+    setTimeout(() => {
+      void useShipperStore.getState().fetchOrders();
+    }, 0);
+  };
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -44,52 +66,82 @@ export function AvailableOrdersTab() {
             aria-hidden="true"
             className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-text-muted"
           />
-          <span className="sr-only">Tìm đơn hàng</span>
+          <span className="sr-only">Tìm đơn hàng theo tuyến</span>
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Tìm theo mã đơn, tên khách hoặc địa chỉ..."
-            className="h-12 w-full rounded-xl border border-surface-border bg-surface-bg pl-10 pr-4 text-sm text-text-main outline-none transition placeholder:text-text-muted focus:border-primary focus:bg-white focus:ring-4 focus:ring-primary/10"
+            placeholder="Tìm mã đơn, SĐT, tên khách, phường/quận/địa chỉ..."
+            className="h-12 w-full rounded-xl border border-surface-border bg-surface-bg pl-10 pr-10 text-sm text-text-main outline-none transition placeholder:text-text-muted focus:border-primary focus:bg-white focus:ring-4 focus:ring-primary/10"
           />
+          {search && (
+            <button
+              type="button"
+              onClick={() => applyRouteFilter('')}
+              aria-label="Xóa từ khóa tìm kiếm"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-text-muted hover:bg-surface-hover hover:text-text-main"
+            >
+              <X aria-hidden="true" className="size-4" />
+            </button>
+          )}
         </label>
-        <button
-          type="submit"
-          disabled={loading}
-          className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-contrast shadow-brand-sm transition hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring-brand disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          <Search aria-hidden="true" className="size-4" />
-          Tìm đơn
-        </button>
-      </form>
-
-      {error && (
-        <div
-          role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-status-error/20 bg-status-error-bg px-4 py-3 text-sm text-red-700"
-        >
-          {error}
+        <div className="flex gap-2">
+          <button
+            type="submit"
+            disabled={loading}
+            className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-contrast shadow-brand-sm transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none"
+          >
+            <Search aria-hidden="true" className="size-4" />
+            Tìm tuyến
+          </button>
           <button
             type="button"
             onClick={() => void fetchOrders()}
             disabled={loading}
-            className="font-semibold underline underline-offset-2 disabled:opacity-50"
+            aria-label="Làm mới danh sách"
+            className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-surface-border bg-white text-text-sub transition hover:border-primary/40 hover:text-primary disabled:opacity-50"
           >
-            Thử lại
+            <RefreshCw aria-hidden="true" className={`size-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
+        </div>
+      </form>
+
+      {routeTags.length > 0 && (
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+          <span className="shrink-0 text-xs font-semibold text-text-muted">Gom tuyến nhanh:</span>
+          {search && (
+            <button
+              type="button"
+              onClick={() => applyRouteFilter('')}
+              className="shrink-0 rounded-full border border-surface-border bg-surface-bg px-3 py-1 text-xs font-semibold text-text-sub hover:border-primary/40 hover:text-primary"
+            >
+              Tất cả khu vực
+            </button>
+          )}
+          {routeTags.map(([tag, count]) => {
+            const active = search.trim().toLowerCase() === tag.toLowerCase();
+            return (
+              <button
+                key={tag}
+                type="button"
+                onClick={() => applyRouteFilter(active ? '' : tag)}
+                className={`shrink-0 rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                  active
+                    ? 'border-primary bg-primary text-primary-contrast'
+                    : 'border-surface-border bg-white text-text-sub hover:border-primary/40 hover:bg-primary-light hover:text-primary'
+                }`}
+              >
+                {tag} ({count})
+              </button>
+            );
+          })}
         </div>
       )}
 
+      <OrderErrorBanner error={error} loading={loading} onRetry={() => void fetchOrders()} />
+
       {loading ? (
-        <div aria-label="Đang tải danh sách đơn chờ giao" className="grid gap-3">
-          {[0, 1].map((item) => (
-            <div key={item} className="animate-pulse rounded-2xl border border-surface-border p-5">
-              <div className="h-4 w-36 rounded bg-surface-active" />
-              <div className="mt-4 h-3 w-2/3 rounded bg-surface-hover" />
-              <div className="mt-3 h-3 w-1/2 rounded bg-surface-hover" />
-            </div>
-          ))}
-        </div>
+        <OrderListSkeleton label="Đang tải danh sách đơn chờ giao" />
       ) : orders.length === 0 && !error ? (
         <div className="rounded-2xl border border-dashed border-surface-border bg-surface-bg px-5 py-12 text-center sm:py-16">
           <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary-light text-primary">
@@ -100,110 +152,46 @@ export function AvailableOrdersTab() {
           </h3>
           <p className="mx-auto mt-1.5 max-w-md text-sm leading-6 text-text-sub">
             {search.trim()
-              ? 'Thử tìm bằng mã đơn, tên khách hàng hoặc một địa chỉ khác.'
-              : 'Đơn đã được xác nhận hoặc chuyển sang trạng thái đang giao sẽ xuất hiện tại đây nếu chưa có shipper nhận. Đơn đã có shipper sẽ không còn trong danh sách này.'}
+              ? 'Thử tìm bằng mã đơn, số điện thoại hoặc tên phường/quận khác.'
+              : 'Đơn đang chờ lấy hàng (PROCESSING) chưa có shipper nhận sẽ hiển thị tại đây.'}
           </p>
           <button
             type="button"
             onClick={() => void fetchOrders()}
-            className="mt-5 inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-primary transition hover:bg-primary-light focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring-brand"
+            className="mt-5 inline-flex h-11 items-center gap-2 rounded-xl bg-primary-light px-4 text-sm font-semibold text-primary transition hover:bg-primary/15"
           >
             <RefreshCw aria-hidden="true" className="size-4" />
             Làm mới danh sách
           </button>
         </div>
       ) : !loading && orders.length > 0 ? (
-        <div className="grid gap-3">
+        <div className="grid gap-3.5">
           {orders.map((order) => (
-            <div
+            <AvailableOrderCard
               key={order.id}
-              className="group rounded-2xl border border-surface-border bg-white p-4 transition hover:border-primary/25 hover:shadow-brand-sm sm:p-5"
-            >
-              <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
-                <div className="min-w-0 flex-1 space-y-4">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-medium text-text-muted">Mã đơn</span>
-                    <span className="font-bold text-text-main">#{order.order_code}</span>
-                    <OrderStatusBadge status={order.status} />
-                  </div>
-                  <div className="grid gap-3 text-sm sm:grid-cols-2">
-                    <div className="flex min-w-0 items-start gap-2.5">
-                      <Phone aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
-                      <div className="min-w-0">
-                        <p className="font-semibold text-text-main">{order.recipient_name}</p>
-                        <a
-                          href={`tel:${order.recipient_phone}`}
-                          className="mt-0.5 inline-block text-text-sub underline-offset-2 hover:text-primary hover:underline"
-                        >
-                          {order.recipient_phone}
-                        </a>
-                      </div>
-                    </div>
-                    <div className="flex min-w-0 items-start gap-2.5">
-                      <MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
-                      <p className="leading-5 text-text-sub">{order.shipping_address}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2 border-t border-surface-border pt-3 text-sm">
-                    <WalletCards aria-hidden="true" className="size-4 shrink-0 text-primary" />
-                    <span className="text-text-sub">{order.payment_method}</span>
-                    <span className="text-text-muted">·</span>
-                    <span className="text-text-sub">
-                      {order.payment_status === 'PAID'
-                        ? 'Đã thanh toán'
-                        : order.payment_method === 'COD'
-                          ? 'Cần thu COD'
-                          : 'Chưa thanh toán'}
-                    </span>
-                    <span className="text-text-muted">·</span>
-                    <span className="font-bold text-primary">
-                      {Number(order.total_amount).toLocaleString('vi-VN')} ₫
-                    </span>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  disabled={submittingId === order.id}
-                  onClick={() => handlePickup(order.id)}
-                  className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-contrast shadow-brand-sm transition hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring-brand disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <Truck aria-hidden="true" className="size-4" />
-                  {submittingId === order.id ? 'Đang xử lý...' : 'Nhận giao đơn'}
-                </button>
-              </div>
-            </div>
+              order={order}
+              isSubmitting={submittingId === order.id}
+              isAnySubmitting={Boolean(submittingId)}
+              onInspect={setInspectingOrder}
+              onPickup={(orderId) => void handlePickup(orderId)}
+            />
           ))}
         </div>
       ) : null}
 
-      {total > SHIPPER_PAGE_SIZE && (
-        <nav
-          aria-label="Phân trang danh sách đơn chờ giao"
-          className="flex flex-wrap items-center justify-between gap-3 border-t border-surface-border pt-4"
-        >
-          <p className="text-sm text-text-sub">
-            Trang {page} / {totalPages} · {total} đơn
-          </p>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => setPage(page - 1)}
-              disabled={loading || page <= 1}
-              className="rounded-lg border border-surface-border px-3 py-2 text-sm font-semibold text-text-sub disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              Trang trước
-            </button>
-            <button
-              type="button"
-              onClick={() => setPage(page + 1)}
-              disabled={loading || page >= totalPages}
-              className="rounded-lg border border-surface-border px-3 py-2 text-sm font-semibold text-text-sub disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              Trang sau
-            </button>
-          </div>
-        </nav>
-      )}
+      <ShipperPagination
+        page={page}
+        pageSize={SHIPPER_PAGE_SIZE}
+        total={total}
+        loading={loading}
+        ariaLabel="Phân trang danh sách đơn chờ giao"
+        onPageChange={setPage}
+      />
+
+      <OrderItemsModal
+        order={inspectingOrder}
+        onClose={() => setInspectingOrder(null)}
+      />
     </div>
   );
 }
