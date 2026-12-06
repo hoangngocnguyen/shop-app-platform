@@ -80,10 +80,23 @@ export function ProofImagePicker({
     }
 
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: false,
-        video: { facingMode: { ideal: 'environment' } },
-      });
+      let stream: MediaStream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: { facingMode: { exact: 'environment' } },
+        });
+      } catch (error) {
+        const rearCameraUnavailable =
+          error instanceof Error &&
+          (error.name === 'OverconstrainedError' || error.name === 'ConstraintNotSatisfiedError');
+        if (!rearCameraUnavailable) throw error;
+
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: { facingMode: { ideal: 'environment' } },
+        });
+      }
 
       if (requestId !== cameraRequestRef.current) {
         stream.getTracks().forEach((track) => track.stop());

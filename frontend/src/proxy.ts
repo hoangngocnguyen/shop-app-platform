@@ -81,7 +81,10 @@ export async function proxy(request: NextRequest) {
   const requiresShipper = pathname.startsWith('/shipper');
 
   if (user && (requiresAdmin || requiresShipper)) {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
+    const apiUrl =
+      process.env.API_INTERNAL_URL ||
+      process.env.NEXT_PUBLIC_API_URL ||
+      'http://localhost:8000/api/v1';
     let roleCode = '';
 
     if (apiUrl) {
