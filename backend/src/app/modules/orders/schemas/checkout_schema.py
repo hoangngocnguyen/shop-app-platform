@@ -98,6 +98,7 @@ class CheckoutItemResponse(BaseModel):
     is_flash_sale: bool = Field(default=False)
     flash_sale_item_id: int | None = Field(default=None)
     allow_cod: bool = Field(default=True)
+    fallback_reason: FlashSaleFallbackReason | None = None
 
     model_config = ConfigDict(
         from_attributes=True,

@@ -1,3 +1,5 @@
+import type { FlashSaleFallbackReason } from "@/features/flash-sale/types";
+
 export type CheckoutType = "BUY_NOW" | "CART";
 
 export const ORDER_STATUS = {
@@ -90,6 +92,7 @@ export interface CheckoutItemResponse {
     is_flash_sale?: boolean;
     flash_sale_item_id?: number | null;
     allow_cod?: boolean;
+    fallback_reason?: FlashSaleFallbackReason | null;
 }
 export interface CheckoutPreviewResponse {
     checkout_type: CheckoutType | null;
