@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { Copy, Eye, Package2, CheckCircle2, XCircle, RotateCcw, CreditCard, Loader2 } from "lucide-react";
+import { Copy, Eye, Package2, CheckCircle2, XCircle, RotateCcw, CreditCard, Loader2, Star } from "lucide-react";
 import type { MouseEvent } from "react";
 import type { OrderSummaryResponse } from "@/features/orders/types";
 import { toast } from "@/common/stores/useToastStore";
@@ -165,6 +165,17 @@ export function OrderHistoryCard({
                             >
                                 <XCircle className="h-4 w-4" />
                                 {isCancelling ? "Đang hủy..." : "Hủy đơn"}
+                            </button>
+                        )}
+
+                        {(order.status === "COMPLETED" || order.status === "DELIVERED") && (
+                            <button
+                                type="button"
+                                onClick={(event) => { event.stopPropagation(); onToggle(order.order_id); }}
+                                className="inline-flex items-center gap-1.5 rounded-lg bg-primary hover:bg-primary-hover px-3 py-1.5 text-xs sm:text-sm font-medium text-primary-contrast shadow-xs transition-colors"
+                            >
+                                <Star className="h-3.5 w-3.5" />
+                                Đánh giá ngay
                             </button>
                         )}
 

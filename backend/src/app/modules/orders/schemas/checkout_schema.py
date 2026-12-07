@@ -10,6 +10,7 @@ from pydantic import (
 
 from src.app.modules.flash_sales.pricing import FlashSaleFallbackReason
 from src.app.modules.orders.enums.order_enums import CheckoutType
+from src.app.modules.reviews.schema import ReviewResponse
 
 # ==============================================================================
 # CHECKOUT SCHEMAS
@@ -79,6 +80,9 @@ class CheckoutPreviewRequest(BaseModel):
 class CheckoutItemResponse(BaseModel):
     """Chi tiết từng sản phẩm trong snapshot checkout."""
 
+    order_detail_id: int | None = Field(
+        default=None, description="ID chi tiết đơn hàng (order_details.order_detail_id)"
+    )
     product_id: int = Field(..., description="ID sản phẩm")
     product_name: str = Field(..., description="Tên sản phẩm tại thời điểm preview")
     product_image: HttpUrl | None = Field(

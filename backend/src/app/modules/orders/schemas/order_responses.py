@@ -60,6 +60,9 @@ class OrderCreateResponse(BaseModel):
 class OrderItemSummaryResponse(BaseModel):
     """Chi tiết sản phẩm hiển thị trên card đơn hàng."""
 
+    order_detail_id: int | None = Field(
+        default=None, description="ID chi tiết đơn hàng (order_details.order_detail_id)"
+    )
     product_id: int = Field(..., description="ID của sản phẩm")
     product_name: str = Field(..., description="Tên hiển thị của sản phẩm")
     product_image: HttpUrl | None = Field(
