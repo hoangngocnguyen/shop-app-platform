@@ -17,9 +17,11 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith(ROUTES.AUTH.LOGIN) ||
     pathname.startsWith(ROUTES.AUTH.REGISTER);
 
-  // Các route yêu cầu đăng nhập (bắt đầu bằng /user hoặc /admin)
+  // Các route yêu cầu đăng nhập (bắt đầu bằng /user, /admin hoặc /shipper)
   const isProtectedRoute =
-    pathname.startsWith('/user') || pathname.startsWith('/admin');
+    pathname.startsWith('/user') ||
+    pathname.startsWith('/admin') ||
+    pathname.startsWith('/shipper');
 
   // Kiểm tra xem trình duyệt có cookie Supabase auth nào không
   const hasAuthCookie = request.cookies
@@ -75,8 +77,14 @@ export async function proxy(request: NextRequest) {
   }
 
   // Supabase xác thực danh tính; quyền ứng dụng nằm trong backend nên kiểm tra /auth/me.
-  if (user && pathname.startsWith('/admin')) {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+  const requiresAdmin = pathname.startsWith('/admin');
+  const requiresShipper = pathname.startsWith('/shipper');
+
+  if (user && (requiresAdmin || requiresShipper)) {
+    const apiUrl =
+      process.env.API_INTERNAL_URL ||
+      process.env.NEXT_PUBLIC_API_URL ||
+      'http://localhost:8000/api/v1';
     let roleCode = '';
 
     if (apiUrl) {
@@ -91,11 +99,15 @@ export async function proxy(request: NextRequest) {
           roleCode = payload?.data?.role?.code?.toUpperCase() ?? '';
         }
       } catch {
-        // Không xác minh được role thì đóng quyền truy cập admin.
+        // Không xác minh được role thì đóng quyền truy cập.
       }
     }
 
-    if (roleCode !== 'ADMIN') {
+    const isAllowed = requiresAdmin
+      ? roleCode === 'ADMIN'
+      : roleCode === 'SHIPPER' || roleCode === 'ADMIN';
+
+    if (!isAllowed) {
       const url = request.nextUrl.clone();
       url.pathname = ROUTES.HOME;
       url.search = '';

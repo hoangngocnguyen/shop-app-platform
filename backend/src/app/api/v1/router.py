@@ -9,6 +9,7 @@ from src.app.modules.carts.router import router as cart_router
 from src.app.modules.categories.admin_router import admin_category_router
 from src.app.modules.categories.router import router as categories_router
 from src.app.modules.chat.router import chat_router
+from src.app.modules.delivery.router import router as delivery_router
 from src.app.modules.emails.router import router as email_router
 from src.app.modules.flash_sales import admin_flash_sale_router, flash_sale_router
 from src.app.modules.locations.router import router as locations_router
@@ -41,6 +42,7 @@ api_v1_router.include_router(admin_topics_router)
 api_v1_router.include_router(client_posts_router)
 api_v1_router.include_router(products_router)
 api_v1_router.include_router(admin_product_router)
+api_v1_router.include_router(delivery_router, prefix="/shipper")
 api_v1_router.include_router(categories_router)
 api_v1_router.include_router(admin_category_router)
 api_v1_router.include_router(auth_router)

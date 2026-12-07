@@ -12,6 +12,7 @@ import {
     MapPin,
     ChevronDown,
     ShieldCheck,
+    Truck,
 } from "lucide-react";
 import { ROUTES } from "@/constants/routes";
 import { useAuthStore } from "@/features/auth/stores/useAuthStore";
@@ -94,6 +95,7 @@ export default function Header() {
     const showAvatarImage =
         isValidImageUrl(avatarUrl) && failedAvatarUrl !== avatarUrl;
     const isAdmin = user?.role?.code?.toUpperCase() === "ADMIN";
+    const isShipper = user?.role?.code?.toUpperCase() === "SHIPPER";
 
     return (
         <header className="border-b border-surface-border bg-surface-card sticky top-0 z-50 shadow-xs">
@@ -215,7 +217,23 @@ export default function Header() {
                                                 Quản trị viên
                                             </span>
                                         )}
+                                        {isShipper && (
+                                            <span className="mt-1 inline-block rounded-md bg-primary-light px-1.5 py-0.5 text-[10px] font-bold text-primary">
+                                                Shipper
+                                            </span>
+                                        )}
                                     </div>
+
+                                    {isShipper && (
+                                        <Link
+                                            href={ROUTES.SHIPPER.ORDERS}
+                                            onClick={() => setIsUserMenuOpen(false)}
+                                            className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-primary hover:bg-primary-light/60 transition-colors border-b border-surface-border"
+                                        >
+                                            <Truck className="w-4 h-4 text-primary" />
+                                            <span>Cổng giao hàng</span>
+                                        </Link>
+                                    )}
 
                                     {isAdmin && (
                                         <Link

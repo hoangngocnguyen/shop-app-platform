@@ -172,6 +172,40 @@ class Order(Base):
         comment="Thời điểm giao hàng thực tế thành công",
     )
 
+    shipper_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.user_id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+        comment="ID tài khoản shipper nhận giao đơn hàng",
+    )
+
+    shipping_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+        comment="Thời điểm shipper nhận đơn và bắt đầu giao hàng",
+    )
+
+    delivery_proof_url: Mapped[str | None] = mapped_column(
+        String(500),
+        nullable=True,
+        comment="URL ảnh minh chứng giao hàng thành công",
+    )
+
+    failed_delivery_count: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        server_default="0",
+        nullable=False,
+        comment="Số lần shipper giao hàng thất bại",
+    )
+
+    delivery_note: Mapped[str | None] = mapped_column(
+        String(500),
+        nullable=True,
+        comment="Ghi chú giao hàng hoặc lý do giao thất bại gần nhất từ shipper",
+    )
+
     return_period_day: Mapped[int] = mapped_column(
         Integer,
         default=7,
@@ -226,6 +260,12 @@ class Order(Base):
     user: Mapped["User"] = relationship(
         "User",
         back_populates="orders",
+        foreign_keys=[user_id],
+    )
+
+    shipper: Mapped["User | None"] = relationship(
+        "User",
+        foreign_keys=[shipper_id],
     )
 
     shipping_address_rel: Mapped["ShippingAddress | None"] = relationship(

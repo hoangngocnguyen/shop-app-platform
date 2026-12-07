@@ -115,18 +115,26 @@ def get_users_paginated(
 
 
 def get_user_stats(db: Session) -> UserStatsResponse:
-    total, customers, admins, staff, blocked = (
+    total, customers, admins, staff, shippers, blocked = (
         db.query(
             func.count(User.user_id),
             func.coalesce(func.sum(case((func.upper(Role.code).in_(("USER", "CUSTOMER")), 1), else_=0)), 0),
             func.coalesce(func.sum(case((func.upper(Role.code) == "ADMIN", 1), else_=0)), 0),
             func.coalesce(func.sum(case((func.upper(Role.code) == "STAFF", 1), else_=0)), 0),
+            func.coalesce(func.sum(case((func.upper(Role.code) == "SHIPPER", 1), else_=0)), 0),
             func.coalesce(func.sum(case((User.is_blocked.is_(True), 1), else_=0)), 0),
         )
         .join(Role, User.role_id == Role.id)
         .one()
     )
-    return UserStatsResponse(total=total, customers=customers, admins=admins, staff=staff, blocked=blocked)
+    return UserStatsResponse(
+        total=total,
+        customers=customers,
+        admins=admins,
+        staff=staff,
+        shippers=shippers,
+        blocked=blocked,
+    )
 
 
 def _get_user_or_404(db: Session, user_id: str) -> User:

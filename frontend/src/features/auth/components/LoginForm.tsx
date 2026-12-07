@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
@@ -29,6 +29,7 @@ export function LoginForm() {
   // Khởi tạo trực tiếp từ searchParams – tránh useEffect + setState gây cascading render
   const [errorMsg, setErrorMsg] = useState(() => getInitialErrorMsg(searchParams));
   const [successMsg, setSuccessMsg] = useState('');
+  const [loginStep, setLoginStep] = useState<'authenticating' | 'syncing' | null>(null);
 
   const router = useRouter();
   const sync = useAuthStore((state) => state.sync);
@@ -37,6 +38,7 @@ export function LoginForm() {
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -49,6 +51,7 @@ export function LoginForm() {
   const onSubmit = async (values: LoginFormValues) => {
     setErrorMsg('');
     setSuccessMsg('');
+    setLoginStep('authenticating');
 
     try {
       const supabase = createClient();
@@ -62,6 +65,7 @@ export function LoginForm() {
         return;
       }
 
+      setLoginStep('syncing');
       const user = await sync(data.session?.access_token);
       if (!user) {
         await supabase.auth.signOut();
@@ -70,16 +74,30 @@ export function LoginForm() {
       }
 
       toast.success('Đăng nhập thành công.', 'Thành công');
-      router.replace(user.role?.code?.toUpperCase() === 'ADMIN'
-        ? ROUTES.ADMIN.DASHBOARD
-        : ROUTES.HOME);
+      const roleCode = user.role?.code?.toUpperCase();
+      router.replace(
+        roleCode === 'ADMIN'
+          ? ROUTES.ADMIN.DASHBOARD
+          : roleCode === 'SHIPPER'
+            ? ROUTES.SHIPPER.ORDERS
+            : ROUTES.HOME,
+      );
     } catch (submitError) {
       setErrorMsg(
         submitError instanceof Error
           ? submitError.message
           : 'Không thể đăng nhập. Vui lòng thử lại.',
       );
+    } finally {
+      setLoginStep(null);
     }
+  };
+
+  const handleFormSubmit = (event: FormEvent<HTMLFormElement>) => {
+    const formData = new FormData(event.currentTarget);
+    setValue('email', String(formData.get('email') ?? ''));
+    setValue('password', String(formData.get('password') ?? ''));
+    void handleSubmit(onSubmit)(event);
   };
 
   const handleGoogleLogin = async () => {
@@ -162,7 +180,7 @@ export function LoginForm() {
       )}
 
       {/* Form Đăng Nhập dùng React Hook Form */}
-      <form onSubmit={handleSubmit(onSubmit)} className="relative space-y-5">
+      <form method="post" onSubmit={handleFormSubmit} className="relative space-y-5">
         {/* Email Input */}
         <div>
           <label
@@ -175,7 +193,7 @@ export function LoginForm() {
             <input
               id="login-email"
               type="email"
-              autoComplete="email"
+              autoComplete="username"
               disabled={isSubmitting || Boolean(successMsg)}
               {...register('email')}
               placeholder="name@example.com"
@@ -260,7 +278,11 @@ export function LoginForm() {
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
               </svg>
-              <span>Đang đăng nhập...</span>
+              <span>
+                {loginStep === 'syncing'
+                  ? 'Đang đồng bộ tài khoản...'
+                  : 'Đang xác thực tài khoản...'}
+              </span>
             </div>
           ) : (
             <span>Đăng nhập</span>

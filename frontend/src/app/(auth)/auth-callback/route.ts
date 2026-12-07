@@ -53,7 +53,7 @@ export async function GET(request: Request) {
 
   // OAuth cũng chọn đích theo role giống đăng nhập email/password.
   let destination = next;
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
   if (apiUrl) {
     try {
       const meResponse = await fetch(`${apiUrl.replace(/\/$/, "")}/auth/me`, {

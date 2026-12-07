@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { AlertCircle, ArrowLeft, Loader2, PackageSearch, ShoppingBag } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { toast } from "@/common/stores/useToastStore";
 import { orderApi } from "@/features/orders/api";
 import { OrderHistoryCard } from "@/features/orders/components/OrderHistoryCard";
@@ -19,6 +20,7 @@ import SepayQrModal from "@/features/payment/sepay/components/SepayQrModal";
 import type { SepayQrData } from "@/features/payment/types";
 
 export default function UserOrdersPage() {
+    const router = useRouter();
     const { activeStatus, setActiveStatus, orders, totalItems, statusCounts, isLoading, isLoadingMore, hasMore, error, loadMore, refresh } = useOrderHistory();
     const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
     const [selectedOrder, setSelectedOrder] = useState<OrderDetailResponse | null>(null);
@@ -272,6 +274,7 @@ export default function UserOrdersPage() {
                 onPaymentSuccess={(updatedOrder) => {
                     setSelectedOrder(updatedOrder);
                     setIsSepayModalOpen(false);
+                    refresh();
                     router.refresh();
                 }}
             />
