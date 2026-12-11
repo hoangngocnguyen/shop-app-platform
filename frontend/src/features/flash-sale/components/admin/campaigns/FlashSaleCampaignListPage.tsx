@@ -5,11 +5,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   CalendarDays,
+  ChevronDown,
   Copy,
   Pencil,
   Plus,
+  RefreshCw,
   Search,
   Trash2,
+  X,
 } from "lucide-react";
 import { toast } from "@/common/stores/useToastStore";
 import { confirm } from "@/common/stores/useConfirmStore";
@@ -196,7 +199,10 @@ export default function FlashSaleCampaignListPage() {
       );
     } catch (error) {
       updateCampaign(campaign.is_active);
-      presentFlashSaleOperationError(error, "Không thể đổi trạng thái chiến dịch");
+      presentFlashSaleOperationError(
+        error,
+        "Không thể đổi trạng thái chiến dịch",
+      );
       await load(page);
     } finally {
       setPendingCampaignIds((current) => {
@@ -231,100 +237,142 @@ export default function FlashSaleCampaignListPage() {
     }
   };
 
+  const isInitialLoading = loading && campaigns.length === 0;
+
   return (
-    <main className="mx-auto space-y-5 pb-10">
-      <header className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-surface-border bg-surface-card px-5 py-4 sm:px-6 sm:py-5">
-  <div>
-    <h1 className="text-lg font-semibold text-text-main sm:text-xl">
-      Chiến dịch Flash Sale
-    </h1>
-    <p className="mt-1 text-sm text-text-sub">
-      Tìm kiếm, theo dõi lịch chạy và mở cấu hình từng chiến dịch.
-    </p>
-  </div>
-  <button
-    type="button"
-    onClick={() => setCreateOpen(true)}
-    className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-contrast transition-opacity hover:opacity-90"
-  >
-    <Plus className="h-4 w-4" />
-    Tạo chiến dịch
-  </button>
-</header>
-      <section className="flex flex-col gap-3 rounded-2xl border border-surface-border bg-surface-card p-4 lg:flex-row">
+    <main className="mx-auto space-y-4 pb-10">
+      {/* Thanh tìm kiếm, bộ lọc & hành động gộp 1 hàng */}
+      <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
         <form
-          className="relative min-w-0 flex-1"
+          className="relative w-full lg:max-w-xs lg:flex-1"
           onSubmit={(event) => {
             event.preventDefault();
             setPage(1);
             setSearch(draftSearch.trim());
           }}
         >
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
+          <Search
+            className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-text-muted"
+            aria-hidden="true"
+          />
           <input
             value={draftSearch}
             onChange={(event) => setDraftSearch(event.target.value)}
-            placeholder="Tìm theo tên chiến dịch"
-            aria-label="Tìm chiến dịch"
-            className="w-full rounded-xl border border-surface-border bg-surface-bg py-2.5 pl-9 pr-3 text-sm"
+            placeholder="Tìm theo tên chiến dịch..."
+            aria-label="Tìm theo tên chiến dịch"
+            className="h-10 w-full rounded-xl border border-surface-border bg-surface-card pl-10 pr-8 text-sm text-text-main placeholder:text-text-muted outline-none transition-colors focus:border-primary"
           />
+          {(draftSearch || search) && (
+            <button
+              type="button"
+              onClick={() => {
+                setDraftSearch("");
+                if (search) {
+                  setPage(1);
+                  setSearch("");
+                }
+              }}
+              title="Xóa tìm kiếm"
+              aria-label="Xóa từ khóa tìm kiếm"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-md p-1 text-text-muted transition hover:bg-surface-hover hover:text-text-main"
+            >
+              <X className="size-3.5" aria-hidden="true" />
+            </button>
+          )}
         </form>
-        <select
-          aria-label="Lọc trạng thái thời gian"
-          value={status}
-          onChange={(event) => {
-            setPage(1);
-            setStatus(event.target.value as typeof status);
-          }}
-          className="rounded-xl border border-surface-border bg-surface-bg px-3 py-2.5 text-sm"
-        >
-          <option value="">Mọi mốc thời gian</option>
-          <option value={FlashSaleCampaignPeriod.UPCOMING}>
-            {FlashSalePeriodLabel.UPCOMING}
-          </option>
-          <option value={FlashSaleCampaignPeriod.ONGOING}>
-            {FlashSalePeriodLabel.ONGOING}
-          </option>
-          <option value={FlashSaleCampaignPeriod.ENDED}>
-            {FlashSalePeriodLabel.ENDED}
-          </option>
-        </select>
-        <select
-          aria-label="Lọc trạng thái hoạt động"
-          value={active}
-          onChange={(event) => {
-            setPage(1);
-            setActive(event.target.value as typeof active);
-          }}
-          className="rounded-xl border border-surface-border bg-surface-bg px-3 py-2.5 text-sm"
-        >
-          <option value="">Mọi trạng thái hoạt động</option>
-          <option value={FlashSaleActivityFilter.ACTIVE}>
-            {FlashSaleActivityStatus.ACTIVE}
-          </option>
-          <option value={FlashSaleActivityFilter.PAUSED}>
-            {FlashSaleActivityStatus.PAUSED}
-          </option>
-        </select>
-      </section>
-      <section className="overflow-hidden rounded-2xl border border-surface-border bg-surface-card">
-        <div className="flex items-center justify-between border-b border-surface-border px-4 py-3.5 sm:px-5">
-          <div>
-            <h2 className="text-sm font-medium text-text-main sm:text-base">
-              Danh sách chiến dịch
-            </h2>
-            <p className="mt-0.5 text-xs text-text-muted">
-              Trang {page} / {totalPages}
-            </p>
-          </div>
-        </div>
 
-        {loading ? (
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <div className="relative min-w-[160px] flex-1 sm:flex-initial">
+            <select
+              aria-label="Lọc trạng thái thời gian"
+              value={status}
+              onChange={(event) => {
+                setPage(1);
+                setStatus(event.target.value as typeof status);
+              }}
+              className="h-10 w-full cursor-pointer appearance-none rounded-xl border border-surface-border bg-surface-card pl-3 pr-8 text-sm text-text-main outline-none transition-colors focus:border-primary"
+            >
+              <option value="">Mọi mốc thời gian</option>
+              <option value={FlashSaleCampaignPeriod.UPCOMING}>
+                {FlashSalePeriodLabel.UPCOMING}
+              </option>
+              <option value={FlashSaleCampaignPeriod.ONGOING}>
+                {FlashSalePeriodLabel.ONGOING}
+              </option>
+              <option value={FlashSaleCampaignPeriod.ENDED}>
+                {FlashSalePeriodLabel.ENDED}
+              </option>
+            </select>
+            <ChevronDown
+              className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-text-muted"
+              aria-hidden="true"
+            />
+          </div>
+
+          <div className="relative min-w-[170px] flex-1 sm:flex-initial">
+            <select
+              aria-label="Lọc trạng thái hoạt động"
+              value={active}
+              onChange={(event) => {
+                setPage(1);
+                setActive(event.target.value as typeof active);
+              }}
+              className="h-10 w-full cursor-pointer appearance-none rounded-xl border border-surface-border bg-surface-card pl-3 pr-8 text-sm text-text-main outline-none transition-colors focus:border-primary"
+            >
+              <option value={FlashSaleActivityFilter.ALL}>
+                Mọi trạng thái
+              </option>
+              <option value={FlashSaleActivityFilter.ACTIVE}>
+                {FlashSaleActivityStatus.ACTIVE}
+              </option>
+              <option value={FlashSaleActivityFilter.PAUSED}>
+                {FlashSaleActivityStatus.PAUSED}
+              </option>
+            </select>
+            <ChevronDown
+              className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-text-muted"
+              aria-hidden="true"
+            />
+          </div>
+
+          <div className="hidden h-5 w-px bg-surface-border sm:block" />
+
+          <button
+            type="button"
+            onClick={() => void load(page)}
+            disabled={loading}
+            title="Làm mới danh sách"
+            aria-label="Làm mới danh sách"
+            className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-surface-border bg-surface-card text-text-sub transition hover:bg-surface-hover hover:text-text-main disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <RefreshCw
+              className={`size-4 ${loading ? "animate-spin text-primary" : ""}`}
+              aria-hidden="true"
+            />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setCreateOpen(true)}
+            className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-contrast transition hover:bg-primary-hover"
+          >
+            <Plus className="size-4 shrink-0" aria-hidden="true" />
+            <span>Tạo chiến dịch</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Bảng chiến dịch */}
+      <section className="overflow-hidden rounded-2xl border border-surface-border bg-surface-card">
+        {isInitialLoading ? (
           <CampaignListLoading rows={4} />
         ) : campaigns.length === 0 ? (
-          <div className="px-5 py-14 text-center">
-            <CalendarDays className="mx-auto h-8 w-8 text-text-muted/80" />
-            <p className="mt-2.5 text-sm font-medium text-text-main">
+          <div className="px-4 py-12 text-center text-sm">
+            <CalendarDays
+              className="mx-auto mb-2 size-8 text-text-muted"
+              aria-hidden="true"
+            />
+            <p className="font-medium text-text-main">
               Không tìm thấy chiến dịch
             </p>
             <p className="mt-1 text-xs text-text-sub">
@@ -332,131 +380,276 @@ export default function FlashSaleCampaignListPage() {
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-surface-border">
-            {campaigns.map((campaign) => {
-              const time = getCampaignTimeStatus(campaign);
-              return (
-                <article
-                  key={campaign.campaign_id}
-                  className="flex flex-col gap-3 px-4 py-3.5 transition-colors hover:bg-surface-hover/40 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-5"
-                >
-                  <Link
-                    href={`/admin/flash-sale/campaigns/${campaign.campaign_id}`}
-                    className="min-w-0 flex-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                  >
-                    <span className="block truncate text-sm font-medium text-text-main hover:text-primary">
-                      {campaign.name}
-                    </span>
-                    <span className="mt-0.5 block text-xs text-text-muted">
-                      {formatFlashSaleDateTime(campaign.start_at)} –{" "}
-                      {formatFlashSaleDateTime(campaign.end_at)}
-                    </span>
-                  </Link>
+          <>
+            {/* Mobile: Danh sách Card (< md) */}
+            <div
+              className={`divide-y divide-surface-border md:hidden ${
+                loading
+                  ? "pointer-events-none opacity-60 transition-opacity"
+                  : "transition-opacity"
+              }`}
+            >
+              {campaigns.map((campaign) => {
+                const time = getCampaignTimeStatus(campaign);
+                const isPending = pendingCampaignIds.has(campaign.campaign_id);
 
-                  <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end sm:gap-4">
-                    <div className="flex items-center gap-1.5">
+                return (
+                  <article
+                    key={campaign.campaign_id}
+                    className="flex flex-col gap-3 px-4 py-3.5 transition-colors hover:bg-surface-hover/50"
+                  >
+                    <Link
+                      href={`/admin/flash-sale/campaigns/${campaign.campaign_id}`}
+                      className="min-w-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    >
+                      <span className="block truncate text-sm font-semibold text-text-main transition-colors hover:text-primary">
+                        {campaign.name}
+                      </span>
+                      <span className="mt-0.5 block text-xs text-text-muted">
+                        {formatFlashSaleDateTime(campaign.start_at)} –{" "}
+                        {formatFlashSaleDateTime(campaign.end_at)}
+                      </span>
+                    </Link>
+
+                    <div className="flex items-center justify-between gap-3">
                       <span
-                        className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ${time.style}`}
+                        className={`inline-flex shrink-0 items-center rounded-md px-2 py-0.5 text-xs font-medium ${time.style}`}
                       >
                         {time.label}
                       </span>
-                      <span
-                        className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ${campaign.is_active
-                            ? "bg-emerald-500/10 text-emerald-700"
-                            : "bg-surface-hover text-text-muted"
-                          }`}
-                      >
-                        {campaign.is_active
-                          ? FlashSaleActivityStatus.ACTIVE
-                          : FlashSaleActivityStatus.PAUSED}
-                      </span>
+
+                      <div className="flex items-center gap-1">
+                        <Switch
+                          checked={campaign.is_active}
+                          disabled={isPending}
+                          onCheckedChange={() => void toggleActive(campaign)}
+                          label={getFlashSaleToggleLabel(
+                            campaign.is_active,
+                            "campaign",
+                            campaign.name,
+                          )}
+                        />
+
+                        <button
+                          type="button"
+                          disabled={campaign.is_active || isPending}
+                          onClick={() =>
+                            void openEditCampaign(campaign.campaign_id)
+                          }
+                          title={
+                            isPending
+                              ? FLASH_SALE_ADMIN_COPY.activity
+                                  .updatingBeforeEdit
+                              : campaign.is_active
+                                ? FLASH_SALE_ADMIN_COPY.activity
+                                    .pauseCampaignBeforeEdit
+                                : "Chỉnh sửa"
+                          }
+                          aria-label={`Chỉnh sửa ${campaign.name}`}
+                          className="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-text-sub transition-colors hover:bg-surface-hover hover:text-accent disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          <Pencil className="size-4" aria-hidden="true" />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => void openClone(campaign.campaign_id)}
+                          title="Nhân bản"
+                          aria-label={`Nhân bản ${campaign.name}`}
+                          className="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-text-sub transition-colors hover:bg-surface-hover hover:text-primary"
+                        >
+                          <Copy className="size-4" aria-hidden="true" />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => void deleteCampaign(campaign)}
+                          title="Xóa chiến dịch"
+                          aria-label={`Xóa ${campaign.name}`}
+                          className="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-text-sub transition-colors hover:bg-status-error-bg hover:text-status-error"
+                        >
+                          <Trash2 className="size-4" aria-hidden="true" />
+                        </button>
+                      </div>
                     </div>
+                  </article>
+                );
+              })}
+            </div>
 
-                    <div className="flex items-center gap-1.5">
-                      <Switch
-                        checked={campaign.is_active}
-                        disabled={pendingCampaignIds.has(campaign.campaign_id)}
-                        onCheckedChange={() => void toggleActive(campaign)}
-                        label={getFlashSaleToggleLabel(
-                          campaign.is_active,
-                          "campaign",
-                          campaign.name,
-                        )}
-                      />
-                      {pendingCampaignIds.has(campaign.campaign_id) && (
-                        <span role="status" className="text-[10px] text-text-muted">
-                          Đang lưu
-                        </span>
-                      )}
+            {/* Desktop: Bảng có Header cột rõ ràng (>= md) */}
+            <div
+              className={`hidden overflow-x-auto md:block ${
+                loading
+                  ? "pointer-events-none opacity-60 transition-opacity"
+                  : "transition-opacity"
+              }`}
+            >
+              <table className="w-full table-fixed divide-y divide-surface-border text-left text-sm">
+                <colgroup>
+                  <col />
+                  <col className="w-72" />
+                  <col className="w-36" />
+                  <col className="w-28" />
+                  <col className="w-32" />
+                </colgroup>
 
-                      <button
-                        type="button"
-                        disabled={
-                          campaign.is_active ||
-                          pendingCampaignIds.has(campaign.campaign_id)
-                        }
-                        onClick={() => void openEditCampaign(campaign.campaign_id)}
-                        title={
-                          pendingCampaignIds.has(campaign.campaign_id)
-                            ? FLASH_SALE_ADMIN_COPY.activity.updatingBeforeEdit
-                            : campaign.is_active
-                              ? FLASH_SALE_ADMIN_COPY.activity.pauseCampaignBeforeEdit
-                              : "Chỉnh sửa"
-                        }
-                        aria-label={`Chỉnh sửa ${campaign.name}`}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-hover hover:text-text-main disabled:cursor-not-allowed disabled:opacity-40"
+                <thead className="bg-surface-bg text-xs font-semibold uppercase tracking-wider text-text-sub">
+                  <tr>
+                    <th className="whitespace-nowrap px-5 py-3.5">
+                      Chiến dịch
+                    </th>
+                    <th className="whitespace-nowrap px-4 py-3.5">
+                      Thời gian chạy
+                    </th>
+                    <th className="whitespace-nowrap px-4 py-3.5">
+                      Trạng thái
+                    </th>
+                    <th className="whitespace-nowrap px-4 py-3.5 text-center">
+                      Kích hoạt
+                    </th>
+                    <th className="whitespace-nowrap px-5 py-3.5 text-right">
+                      Thao tác
+                    </th>
+                  </tr>
+                </thead>
+
+                <tbody className="divide-y divide-surface-border">
+                  {campaigns.map((campaign) => {
+                    const time = getCampaignTimeStatus(campaign);
+                    const isPending = pendingCampaignIds.has(
+                      campaign.campaign_id,
+                    );
+
+                    return (
+                      <tr
+                        key={campaign.campaign_id}
+                        className="transition-colors hover:bg-surface-hover/50"
                       >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </button>
+                        <td className="px-5 py-3.5">
+                          <Link
+                            href={`/admin/flash-sale/campaigns/${campaign.campaign_id}`}
+                            className="block truncate font-semibold text-text-main transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                          >
+                            {campaign.name}
+                          </Link>
+                          {campaign.description && (
+                            <p className="mt-0.5 truncate text-xs text-text-muted">
+                              {campaign.description}
+                            </p>
+                          )}
+                        </td>
 
-                      <button
-                        type="button"
-                        onClick={() => void openClone(campaign.campaign_id)}
-                        title="Nhân bản"
-                        aria-label={`Nhân bản ${campaign.name}`}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-hover hover:text-text-main"
-                      >
-                        <Copy className="h-3.5 w-3.5" />
-                      </button>
+                        <td className="whitespace-nowrap px-4 py-3.5 text-xs text-text-sub">
+                          {formatFlashSaleDateTime(campaign.start_at)} –{" "}
+                          {formatFlashSaleDateTime(campaign.end_at)}
+                        </td>
 
-                      <button
-                        type="button"
-                        onClick={() => void deleteCampaign(campaign)}
-                        title="Xóa chiến dịch"
-                        aria-label={`Xóa ${campaign.name}`}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-rose-500/10 hover:text-rose-600"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+                        <td className="whitespace-nowrap px-4 py-3.5">
+                          <span
+                            className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ${time.style}`}
+                          >
+                            {time.label}
+                          </span>
+                        </td>
+
+                        <td className="whitespace-nowrap px-4 py-3.5 text-center">
+                          <div className="inline-flex justify-center">
+                            <Switch
+                              checked={campaign.is_active}
+                              disabled={isPending}
+                              onCheckedChange={() =>
+                                void toggleActive(campaign)
+                              }
+                              label={getFlashSaleToggleLabel(
+                                campaign.is_active,
+                                "campaign",
+                                campaign.name,
+                              )}
+                            />
+                          </div>
+                        </td>
+
+                        <td className="whitespace-nowrap px-5 py-3.5 text-right">
+                          <div className="inline-flex items-center justify-end gap-1">
+                            <button
+                              type="button"
+                              disabled={campaign.is_active || isPending}
+                              onClick={() =>
+                                void openEditCampaign(campaign.campaign_id)
+                              }
+                              title={
+                                isPending
+                                  ? FLASH_SALE_ADMIN_COPY.activity
+                                      .updatingBeforeEdit
+                                  : campaign.is_active
+                                    ? FLASH_SALE_ADMIN_COPY.activity
+                                        .pauseCampaignBeforeEdit
+                                    : "Chỉnh sửa"
+                              }
+                              aria-label={`Chỉnh sửa ${campaign.name}`}
+                              className="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-text-sub transition-colors hover:bg-surface-hover hover:text-accent disabled:cursor-not-allowed disabled:opacity-40"
+                            >
+                              <Pencil className="size-4" aria-hidden="true" />
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void openClone(campaign.campaign_id)
+                              }
+                              title="Nhân bản"
+                              aria-label={`Nhân bản ${campaign.name}`}
+                              className="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-text-sub transition-colors hover:bg-surface-hover hover:text-primary"
+                            >
+                              <Copy className="size-4" aria-hidden="true" />
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => void deleteCampaign(campaign)}
+                              title="Xóa chiến dịch"
+                              aria-label={`Xóa ${campaign.name}`}
+                              className="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-text-sub transition-colors hover:bg-status-error-bg hover:text-status-error"
+                            >
+                              <Trash2 className="size-4" aria-hidden="true" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
-        <footer className="flex items-center justify-between border-t border-surface-border px-4 py-3">
-          <button
-            type="button"
-            disabled={loading || page <= 1}
-            onClick={() => void load(page - 1)}
-            className="rounded-lg border border-surface-border px-3 py-2 text-sm disabled:opacity-50"
-          >
-            Trang trước
-          </button>
-          <span className="text-sm text-text-muted">
-            {page} / {totalPages}
-          </span>
-          <button
-            type="button"
-            disabled={loading || page >= totalPages}
-            onClick={() => void load(page + 1)}
-            className="rounded-lg border border-surface-border px-3 py-2 text-sm disabled:opacity-50"
-          >
-            Trang sau
-          </button>
-        </footer>
+
+        {totalPages > 1 && (
+          <footer className="flex items-center justify-between border-t border-surface-border px-4 py-3 sm:px-5">
+            <button
+              type="button"
+              disabled={loading || page <= 1}
+              onClick={() => void load(page - 1)}
+              className="h-9 cursor-pointer rounded-xl border border-surface-border px-3 text-xs font-semibold text-text-sub transition hover:bg-surface-hover hover:text-text-main disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Trang trước
+            </button>
+            <span className="text-xs font-medium text-text-muted">
+              Trang {page} / {totalPages}
+            </span>
+            <button
+              type="button"
+              disabled={loading || page >= totalPages}
+              onClick={() => void load(page + 1)}
+              className="h-9 cursor-pointer rounded-xl border border-surface-border px-3 text-xs font-semibold text-text-sub transition hover:bg-surface-hover hover:text-text-main disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Trang sau
+            </button>
+          </footer>
+        )}
       </section>
+
       <CampaignFormModal
         isOpen={createOpen || Boolean(editingCampaign)}
         onClose={() => {
@@ -467,6 +660,7 @@ export default function FlashSaleCampaignListPage() {
         initialCampaign={editingCampaign}
         scheduleLocked={Boolean(editingCampaign?.has_orders)}
       />
+
       {cloningCampaign && (
         <CloneCampaignModal
           campaign={cloningCampaign}
