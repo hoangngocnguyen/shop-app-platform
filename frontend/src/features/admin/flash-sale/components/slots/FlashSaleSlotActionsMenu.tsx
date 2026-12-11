@@ -1,9 +1,9 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useRef, useState } from "react";
 import { MoreHorizontal, RefreshCw } from "lucide-react";
 import type { FlashSaleSlotResponse } from "@/features/flash-sale/types";
-import { FLASH_SALE_ADMIN_COPY } from "@/features/flash-sale/constants/adminCopy";
+import { FLASH_SALE_ADMIN_COPY } from "@/features/admin/flash-sale/constants/adminCopy";
 
 interface FlashSaleSlotActionsMenuProps {
   slot: FlashSaleSlotResponse;

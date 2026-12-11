@@ -1,12 +1,12 @@
-"use client";
+﻿"use client";
 
 import React, { useState } from "react";
 import { Loader2, Save, X } from "lucide-react";
 import type {
   FlashSaleItemResponse,
   FlashSaleItemUpdatePayload,
-} from "../../../types";
-import { FLASH_SALE_ADMIN_COPY } from "@/features/flash-sale/constants/adminCopy";
+} from "@/features/flash-sale/types";
+import { FLASH_SALE_ADMIN_COPY } from "@/features/admin/flash-sale/constants/adminCopy";
 
 interface Props {
   item: FlashSaleItemResponse | null;

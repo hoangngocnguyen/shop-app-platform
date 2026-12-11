@@ -1,6 +1,6 @@
-import { useCallback, useMemo, useState } from "react";
+﻿import { useCallback, useMemo, useState } from "react";
 import type { ProductResponse } from "@/features/admin/product/types";
-import type { FlashSaleItemDefaults } from "../schemas/flash-sale-schema";
+import type { FlashSaleItemDefaults } from "@/features/flash-sale/schemas/flash-sale-schema";
 
 export interface FlashSaleItemDraft {
   product: ProductResponse;

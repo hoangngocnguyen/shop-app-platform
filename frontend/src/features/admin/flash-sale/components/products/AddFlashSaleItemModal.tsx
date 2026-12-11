@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -14,8 +14,8 @@ import {
   flashSaleItemDefaultsSchema,
   type FlashSaleItemDefaults,
   type FlashSaleItemFormValues,
-} from "../../../schemas/flash-sale-schema";
-import { useFlashSaleItemDrafts } from "../../../hooks/useFlashSaleItemDrafts";
+} from "@/features/flash-sale/schemas/flash-sale-schema";
+import { useFlashSaleItemDrafts } from "../../hooks/useFlashSaleItemDrafts";
 
 interface AddFlashSaleItemModalProps {
   isOpen: boolean;

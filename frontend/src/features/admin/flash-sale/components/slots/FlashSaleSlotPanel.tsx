@@ -1,4 +1,4 @@
-import { Clock3, Plus } from "lucide-react";
+﻿import { Clock3, Plus } from "lucide-react";
 import { Switch } from "@/components/ui";
 import type {
   FlashSaleItemResponse,
@@ -12,7 +12,7 @@ import {
 } from "@/features/flash-sale/enums";
 import { FlashSaleItemsTable } from "../products/FlashSaleItemsTable";
 import { FlashSaleSlotActionsMenu } from "./FlashSaleSlotActionsMenu";
-import { getFlashSaleToggleLabel } from "@/features/flash-sale/constants/adminCopy";
+import { getFlashSaleToggleLabel } from "@/features/admin/flash-sale/constants/adminCopy";
 
 interface FlashSaleSlotPanelProps {
   slot: FlashSaleSlotResponse;

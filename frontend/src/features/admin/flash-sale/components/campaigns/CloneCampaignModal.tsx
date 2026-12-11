@@ -1,13 +1,13 @@
-"use client";
+﻿"use client";
 
 import React, { useMemo, useState } from "react";
 import { Copy, Loader2, X } from "lucide-react";
 import type {
   FlashSaleCampaignClonePayload,
   FlashSaleCampaignDetailResponse,
-} from "../../../types";
+} from "@/features/flash-sale/types";
 import { formatPrice } from "@/lib/formatPrice";
-import { toLocalDateTimeInput } from "../../../utils/flashSaleFormat";
+import { toLocalDateTimeInput } from "@/features/flash-sale/utils/flashSaleFormat";
 
 interface Props {
   campaign: FlashSaleCampaignDetailResponse | null;

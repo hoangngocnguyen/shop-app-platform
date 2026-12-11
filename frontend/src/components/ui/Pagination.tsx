@@ -1,11 +1,11 @@
 "use client";
 
 import React from "react";
-import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 export interface PaginationProps {
   currentPage: number;
-  pageSize: number;
+  pageSize?: number;
   totalItems: number;
   totalPages: number;
   onPageChange: (page: number) => void;
@@ -31,76 +31,69 @@ export const Pagination: React.FC<PaginationProps> = ({
   if (totalItems === 0) return null;
 
   const safeTotalPages = Math.max(1, totalPages);
-  const startRecord = Math.min((currentPage - 1) * pageSize + 1, totalItems);
-  const endRecord = Math.min(currentPage * pageSize, totalItems);
+  const summaryText =
+    pageSize !== undefined
+      ? `${Math.min((currentPage - 1) * pageSize + 1, totalItems)}-${Math.min(
+          currentPage * pageSize,
+          totalItems,
+        )} / ${totalItems} ${itemLabel}`
+      : `Tổng ${totalItems} ${itemLabel}`;
 
   return (
-    <nav
-      aria-label="Phân trang"
-      className={`flex flex-wrap items-center justify-between gap-2.5 rounded-b-2xl border-t border-surface-border bg-surface-card px-3.5 py-3 text-xs text-text-sub select-none sm:px-4 ${className}`}
+    <div
+      className={`flex flex-col sm:flex-row items-center justify-between gap-3 py-3.5 px-4 select-none text-xs text-text-sub border-t border-surface-border bg-surface-card rounded-b-2xl ${className}`}
     >
-      {/* Bên trái: Khoảng bản ghi & chọn số dòng */}
-      <div className="flex items-center gap-2">
-        <span className="whitespace-nowrap text-text-sub">
-          <strong className="font-semibold text-text-main">
-            {startRecord}–{endRecord}
-          </strong>{" "}
-          / {totalItems}
-          <span className="hidden sm:inline"> {itemLabel}</span>
-        </span>
+      {/* Left: Số lượng dòng */}
+      <div className="flex items-center gap-3">
+        <span className="font-medium text-text-main">{summaryText}</span>
 
-        {onPageSizeChange && (
+        {onPageSizeChange && pageSize !== undefined && (
           <div className="relative">
             <select
               value={pageSize}
               onChange={(e) => onPageSizeChange(Number(e.target.value))}
               disabled={isLoading}
               aria-label="Số dòng mỗi trang"
-              className="h-8 cursor-pointer appearance-none rounded-xl border border-surface-border bg-surface-bg pl-2.5 pr-7 text-xs font-semibold text-text-main outline-none transition-colors hover:border-primary/50 focus:border-primary disabled:cursor-not-allowed disabled:opacity-50"
+              className="px-2.5 py-1 text-xs font-medium bg-surface-card border border-surface-border rounded-lg text-text-main outline-none hover:border-primary/50 focus:border-primary cursor-pointer disabled:opacity-50"
             >
               {pageSizeOptions.map((option) => (
                 <option key={option} value={option}>
-                  {option} / trang
+                  {option} dòng
                 </option>
               ))}
             </select>
-            <ChevronDown
-              className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 text-text-muted"
-              aria-hidden="true"
-            />
           </div>
         )}
       </div>
 
-      {/* Bên phải: Điều hướng trang */}
-      <div className="ml-auto flex items-center gap-1 rounded-xl border border-surface-border bg-surface-bg p-0.5">
+      {/* Right: < Trang 1 / 3 > */}
+      <div className="flex items-center gap-1.5 border border-surface-border rounded-xl px-2 py-1 bg-surface-bg/50">
         <button
           type="button"
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage <= 1 || isLoading}
+          className="p-1 rounded-lg text-text-sub hover:text-primary hover:bg-surface-hover transition-colors disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
           title="Trang trước"
           aria-label="Trang trước"
-          className="inline-flex size-7 cursor-pointer items-center justify-center rounded-lg text-text-sub transition-colors hover:bg-surface-card hover:text-primary disabled:cursor-not-allowed disabled:opacity-35 sm:size-8"
         >
-          <ChevronLeft className="size-4" aria-hidden="true" />
+          <ChevronLeft className="w-4 h-4" />
         </button>
 
-        <span className="min-w-[3.25rem] px-1.5 text-center text-xs font-semibold text-text-main whitespace-nowrap sm:px-2.5">
-          <span className="hidden sm:inline">Trang </span>
-          {currentPage} / {safeTotalPages}
+        <span className="px-2 text-xs font-semibold text-text-main whitespace-nowrap">
+          Trang {currentPage} / {safeTotalPages}
         </span>
 
         <button
           type="button"
           onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage >= safeTotalPages || isLoading}
+          className="p-1 rounded-lg text-text-sub hover:text-primary hover:bg-surface-hover transition-colors disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
           title="Trang sau"
           aria-label="Trang sau"
-          className="inline-flex size-7 cursor-pointer items-center justify-center rounded-lg text-text-sub transition-colors hover:bg-surface-card hover:text-primary disabled:cursor-not-allowed disabled:opacity-35 sm:size-8"
         >
-          <ChevronRight className="size-4" aria-hidden="true" />
+          <ChevronRight className="w-4 h-4" />
         </button>
       </div>
-    </nav>
+    </div>
   );
 };

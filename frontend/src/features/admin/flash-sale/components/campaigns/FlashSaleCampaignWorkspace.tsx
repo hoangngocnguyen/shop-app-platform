@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { ArrowLeft, ChevronDown, Plus, Search, X, Zap } from "lucide-react";
@@ -14,7 +14,7 @@ import { CampaignListSidebar } from "./CampaignListSidebar";
 import { CampaignSummaryCard } from "./CampaignSummaryCard";
 import { CampaignWorkspaceModals } from "./CampaignWorkspaceModals";
 import { CampaignWorkspaceSkeleton } from "./CampaignWorkspaceSkeleton";
-import { useFlashSaleWorkspace } from "../../../hooks/useFlashSaleWorkspace";
+import { useFlashSaleWorkspace } from "../../hooks/useFlashSaleWorkspace";
 
 export default function FlashSaleCampaignWorkspace({
   initialCampaignId,

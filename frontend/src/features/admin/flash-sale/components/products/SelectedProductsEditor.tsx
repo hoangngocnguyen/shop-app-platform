@@ -1,7 +1,7 @@
-"use client";
+﻿"use client";
 
 import { SelectedProductItem } from "./SelectedProductItem";
-import type { FlashSaleItemDraft } from "../../../hooks/useFlashSaleItemDrafts";
+import type { FlashSaleItemDraft } from "../../hooks/useFlashSaleItemDrafts";
 
 interface SelectedProductsEditorProps {
   items: FlashSaleItemDraft[];

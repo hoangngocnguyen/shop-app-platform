@@ -1,13 +1,13 @@
-import { Info, Pencil, Trash2, Image as ImageIcon } from "lucide-react";
+﻿import { Info, Pencil, Trash2, Image as ImageIcon } from "lucide-react";
 import { Switch } from "@/components/ui";
 import { formatPrice } from "@/lib/formatPrice";
 import type { FlashSaleItemResponse } from "@/features/flash-sale/types";
-import { FlashSaleProgressBar } from "../../FlashSaleProgressBar";
+import { FlashSaleProgressBar } from "@/features/flash-sale/components/FlashSaleProgressBar";
 import { FlashSaleActivityStatus } from "@/features/flash-sale/enums";
 import {
   FLASH_SALE_ADMIN_COPY,
   getFlashSaleToggleLabel,
-} from "@/features/flash-sale/constants/adminCopy";
+} from "@/features/admin/flash-sale/constants/adminCopy";
 
 interface FlashSaleItemsTableProps {
   items: FlashSaleItemResponse[];

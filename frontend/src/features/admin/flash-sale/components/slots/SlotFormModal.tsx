@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useEffect } from "react";
 import { useForm } from "react-hook-form";
@@ -8,10 +8,10 @@ import { X, Loader2, Plus, Clock } from "lucide-react";
 import {
   flashSaleSlotSchema,
   type FlashSaleSlotFormValues,
-} from "../../../schemas/flash-sale-schema";
-import type { FlashSaleSlotResponse } from "../../../types";
-import { toLocalDateTimeInput } from "../../../utils/flashSaleFormat";
-import { FLASH_SALE_ADMIN_COPY } from "@/features/flash-sale/constants/adminCopy";
+} from "@/features/flash-sale/schemas/flash-sale-schema";
+import type { FlashSaleSlotResponse } from "@/features/flash-sale/types";
+import { toLocalDateTimeInput } from "@/features/flash-sale/utils/flashSaleFormat";
+import { FLASH_SALE_ADMIN_COPY } from "@/features/admin/flash-sale/constants/adminCopy";
 
 interface SlotFormModalProps {
   isOpen: boolean;

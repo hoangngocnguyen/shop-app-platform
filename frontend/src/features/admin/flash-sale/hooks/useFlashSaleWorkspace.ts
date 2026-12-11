@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
@@ -23,12 +23,12 @@ import type {
   FlashSaleSlotResponse,
 } from "@/features/flash-sale/types";
 import type { ProductResponse } from "@/features/admin/product/types";
-import { presentFlashSaleOperationError } from "@/features/flash-sale/utils/presentFlashSaleOperationError";
+import { presentFlashSaleOperationError } from "@/features/admin/flash-sale/utils/presentFlashSaleOperationError";
 import {
   FlashSaleActivityFilter,
   FlashSaleCampaignPeriod,
 } from "@/features/flash-sale/enums";
-import { FLASH_SALE_ADMIN_COPY } from "@/features/flash-sale/constants/adminCopy";
+import { FLASH_SALE_ADMIN_COPY } from "@/features/admin/flash-sale/constants/adminCopy";
 
 function updatePendingIdSet(
   setter: React.Dispatch<React.SetStateAction<Set<number>>>,

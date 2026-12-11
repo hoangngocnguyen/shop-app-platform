@@ -1,4 +1,4 @@
-import { CalendarDays, Copy, Layers3, Pencil, Trash2 } from "lucide-react";
+﻿import { CalendarDays, Copy, Layers3, Pencil, Trash2 } from "lucide-react";
 import { Switch } from "@/components/ui";
 import type { FlashSaleCampaignResponse } from "@/features/flash-sale/types";
 import {
@@ -9,7 +9,7 @@ import { FlashSaleActivityStatus } from "@/features/flash-sale/enums";
 import {
   FLASH_SALE_ADMIN_COPY,
   getFlashSaleToggleLabel,
-} from "@/features/flash-sale/constants/adminCopy";
+} from "@/features/admin/flash-sale/constants/adminCopy";
 
 interface CampaignListSidebarProps {
   campaigns: FlashSaleCampaignResponse[];
