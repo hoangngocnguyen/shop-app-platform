@@ -380,6 +380,7 @@ class ProductService:
 
         # Bước 4: Tạo thực thể Product và lưu DB
         product_data = payload.model_dump()
+        product_data["quantity"] = 0
         product_data["sale_price"] = sale_price
         product_data["discount_percent"] = discount_percent
         product_data["image_src"] = image_src

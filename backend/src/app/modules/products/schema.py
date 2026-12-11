@@ -201,12 +201,6 @@ class ProductCreate(BaseModel):
         description="Giá bán khuyến mãi (phải nhỏ hơn hoặc bằng giá gốc)",
         examples=[Decimal("28490000.00")],
     )
-    quantity: int = Field(
-        default=0,
-        ge=0,
-        description="Số lượng nhập kho ban đầu",
-        examples=[50],
-    )
     brand: str | None = Field(
         default=None,
         max_length=255,
@@ -260,11 +254,6 @@ class ProductUpdate(BaseModel):
         default=None,
         gt=Decimal(0),
         description="Giá bán khuyến mãi mới",
-    )
-    quantity: int | None = Field(
-        default=None,
-        ge=0,
-        description="Số lượng tồn kho mới",
     )
     brand: str | None = Field(default=None, max_length=255)
     origin: str | None = Field(default=None, max_length=255)
