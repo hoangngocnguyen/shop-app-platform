@@ -1,4 +1,4 @@
-import { FLASH_SALE_ADMIN_COPY } from "../constants/adminCopy";
+import { FLASH_SALE_ADMIN_COPY } from "@/features/admin/flash-sale/constants/adminCopy";
 
 export const FlashSaleActivityStatus = {
   ACTIVE: FLASH_SALE_ADMIN_COPY.activity.active,

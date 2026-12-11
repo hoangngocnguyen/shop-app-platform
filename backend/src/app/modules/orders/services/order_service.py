@@ -198,6 +198,8 @@ class OrderService:
                     and pricing.is_flash_sale_applied
                     and pricing.effective_price == snapshot_price
                 ):
+                    # A flash sale item can only be returned by the repository that populated the map.
+                    assert fs_repo is not None
                     # Kiểm tra allow_cod
                     if (
                         not fs_item.allow_cod
@@ -401,6 +403,9 @@ class OrderService:
         )
 
         summary_items: list[OrderSummaryResponse] = []
+        unreviewed_counts = self.repository.count_unreviewed_items_by_order(
+            [order.order_id for order in orders]
+        )
         for o in orders:
             order_items: list[OrderItemSummaryResponse] = []
             total_qty = 0
@@ -465,6 +470,7 @@ class OrderService:
                     payment_status=payment_status_enum,
                     total_amount=Decimal(str(o.total)),
                     total_items=total_qty,
+                    unreviewed_count=unreviewed_counts.get(o.order_id, 0),
                     created_at=o.order_date,
                     cancel_reason=o.cancel_reason,
                     cancelled_by_type=o.cancelled_by_type,
@@ -498,7 +504,7 @@ class OrderService:
 
         reviews_by_item: dict[int, ReviewResponse] = {}
         if (
-            order.status in {OrderStatus.COMPLETED.value, OrderStatus.DELIVERED.value}
+            order.status == OrderStatus.COMPLETED.value
             and order.order_details
         ):
             detail_ids = [d.order_detail_id for d in order.order_details]

@@ -1,7 +1,11 @@
 import api from "@/lib/axios/client";
+
+type UploadProgressCallback = (percent: number) => void;
 import type {
   CreateReviewPayload,
   OrderReviewsResponse,
+  MyOrderItemReviewState,
+  MyOrderItemReviewsResponse,
   ProductReviewListResponse,
   ReviewEligibilityResponse,
   ReviewQueryParams,
@@ -11,11 +15,18 @@ import type {
 } from "../types";
 
 export const reviewApi = {
+  getMyOrderItems: async (params: { state: MyOrderItemReviewState; page?: number; page_size?: number }): Promise<MyOrderItemReviewsResponse> => {
+    const response = await api.get<MyOrderItemReviewsResponse>("/reviews/my-order-items", { params });
+    return response.data;
+  },
   /**
    * Tạo đánh giá mới cho một OrderItem đã hoàn thành.
    * POST /api/v1/reviews (multipart/form-data)
    */
-  createReview: async (payload: CreateReviewPayload): Promise<ReviewResponse> => {
+  createReview: async (
+    payload: CreateReviewPayload,
+    onUploadProgress?: UploadProgressCallback
+  ): Promise<ReviewResponse> => {
     const formData = new FormData();
     formData.append("order_item_id", String(payload.order_item_id));
     formData.append("rating", String(payload.rating));
@@ -30,6 +41,11 @@ export const reviewApi = {
 
     const response = await api.post<ReviewResponse>("/reviews", formData, {
       headers: { "Content-Type": "multipart/form-data" },
+      onUploadProgress: (event) => {
+        if (event.total) {
+          onUploadProgress?.(Math.min(100, Math.round((event.loaded / event.total) * 100)));
+        }
+      },
     });
     return response.data;
   },
@@ -68,7 +84,8 @@ export const reviewApi = {
    */
   updateReview: async (
     reviewId: number,
-    payload: UpdateReviewPayload
+    payload: UpdateReviewPayload,
+    onUploadProgress?: UploadProgressCallback
   ): Promise<ReviewResponse> => {
     const formData = new FormData();
     if (payload.rating !== undefined) {
@@ -93,6 +110,11 @@ export const reviewApi = {
       formData,
       {
         headers: { "Content-Type": "multipart/form-data" },
+        onUploadProgress: (event) => {
+          if (event.total) {
+            onUploadProgress?.(Math.min(100, Math.round((event.loaded / event.total) * 100)));
+          }
+        },
       }
     );
     return response.data;

@@ -1,24 +1,25 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState, use } from "react";
+import React, { use, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { toast } from "@/common/stores/useToastStore";
 
 import { adminUserApi } from "@/features/admin/user/api";
 import {
-  UserDetailStatisticsResponse,
   UserDetailResponse,
+  UserDetailStatisticsResponse,
   UserRole,
   UserStatus,
 } from "@/features/admin/user/types";
 import { parseErrorMessage } from "@/lib/axios/parseError";
 
-import { UserProfileCard } from "@/features/admin/user/components/UserProfileCard";
-import { UserStatCards } from "@/features/admin/user/components/UserStatCards";
-import { UserOrderHistoryTable } from "@/features/admin/user/components/UserOrderHistoryTable";
-import { UserRoleModal } from "@/features/admin/user/components/UserRoleModal";
 import { UserAddressListModal } from "@/features/admin/user/components/UserAddressListModal";
+import { UserOrderHistoryTable } from "@/features/admin/user/components/UserOrderHistoryTable";
+import { UserProfileCard } from "@/features/admin/user/components/UserProfileCard";
+import { UserRoleModal } from "@/features/admin/user/components/UserRoleModal";
+import { UserStatCards } from "@/features/admin/user/components/UserStatCards";
+import { OrderCancelModal, OrderDetailModal, useAdminOrderStore } from "@/features/admin";
 
 export default function UserDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = use(params);
@@ -34,6 +35,11 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
   const [isSubmittingRole, setIsSubmittingRole] = useState(false);
   const [isViewingAddresses, setIsViewingAddresses] = useState(false);
 
+  // Order Detail & Cancel Modal States
+  const [detailOrderOpen, setDetailOrderOpen] = useState(false);
+  const [cancelOrderId, setCancelOrderId] = useState<string | null>(null);
+  const { fetchOrderDetail, clearSelectedOrder } = useAdminOrderStore();
+
   // Filter & Pagination States
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState("");
@@ -41,14 +47,16 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
   const [search, setSearch] = useState("");
   const statisticsRequestId = useRef(0);
 
-  // Debounce Search 400ms
   useEffect(() => {
     const timer = setTimeout(() => {
-      setSearch(searchInput.trim());
-      setPage(1);
+      const trimmed = searchInput.trim();
+      if (trimmed !== search) {
+        setSearch(trimmed);
+        setPage(1);
+      }
     }, 400);
     return () => clearTimeout(timer);
-  }, [searchInput]);
+  }, [searchInput, search]);
 
   const fetchStatistics = useCallback(async () => {
     const requestId = ++statisticsRequestId.current;
@@ -82,6 +90,17 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
     };
   }, [fetchStatistics]);
 
+  const handleOpenOrderDetail = (orderId: string) => {
+    setDetailOrderOpen(true);
+    void fetchOrderDetail(orderId);
+  };
+
+  const handleCloseOrderDetail = () => {
+    setDetailOrderOpen(false);
+    clearSelectedOrder();
+    void fetchStatistics();
+  };
+
   const handleRoleConfirm = async (role: UserRole) => {
     setIsSubmittingRole(true);
     try {
@@ -109,73 +128,99 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
     : null;
 
   return (
-    <div className="w-full text-text-main antialiased">
-      <div className="max-w-[1240px] mx-auto space-y-4 sm:space-y-5">
-        <button
-          onClick={() => router.push("/admin/users")}
-          className="inline-flex items-center gap-2 text-sm font-medium text-text-sub hover:text-primary transition-colors cursor-pointer"
+    <div className="w-full space-y-5 text-text-main antialiased animate-in fade-in duration-300">
+      <button
+        type="button"
+        onClick={() => router.push("/admin/users")}
+        className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-text-sub transition-colors hover:text-primary"
+      >
+        <ArrowLeft className="size-4" /> Quay lại danh sách người dùng
+      </button>
+
+      {error && (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-3 rounded-xl border border-status-error/20 bg-status-error-bg px-4 py-3 text-sm text-status-error"
         >
-          <ArrowLeft className="size-4" /> Quay lại danh sách người dùng
-        </button>
-
-        {error && (
-          <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-600 flex justify-between items-center">
-            <span>{error}</span>
-            <button onClick={() => void fetchStatistics()} className="font-semibold underline">
-              Thử lại
-            </button>
-          </div>
-        )}
-
-        {/* Khối Thông tin cá nhân & Thống kê */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-          <UserProfileCard
-            data={data}
-            isLoading={isLoading}
-            onEditRole={() => setIsEditingRole(true)}
-            onViewAllAddresses={() => setIsViewingAddresses(true)}
-          />
-          <UserStatCards
-            totalOrders={data?.total_orders ?? 0}
-            totalSpent={data?.total_spent ?? 0}
-            isLoading={isLoading}
-          />
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={() => void fetchStatistics()}
+            className="cursor-pointer text-xs font-bold underline underline-offset-2"
+          >
+            Thử lại
+          </button>
         </div>
+      )}
 
-        {/* Khối Bảng Lịch sử Đơn hàng */}
-        <UserOrderHistoryTable
-          orders={data?.orders}
+      {/* Khối Thông tin cá nhân & Thống kê */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+        <UserProfileCard
+          data={data}
           isLoading={isLoading}
-          searchInput={searchInput}
-          onSearchChange={setSearchInput}
-          statusFilter={statusFilter}
-          onStatusFilterChange={(val: string) => {
-            setStatusFilter(val);
-            setPage(1);
-          }}
-          page={page}
-          onPageChange={setPage}
+          onEditRole={() => setIsEditingRole(true)}
+          onViewAllAddresses={() => setIsViewingAddresses(true)}
         />
-
-        {/* Modal Sửa Vai Trò */}
-        {isEditingRole && userForModal && (
-          <UserRoleModal
-            user={userForModal}
-            isSubmitting={isSubmittingRole}
-            onConfirm={handleRoleConfirm}
-            onClose={() => setIsEditingRole(false)}
-          />
-        )}
-
-        {/* Modal Xem Tất Cả Địa Chỉ Giao Hàng */}
-        {isViewingAddresses && data && (
-          <UserAddressListModal
-            addresses={data.shipping_addresses || []}
-            userName={data.full_name}
-            onClose={() => setIsViewingAddresses(false)}
-          />
-        )}
+        <UserStatCards
+          totalOrders={data?.total_orders ?? 0}
+          totalSpent={data?.total_spent ?? 0}
+          isLoading={isLoading}
+        />
       </div>
+
+      {/* Khối Bảng Lịch sử Đơn hàng */}
+      <UserOrderHistoryTable
+        orders={data?.orders}
+        isLoading={isLoading}
+        searchInput={searchInput}
+        onSearchChange={setSearchInput}
+        statusFilter={statusFilter}
+        onStatusFilterChange={(val: string) => {
+          setStatusFilter(val);
+          setPage(1);
+        }}
+        page={page}
+        onPageChange={setPage}
+        onViewOrder={handleOpenOrderDetail}
+      />
+
+      {/* Modal Chi Tiết Đơn Hàng */}
+      <OrderDetailModal
+        isOpen={detailOrderOpen}
+        onClose={handleCloseOrderDetail}
+        onOpenCancelModal={(orderId) => setCancelOrderId(orderId)}
+      />
+
+      {/* Modal Hủy Đơn Hàng (nếu hủy từ bên trong OrderDetailModal) */}
+      {cancelOrderId && (
+        <OrderCancelModal
+          isOpen={Boolean(cancelOrderId)}
+          orderId={cancelOrderId}
+          onClose={() => {
+            setCancelOrderId(null);
+            void fetchStatistics();
+          }}
+        />
+      )}
+
+      {/* Modal Sửa Vai Trò */}
+      {isEditingRole && userForModal && (
+        <UserRoleModal
+          user={userForModal}
+          isSubmitting={isSubmittingRole}
+          onConfirm={handleRoleConfirm}
+          onClose={() => setIsEditingRole(false)}
+        />
+      )}
+
+      {/* Modal Xem Tất Cả Địa Chỉ Giao Hàng */}
+      {isViewingAddresses && data && (
+        <UserAddressListModal
+          addresses={data.shipping_addresses || []}
+          userName={data.full_name}
+          onClose={() => setIsViewingAddresses(false)}
+        />
+      )}
     </div>
   );
 }

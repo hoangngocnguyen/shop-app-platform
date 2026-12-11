@@ -1,5 +1,6 @@
 import cloudinary.uploader
 from fastapi import HTTPException, UploadFile, status
+from starlette.concurrency import run_in_threadpool
 
 from src.app.core.config import settings
 from src.app.core.exceptions import AppException
@@ -35,7 +36,8 @@ class MediaService:
         try:
             file_bytes = await file.read()
 
-            response = cloudinary.uploader.upload(
+            response = await run_in_threadpool(
+                cloudinary.uploader.upload,
                 file_bytes,
                 folder=folder,
                 resource_type="image",
@@ -53,7 +55,8 @@ class MediaService:
 
     @staticmethod
     async def delete_image(public_id: str) -> dict:
-        response = cloudinary.uploader.destroy(
+        response = await run_in_threadpool(
+            cloudinary.uploader.destroy,
             public_id,
             resource_type="image",
         )

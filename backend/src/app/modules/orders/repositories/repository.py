@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 
 from src.app.modules.carts.model import Cart, CartItem
 from src.app.modules.orders.model import Order, OrderDetail, OrderLog
+from src.app.modules.reviews.model import Review
 from src.app.modules.products.model import Product
 from src.app.modules.shipping_addresses.model import ShippingAddress
 
@@ -342,6 +343,18 @@ class OrderRepository:
         )
         rows = self.db.execute(stmt).all()
         return {str(row[0]): int(row[1]) for row in rows}
+
+    def count_unreviewed_items_by_order(self, order_ids: Sequence[str]) -> dict[str, int]:
+        if not order_ids:
+            return {}
+        stmt = (
+            select(OrderDetail.order_id, func.count(OrderDetail.order_detail_id))
+            .join(Order, Order.order_id == OrderDetail.order_id)
+            .outerjoin(Review, Review.order_item_id == OrderDetail.order_detail_id)
+            .where(OrderDetail.order_id.in_(order_ids), Order.status == "COMPLETED", Review.review_id.is_(None))
+            .group_by(OrderDetail.order_id)
+        )
+        return {str(order_id): int(count) for order_id, count in self.db.execute(stmt).all()}
 
     def get_admin_order_by_id(
         self,

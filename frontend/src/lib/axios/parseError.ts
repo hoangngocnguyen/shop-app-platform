@@ -14,10 +14,19 @@ export const parseError = (
 ): ParsedError => {
     if (axios.isAxiosError<ApiErrorResponse>(err) && err.response?.data) {
         const data = err.response.data;
+        const errors = data.errors || {};
+        const firstFieldError = Object.values(errors).find(
+            (msg) => typeof msg === "string" && msg.trim().length > 0
+        );
+        const resolvedMessage =
+            data.message === "Dữ liệu đầu vào không hợp lệ" && firstFieldError
+                ? firstFieldError
+                : data.message || firstFieldError || fallback;
+
         return {
-            message: data.message || fallback,
+            message: resolvedMessage,
             errorCode: data.error_code || "BUSINESS_ERROR",
-            errors: data.errors || {},
+            errors,
             details: data.details,
         };
     }

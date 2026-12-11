@@ -1,15 +1,27 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import Link from "next/link";
-import { MapPin, Plus, Pencil, Trash2, Home, Check, Loader2, AlertCircle } from "lucide-react";
+import { useEffect, useState } from "react";
+import {
+    AlertCircle,
+    Check,
+    Loader2,
+    MapPin,
+    Pencil,
+    Plus,
+    Trash2,
+} from "lucide-react";
 import { useShippingAddressStore } from "@/features/shipping-address/stores";
-import { ShippingAddressCreate, ShippingAddressResponse, ShippingAddressUpdate } from "@/features/shipping-address/types";
+import type {
+    ShippingAddressCreate,
+    ShippingAddressResponse,
+    ShippingAddressUpdate,
+} from "@/features/shipping-address/types";
 import AddressFormModal from "@/features/shipping-address/components/AddressFormModal";
 import { toast } from "@/common/stores/useToastStore";
 import { confirm } from "@/common/stores/useConfirmStore";
 import { parseErrorMessage } from "@/lib/axios/parseError";
-import { Skeleton, EmptyState, Button } from "@/components/ui";
+import { Button, EmptyState, Skeleton } from "@/components/ui";
+import { USER_PAGE_TITLES } from "@/constants/routes";
 
 export default function ShippingAddressPage() {
     const {
@@ -23,7 +35,8 @@ export default function ShippingAddressPage() {
     } = useShippingAddressStore();
 
     const [isModalOpen, setIsModalOpen] = useState(false);
-    const [editingAddress, setEditingAddress] = useState<ShippingAddressResponse | null>(null);
+    const [editingAddress, setEditingAddress] =
+        useState<ShippingAddressResponse | null>(null);
     const [deletingId, setDeletingId] = useState<number | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -46,22 +59,23 @@ export default function ShippingAddressPage() {
         setEditingAddress(null);
     };
 
-    const handleSubmitForm = async (data: ShippingAddressCreate | ShippingAddressUpdate) => {
+    const handleSubmitForm = async (
+        data: ShippingAddressCreate | ShippingAddressUpdate
+    ) => {
         setIsSubmitting(true);
         try {
             if (editingAddress) {
                 await updateAddress(editingAddress.id, data as ShippingAddressUpdate);
-                toast.success("Cập nhật địa chỉ giao hàng thành công!");
+                toast.success("Cập nhật địa chỉ thành công");
             } else {
                 await createAddress(data as ShippingAddressCreate);
-                toast.success("Thêm địa chỉ giao hàng thành công!");
+                toast.success("Thêm địa chỉ thành công");
             }
 
             await fetchUserAddresses();
             handleCloseModal();
         } catch (err) {
-            console.error("Lỗi khi lưu địa chỉ:", err);
-            toast.error("Có lỗi xảy ra, vui lòng thử lại!");
+            toast.error(parseErrorMessage(err, "Không thể lưu địa chỉ giao hàng."));
         } finally {
             setIsSubmitting(false);
         }
@@ -69,9 +83,9 @@ export default function ShippingAddressPage() {
 
     const handleDeleteAddress = async (id: number) => {
         const isConfirmed = await confirm({
-            title: "Xóa địa chỉ giao hàng",
-            message: "Bạn có chắc chắn muốn xóa địa chỉ này? Hành động này không thể hoàn tác.",
-            confirmText: "Xóa địa chỉ",
+            title: "Xóa địa chỉ",
+            message: "Bạn có chắc muốn xóa địa chỉ này?",
+            confirmText: "Xóa",
             cancelText: "Hủy",
             variant: "danger",
         });
@@ -81,181 +95,161 @@ export default function ShippingAddressPage() {
         setDeletingId(id);
         try {
             await deleteAddress(id);
-            toast.success("Xóa địa chỉ thành công!");
+            toast.success("Đã xóa địa chỉ");
             await fetchUserAddresses();
-        } catch (err: unknown) {
-            console.error("Lỗi khi xóa địa chỉ:", err);
-            const errorMessage = parseErrorMessage(err, "Không thể xóa địa chỉ này!");
-            toast.error(errorMessage);
+        } catch (err) {
+            toast.error(parseErrorMessage(err, "Không thể xóa địa chỉ này."));
         } finally {
             setDeletingId(null);
         }
     };
 
     return (
-        <div className="min-h-screen w-full bg-white py-10 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
-            <div className="max-w-5xl mx-auto space-y-6">
-
-                {/* HEADER BAR */}
-                <div className="group relative flex items-center justify-between bg-surface-card p-6 sm:p-7 rounded-3xl border border-surface-border shadow-brand-md transition-all duration-300 hover:shadow-brand-md hover:border-primary/40">
-                    <div className="relative flex items-center gap-4">
-                        <div className="w-14 h-14 rounded-2xl bg-primary-light flex items-center justify-center text-primary shadow-inner transition-all duration-300 group-hover:scale-110 group-hover:-translate-y-1">
-                            <MapPin className="w-7 h-7 text-primary" />
-                        </div>
-                        <div>
-                            <h1 className="text-xl sm:text-2xl font-black text-text-main tracking-tight">
-                                Địa chỉ giao hàng
-                            </h1>
-                            <p className="text-xs text-text-muted mt-0.5">
-                                Quản lý danh sách địa chỉ nhận hàng cho các đơn sắm của bạn
-                            </p>
-                        </div>
+        <>
+            <main className="mx-auto w-full max-w-7xl space-y-4 px-4 py-6 sm:space-y-5 sm:px-6 lg:px-8">
+                {/* Tiêu đề & nút thêm mới gọn nhẹ đồng bộ với trang Đơn hàng */}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5">
+                        <h1 className="text-xl font-bold tracking-tight text-text-main sm:text-2xl">
+                            {USER_PAGE_TITLES.ADDRESS}
+                        </h1>
+                        <span className="rounded-lg border border-surface-border bg-surface-card px-2.5 py-1 text-xs font-medium text-text-sub">
+                            {addresses.length} địa chỉ
+                        </span>
                     </div>
 
-                    <Link
-                        href="/user/profile"
-                        className="relative w-12 h-12 rounded-2xl border border-surface-border bg-surface-bg flex items-center justify-center text-text-sub hover:bg-primary hover:text-primary-contrast hover:border-primary transition-all duration-300 shadow-sm hover:shadow-brand-sm hover:-translate-y-1 active:translate-y-0 group/home"
-                        title="Về trang hồ sơ"
+                    <button
+                        type="button"
+                        onClick={handleOpenCreateModal}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-primary-contrast transition-colors hover:bg-primary-hover sm:text-sm"
                     >
-                        <Home className="w-5 h-5 transition-transform duration-200 group-hover/home:scale-110" />
-                    </Link>
+                        <Plus className="h-4 w-4" aria-hidden="true" />
+                        <span>Thêm địa chỉ mới</span>
+                    </button>
                 </div>
 
-                {/* DANH SÁCH ĐỊA CHỈ CARD */}
-                <div className="group relative bg-surface-card rounded-3xl border border-surface-border shadow-brand-md p-6 sm:p-8 space-y-6 transition-all duration-300 hover:shadow-brand-md hover:border-primary/40">
-                    <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-surface-border">
-                        <div>
-                            <h2 className="text-lg font-bold text-text-main">
-                                Danh sách địa chỉ ({addresses.length})
-                            </h2>
-                            <p className="text-xs text-text-muted mt-0.5">Thêm hoặc chỉnh sửa thông tin giao nhận hàng</p>
+                {/* Trạng thái Lỗi */}
+                {error && (
+                    <div className="flex items-center justify-between gap-3 rounded-lg border border-status-error/25 bg-status-error-bg p-3.5 text-xs text-status-error sm:text-sm">
+                        <div className="flex items-center gap-2">
+                            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                            <span>{error}</span>
                         </div>
                         <button
-                            onClick={handleOpenCreateModal}
-                            className="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-primary hover:bg-primary-hover text-primary-contrast text-sm font-semibold transition-all duration-300 shadow-brand-sm hover:shadow-brand-md hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
+                            type="button"
+                            onClick={() => fetchUserAddresses()}
+                            className="shrink-0 rounded-lg bg-status-error px-3 py-1 text-xs font-medium text-white transition-opacity hover:opacity-90"
                         >
-                            <Plus className="w-4 h-4 transition-transform duration-300 hover:scale-110" />
-                            Thêm địa chỉ mới
+                            Thử lại
                         </button>
                     </div>
+                )}
 
-                    {/* Trạng thái Lỗi kèm nút Thử lại */}
-                    {error && (
-                        <div className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-status-error-bg border border-status-error/30 text-status-error text-sm shadow-sm">
-                            <div className="flex items-center gap-2">
-                                <AlertCircle className="w-5 h-5 shrink-0" />
-                                <span>{error}</span>
-                            </div>
-                            <button
-                                onClick={() => fetchUserAddresses()}
-                                className="px-3.5 py-1.5 rounded-xl bg-status-error text-white font-medium hover:opacity-90 transition-opacity shrink-0 cursor-pointer text-xs"
+                {/* Trạng thái Loading */}
+                {isLoading && addresses.length === 0 ? (
+                    <div className="space-y-3">
+                        {[1, 2, 3].map((item) => (
+                            <div
+                                key={item}
+                                className="space-y-2.5 rounded-xl border border-surface-border bg-surface-card p-4 sm:p-5"
                             >
-                                Thử lại
-                            </button>
-                        </div>
-                    )}
-
-                    {/* Trạng thái Loading với Skeleton */}
-                    {isLoading && addresses.length === 0 ? (
-                        <div className="grid grid-cols-1 gap-4">
-                            {[1, 2, 3].map((item) => (
-                                <div
-                                    key={item}
-                                    className="p-4 sm:p-5 rounded-2xl border border-surface-border/80 bg-surface-bg space-y-3"
-                                >
-                                    <div className="flex items-center gap-3">
-                                        <Skeleton className="h-5 w-36" />
-                                        <Skeleton className="h-4 w-28" />
-                                    </div>
-                                    <Skeleton className="h-4 w-3/4" />
-                                    <Skeleton className="h-3 w-1/2" />
+                                <div className="flex items-center gap-3">
+                                    <Skeleton className="h-5 w-36" />
+                                    <Skeleton className="h-4 w-28" />
                                 </div>
-                            ))}
-                        </div>
-                    ) : addresses.length === 0 ? (
-                        /* Trạng thái Rỗng với EmptyState */
+                                <Skeleton className="h-4 w-3/4" />
+                                <Skeleton className="h-3.5 w-1/2" />
+                            </div>
+                        ))}
+                    </div>
+                ) : addresses.length === 0 ? (
+                    /* Trạng thái Rỗng */
+                    <div className="rounded-xl border border-dashed border-surface-border bg-surface-card p-8">
                         <EmptyState
                             icon={MapPin}
-                            title="Chưa có địa chỉ giao hàng nào"
-                            description="Hãy thêm địa chỉ giao hàng để quá trình mua sắm và thanh toán diễn ra nhanh chóng hơn."
+                            title="Chưa có địa chỉ giao hàng"
+                            description="Thêm địa chỉ nhận hàng để đặt đơn nhanh hơn."
                             action={
-                                <Button
-                                    onClick={handleOpenCreateModal}
-                                    size="sm"
-                                    className="shadow-brand-sm"
-                                >
-                                    Thêm địa chỉ ngay
+                                <Button onClick={handleOpenCreateModal} size="sm">
+                                    Thêm địa chỉ
                                 </Button>
                             }
                         />
-                    ) : (
-                        /* Danh sách địa chỉ thành công */
-                        <div className="grid grid-cols-1 gap-4">
-                            {addresses.map((item) => (
-                                <div
-                                    key={item.id}
-                                    className={`group/item p-4 sm:p-5 rounded-2xl border transition-all duration-300 flex flex-col sm:flex-row justify-between gap-4 hover:-translate-y-0.5 hover:shadow-brand-sm ${
-                                        item.is_default
-                                            ? "bg-primary-light/40 border-primary/40 shadow-sm"
-                                            : "bg-surface-bg border-surface-border/80 hover:border-primary/40"
+                    </div>
+                ) : (
+                    /* Danh sách địa chỉ */
+                    <div className="space-y-3">
+                        {addresses.map((item) => (
+                            <article
+                                key={item.id}
+                                className={`flex flex-col justify-between gap-4 rounded-xl border p-4 transition-colors sm:flex-row sm:items-center sm:p-5 ${item.is_default
+                                        ? "border-primary/40 bg-primary-light/25"
+                                        : "border-surface-border bg-surface-card hover:border-primary/30"
                                     }`}
-                                >
-                                    <div className="space-y-1.5 min-w-0 flex-1">
-                                        <div className="flex items-center gap-2.5 flex-wrap">
-                                            <span className="font-extrabold text-text-main text-base truncate max-w-[200px] sm:max-w-none">
-                                                {item.recipient_name}
+                            >
+                                <div className="min-w-0 flex-1 space-y-1">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <span className="text-sm font-bold text-text-main sm:text-base">
+                                            {item.recipient_name}
+                                        </span>
+                                        <span className="text-text-muted">·</span>
+                                        <span className="text-xs font-medium text-text-sub sm:text-sm">
+                                            {item.phone}
+                                        </span>
+                                        {item.is_default && (
+                                            <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-semibold text-primary-contrast">
+                                                <Check className="h-3 w-3" aria-hidden="true" />
+                                                Mặc định
                                             </span>
-                                            <span className="text-xs text-text-muted">|</span>
-                                            <span className="text-sm text-text-sub font-semibold">
-                                                {item.phone}
-                                            </span>
-                                            {item.is_default && (
-                                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-primary text-primary-contrast shadow-xs shrink-0">
-                                                    <Check className="w-3.5 h-3.5" /> Mặc định
-                                                </span>
-                                            )}
-                                        </div>
-                                        <p className="text-sm text-text-sub break-words leading-relaxed font-medium">
-                                            {item.address_line}
-                                        </p>
-                                        {(item.ward_name || item.province_name) && (
-                                            <p className="text-xs text-text-muted">
-                                                {[item.ward_name, item.province_name].filter(Boolean).join(", ")}
-                                            </p>
                                         )}
                                     </div>
 
-                                    <div className="flex items-center justify-end gap-2 pt-3 sm:pt-0 border-t sm:border-t-0 border-surface-border/40 shrink-0">
-                                        <button
-                                            onClick={() => handleOpenEditModal(item)}
-                                            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-text-sub hover:text-primary hover:bg-primary-light/50 transition-all duration-200 cursor-pointer hover:-translate-y-0.5"
-                                            title="Chỉnh sửa"
-                                        >
-                                            <Pencil className="w-4 h-4 text-primary" />
-                                            <span>Sửa</span>
-                                        </button>
-                                        <button
-                                            onClick={() => handleDeleteAddress(item.id)}
-                                            disabled={deletingId === item.id}
-                                            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-text-sub hover:text-status-error hover:bg-status-error-bg transition-all duration-200 cursor-pointer disabled:opacity-50 hover:-translate-y-0.5"
-                                            title="Xóa"
-                                        >
-                                            {deletingId === item.id ? (
-                                                <Loader2 className="w-4 h-4 animate-spin text-status-error" />
-                                            ) : (
-                                                <Trash2 className="w-4 h-4 text-status-error" />
-                                            )}
-                                            <span>Xóa</span>
-                                        </button>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                </div>
-            </div>
+                                    <p className="wrap-break-word text-sm text-text-main">
+                                        {item.address_line}
+                                    </p>
 
-            {/* MODAL FORM PHỤ THUỘC */}
+                                    {(item.ward_name || item.province_name) && (
+                                        <p className="text-xs text-text-sub">
+                                            {[item.ward_name, item.province_name]
+                                                .filter(Boolean)
+                                                .join(", ")}
+                                        </p>
+                                    )}
+                                </div>
+
+                                <div className="flex shrink-0 items-center justify-end gap-2 border-t border-surface-border/60 pt-3 sm:border-t-0 sm:pt-0">
+                                    <button
+                                        type="button"
+                                        onClick={() => handleOpenEditModal(item)}
+                                        className="inline-flex items-center gap-1.5 rounded-lg border border-surface-border bg-surface-bg px-3 py-1.5 text-xs font-medium text-text-main transition-colors hover:border-primary hover:text-primary"
+                                    >
+                                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                                        <span>Sửa</span>
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => handleDeleteAddress(item.id)}
+                                        disabled={deletingId === item.id}
+                                        className="inline-flex items-center gap-1.5 rounded-lg border border-status-error/30 bg-status-error-bg px-3 py-1.5 text-xs font-medium text-status-error transition-opacity hover:opacity-90 disabled:opacity-50"
+                                    >
+                                        {deletingId === item.id ? (
+                                            <Loader2
+                                                className="h-3.5 w-3.5 animate-spin"
+                                                aria-hidden="true"
+                                            />
+                                        ) : (
+                                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                        )}
+                                        <span>Xóa</span>
+                                    </button>
+                                </div>
+                            </article>
+                        ))}
+                    </div>
+                )}
+            </main>
+
             <AddressFormModal
                 isOpen={isModalOpen}
                 onClose={handleCloseModal}
@@ -264,6 +258,6 @@ export default function ShippingAddressPage() {
                 isSubmitting={isSubmitting}
                 isFirstAddress={addresses.length === 0}
             />
-        </div>
+        </>
     );
 }

@@ -5,7 +5,7 @@ import cloudinary.exceptions
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError as PydanticValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 
@@ -238,24 +238,43 @@ async def app_exception_handler(request: Request, exc: Exception) -> JSONRespons
 custom_exception_handler = app_exception_handler
 
 
-async def validation_exception_handler(
-    request: Request, exc: Exception
-) -> JSONResponse:
-    """Bắt lỗi RequestValidationError từ Pydantic V2"""
-    val_exc = cast(RequestValidationError, exc)
+def _format_pydantic_errors(raw_errors: list[Any]) -> dict[str, str]:
     errors_dict: dict[str, str] = {}
-
-    for err in val_exc.errors():
+    for err in raw_errors:
         loc_path = [str(loc) for loc in err.get("loc", []) if loc != "body"]
         field_name = ".".join(loc_path) or "request"
-        errors_dict[field_name] = err.get("msg", "Dữ liệu không hợp lệ")
+        msg = str(err.get("msg", "Dữ liệu không hợp lệ"))
+        if msg.startswith("Value error, "):
+            msg = msg.removeprefix("Value error, ")
+        errors_dict[field_name] = msg
+    return errors_dict
 
+
+def _build_validation_error_response(raw_errors: list[Any]) -> JSONResponse:
+    errors_dict = _format_pydantic_errors(raw_errors)
+    message = errors_dict.get("request") or "Dữ liệu đầu vào không hợp lệ"
     return build_api_error_response(
         status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-        message="Dữ liệu đầu vào không hợp lệ",
+        message=message,
         error_code="VALIDATION_ERROR",
         errors=errors_dict,
     )
+
+
+async def validation_exception_handler(
+    request: Request, exc: Exception
+) -> JSONResponse:
+    """Bắt lỗi RequestValidationError từ FastAPI/Pydantic V2"""
+    val_exc = cast(RequestValidationError, exc)
+    return _build_validation_error_response(list(val_exc.errors()))
+
+
+async def pydantic_validation_exception_handler(
+    request: Request, exc: Exception
+) -> JSONResponse:
+    """Bắt lỗi Pydantic ValidationError khi khởi tạo schema thủ công (vd: Form/UploadFile)"""
+    val_exc = cast(PydanticValidationError, exc)
+    return _build_validation_error_response(list(val_exc.errors()))
 
 
 async def http_exception_handler(request: Request, exc: Exception) -> JSONResponse:
@@ -305,6 +324,7 @@ def register_exception_handlers(app: FastAPI) -> None:
     """
     app.add_exception_handler(AppException, app_exception_handler)
     app.add_exception_handler(RequestValidationError, validation_exception_handler)
+    app.add_exception_handler(PydanticValidationError, pydantic_validation_exception_handler)
     app.add_exception_handler(StarletteHTTPException, http_exception_handler)
     app.add_exception_handler(
         cloudinary.exceptions.Error, cloudinary_exception_handler

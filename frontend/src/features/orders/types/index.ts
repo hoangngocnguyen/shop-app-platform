@@ -1,4 +1,5 @@
 import type { FlashSaleFallbackReason } from "@/features/flash-sale/types";
+import type { ReviewResponse } from "@/features/reviews/types";
 
 export type CheckoutType = "BUY_NOW" | "CART";
 
@@ -93,6 +94,7 @@ export interface CheckoutItemResponse {
     flash_sale_item_id?: number | null;
     allow_cod?: boolean;
     fallback_reason?: FlashSaleFallbackReason | null;
+    review?: ReviewResponse | null;
 }
 export interface CheckoutPreviewResponse {
     checkout_type: CheckoutType | null;
@@ -139,6 +141,7 @@ export interface OrderSummaryResponse {
     payment_status: PaymentStatus;
     total_amount: Money;
     total_items: number;
+    unreviewed_count: number;
     created_at: string;
     cancel_reason: string | null;
     cancelled_by_type: CancelledByType | null;

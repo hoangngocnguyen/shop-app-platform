@@ -1,13 +1,7 @@
 "use client";
 
 import React from "react";
-import {
-  Package,
-  CheckCircle2,
-  AlertTriangle,
-  XCircle,
-  TrendingUp,
-} from "lucide-react";
+import { AlertTriangle, CheckCircle2, Package, XCircle } from "lucide-react";
 import { PaginatedProductResponse, StockStatus } from "../types";
 
 interface ProductStatsProps {
@@ -21,10 +15,9 @@ export const ProductStats: React.FC<ProductStatsProps> = ({
   activeStockStatus = "all",
   onSelectStockStatus,
 }) => {
-  const items = data?.items || [];
-  const totalProducts = data?.total || 0;
+  const items = data?.items ?? [];
+  const totalProducts = data?.total ?? 0;
 
-  // Tính toán nhanh trên danh sách hiện tại
   const inStockCount = items.filter((p) => p.quantity > 5).length;
   const lowStockCount = items.filter((p) => p.quantity > 0 && p.quantity <= 5).length;
   const outOfStockCount = items.filter((p) => p.quantity === 0).length;
@@ -34,95 +27,83 @@ export const ProductStats: React.FC<ProductStatsProps> = ({
       id: "all" as StockStatus,
       label: "Tổng sản phẩm",
       value: totalProducts,
-      subtext: "Toàn bộ danh mục sản phẩm",
+      valueClass: "text-text-main",
       icon: Package,
-      colorClass: "text-primary bg-primary-light border-primary/20",
-      activeRing: "ring-2 ring-primary border-primary shadow-brand-sm",
-      badgeColor: "bg-primary-light text-primary",
+      iconClass: "bg-primary-light text-primary",
     },
     {
       id: "in_stock" as StockStatus,
       label: "Tồn kho an toàn",
       value: inStockCount,
-      subtext: "Số lượng trên 5 sản phẩm",
+      valueClass: "text-text-main",
       icon: CheckCircle2,
-      colorClass: "text-status-success bg-status-success-bg border-status-success/20",
-      activeRing: "ring-2 ring-status-success border-status-success shadow-sm",
-      badgeColor: "bg-status-success-bg text-status-success",
+      iconClass: "bg-status-success-bg text-status-success",
     },
     {
       id: "low_stock" as StockStatus,
-      label: "Cảnh báo sắp hết",
+      label: "Sắp hết hàng",
       value: lowStockCount,
-      subtext: "Tồn kho dưới 5 sản phẩm",
+      valueClass: "text-accent-hover",
       icon: AlertTriangle,
-      colorClass: "text-status-warning bg-status-warning-bg border-status-warning/20",
-      activeRing: "ring-2 ring-status-warning border-status-warning shadow-sm",
-      badgeColor: "bg-status-warning-bg text-status-warning",
+      iconClass: "bg-status-warning-bg text-accent-hover",
     },
     {
       id: "out_of_stock" as StockStatus,
       label: "Hết hàng",
       value: outOfStockCount,
-      subtext: "Cần nhập kho bổ sung ngay",
+      valueClass: "text-status-error",
       icon: XCircle,
-      colorClass: "text-status-error bg-status-error-bg border-status-error/20",
-      activeRing: "ring-2 ring-status-error border-status-error shadow-sm",
-      badgeColor: "bg-status-error-bg text-status-error",
+      iconClass: "bg-status-error-bg text-status-error",
     },
   ];
 
   return (
-    <div className="grid grid-cols-1 gap-4 mb-6 sm:grid-cols-2 lg:grid-cols-4">
-      {statCards.map((card) => {
-        const Icon = card.icon;
-        const isActive = activeStockStatus === card.id;
+    <section
+      aria-label="Thống kê tồn kho sản phẩm"
+      className="grid grid-cols-2 gap-3 lg:grid-cols-4"
+    >
+      {statCards.map(({ id, label, value, valueClass, icon: Icon, iconClass }) => {
+        const isActive = activeStockStatus === id;
+
+        const handleClick = () => {
+          if (!onSelectStockStatus) return;
+          if (id === "all" || isActive) {
+            onSelectStockStatus("all");
+          } else {
+            onSelectStockStatus(id);
+          }
+        };
 
         return (
           <button
-            key={card.id}
+            key={id}
             type="button"
-            onClick={() => onSelectStockStatus?.(card.id)}
-            className={`group relative overflow-hidden rounded-2xl border bg-surface-card p-4.5 text-left shadow-sm transition-all duration-300 cursor-pointer ${
+            onClick={handleClick}
+            aria-pressed={isActive}
+            className={`flex cursor-pointer items-center justify-between gap-2.5 rounded-2xl border p-3.5 text-left shadow-xs transition-all sm:px-4 sm:py-3.5 ${
               isActive
-                ? `${card.activeRing} bg-surface-card`
-                : "border-surface-border hover:-translate-y-0.5 hover:border-primary/30 hover:bg-surface-hover/60 hover:shadow-brand-sm"
+                ? "border-primary bg-primary-light/20 ring-2 ring-primary/15"
+                : "border-surface-border bg-surface-card hover:border-primary/30 hover:bg-surface-hover/40"
             }`}
           >
-            {/* Background decorative glow on active */}
-            {isActive && (
-              <div className="absolute top-0 right-0 w-24 h-24 bg-primary-light/50 rounded-full blur-2xl pointer-events-none" />
-            )}
-
-            <div className="flex items-center justify-between gap-3 mb-2">
-              <span className="text-xs font-semibold text-text-sub uppercase tracking-wider">
-                {card.label}
-              </span>
-              <div
-                className={`w-9 h-9 rounded-xl flex items-center justify-center transition-transform duration-300 group-hover:scale-110 ${card.colorClass}`}
+            <div className="min-w-0">
+              <p className="truncate text-[11px] font-bold uppercase tracking-wider text-text-sub">
+                {label}
+              </p>
+              <p
+                className={`mt-1.5 text-xl font-bold leading-none sm:text-2xl ${valueClass}`}
               >
-                <Icon className="w-5 h-5" />
-              </div>
+                {value.toLocaleString("vi-VN")}
+              </p>
             </div>
-
-            <div className="flex items-baseline justify-between mt-1">
-              <h3 className="text-2xl font-black text-text-main tracking-tight">
-                {card.value.toLocaleString("vi-VN")}
-              </h3>
-              {isActive && (
-                <span className="text-[11px] font-semibold text-primary flex items-center gap-1">
-                  <TrendingUp className="w-3.5 h-3.5" />
-                  Đang lọc
-                </span>
-              )}
+            <div
+              className={`flex size-9 shrink-0 items-center justify-center rounded-xl ${iconClass}`}
+            >
+              <Icon className="size-4" aria-hidden="true" />
             </div>
-
-            <p className="text-[12px] text-text-muted mt-1.5 flex items-center gap-1.5">
-              <span>{card.subtext}</span>
-            </p>
           </button>
         );
       })}
-    </div>
+    </section>
   );
 };

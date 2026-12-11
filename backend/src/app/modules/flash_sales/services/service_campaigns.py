@@ -228,7 +228,9 @@ class FlashSaleCampaignOperationsMixin(FlashSaleServiceBase):
                 error_code="CAMPAIGN_HAS_ORDERS",
             )
         if new_end <= new_start:
-            raise BadRequestException("end_at phải lớn hơn start_at")
+            raise BadRequestException(
+                "Thời gian kết thúc phải lớn hơn thời gian bắt đầu"
+            )
         if any(
             self._to_utc(slot.start_at) < new_start
             or self._to_utc(slot.end_at) > new_end

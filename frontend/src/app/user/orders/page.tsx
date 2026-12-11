@@ -1,8 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { AlertCircle, ArrowLeft, Loader2, PackageSearch, ShoppingBag } from "lucide-react";
-import Link from "next/link";
+import { AlertCircle, Loader2, PackageSearch, ShoppingBag } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "@/common/stores/useToastStore";
 import { orderApi } from "@/features/orders/api";
@@ -13,11 +12,11 @@ import { OrderHistoryTabs } from "@/features/orders/components/OrderHistoryTabs"
 import { LoadMoreButton } from "@/features/orders/components/LoadMoreButton";
 import { useOrderHistory } from "@/features/orders/hooks/useOrderHistory";
 import type { CustomerCancelReason, OrderDetailResponse, OrderStatus } from "@/features/orders/types";
-import { ROUTES } from "@/constants/routes";
 import { parseErrorMessage } from "@/lib/axios/parseError";
 import { paymentApi } from "@/features/payment/api";
 import SepayQrModal from "@/features/payment/sepay/components/SepayQrModal";
 import type { SepayQrData } from "@/features/payment/types";
+import { USER_PAGE_TITLES } from "@/constants/routes";
 
 export default function UserOrdersPage() {
     const router = useRouter();
@@ -159,82 +158,69 @@ export default function UserOrdersPage() {
     };
 
     return (
-        <div className="min-h-screen bg-surface-bg px-4 py-6 sm:px-6 lg:px-8">
-            <div className="mx-auto max-w-4xl space-y-4 sm:space-y-5">
-                {/* Header Banner */}
-                <div className="flex items-center justify-between gap-3 rounded-xl border border-surface-border bg-surface-card p-4 sm:p-5 shadow-xs">
-                    <div className="flex items-center gap-3">
-                        <Link
-                            href={ROUTES.HOME}
-                            className="rounded-lg border border-surface-border bg-surface-bg p-2 text-text-sub transition-colors hover:bg-surface-hover hover:text-text-main"
-                            title="Về trang chủ"
-                        >
-                            <ArrowLeft className="h-4 w-4" />
-                        </Link>
-                        <div>
-                            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-text-main">Lịch sử đơn hàng</h1>
-                            <p className="mt-0.5 text-xs sm:text-sm text-text-sub">Theo dõi đơn hàng, trạng thái giao nhận và quản lý thao tác</p>
-                        </div>
-                    </div>
+        <main className="mx-auto w-full max-w-7xl space-y-4 px-4 py-6 sm:space-y-5 sm:px-6 lg:px-8">
+            <div className="flex items-center justify-between gap-3">
+                <h1 className="text-xl font-bold tracking-tight text-text-main sm:text-2xl">
+                    {USER_PAGE_TITLES.ORDERS}
+                </h1>
 
-                    <div className="hidden items-center gap-2 rounded-lg border border-surface-border bg-surface-bg px-2.5 py-1.5 text-xs font-medium text-text-sub sm:flex">
-                        <ShoppingBag className="h-4 w-4 text-primary" />
-                        <span>{totalItems} đơn hàng</span>
+                <div className="inline-flex items-center gap-1.5 rounded-lg border border-surface-border bg-surface-card px-3 py-1.5 text-xs font-medium text-text-sub">
+                    <ShoppingBag className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                    <span>{totalItems} đơn hàng</span>
+                </div>
+            </div>
+
+            {/* Status Tabs */}
+            <OrderHistoryTabs
+                activeStatus={activeStatus}
+                onChange={(status) => setActiveStatus(status)}
+                counts={statusCounts}
+            />
+
+            {/* Error Banner */}
+            {error && (
+                <div className="flex items-center gap-2.5 rounded-lg border border-status-error/25 bg-status-error-bg p-3.5 text-xs sm:text-sm text-status-error">
+                    <AlertCircle className="h-4 w-4 shrink-0" />
+                    <span>{error}</span>
+                </div>
+            )}
+
+            {/* List state */}
+            {isLoading && orders.length === 0 ? (
+                <div className="flex min-h-[220px] items-center justify-center rounded-xl border border-surface-border bg-surface-card p-8">
+                    <div className="flex items-center gap-2.5 text-xs sm:text-sm text-text-sub">
+                        <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                        <span>Đang tải lịch sử đơn hàng...</span>
                     </div>
                 </div>
+            ) : orders.length === 0 ? (
+                <div className="flex min-h-[220px] flex-col items-center justify-center rounded-xl border border-dashed border-surface-border bg-surface-card p-8 text-center">
+                    <PackageSearch className="mb-2.5 h-9 w-9 text-text-muted" />
+                    <h2 className="text-base font-semibold text-text-main">Chưa có đơn hàng nào</h2>
+                    <p className="mt-1 max-w-sm text-xs sm:text-sm text-text-sub">
+                        {emptyMessages[activeStatus] ?? "Các đơn hàng của bạn sẽ xuất hiện ở đây để bạn theo dõi và quản lý."}
+                    </p>
+                </div>
+            ) : (
+                <div className="space-y-3.5">
+                    {orders.map((order) => (
+                        <OrderHistoryCard
+                            key={order.order_id}
+                            order={order}
+                            expanded={selectedOrderId === order.order_id}
+                            onToggle={handleToggleOrder}
+                            onComplete={handleCompleteOrder}
+                            onCancel={handleCancelOrder}
+                            onPay={handlePayOrder}
+                            isCompleting={isCompleting === order.order_id}
+                            isCancelling={isCancelling === order.order_id}
+                            isPaying={isPaying === order.order_id}
+                        />
+                    ))}
 
-                {/* Status Tabs */}
-                <OrderHistoryTabs
-                    activeStatus={activeStatus}
-                    onChange={(status) => setActiveStatus(status)}
-                    counts={statusCounts}
-                />
-
-                {/* Error Banner */}
-                {error && (
-                    <div className="flex items-center gap-2.5 rounded-lg border border-status-error/25 bg-status-error-bg p-3.5 text-xs sm:text-sm text-status-error">
-                        <AlertCircle className="h-4 w-4 shrink-0" />
-                        <span>{error}</span>
-                    </div>
-                )}
-
-                {/* List state */}
-                {isLoading && orders.length === 0 ? (
-                    <div className="flex min-h-[220px] items-center justify-center rounded-xl border border-surface-border bg-surface-card p-8">
-                        <div className="flex items-center gap-2.5 text-xs sm:text-sm text-text-sub">
-                            <Loader2 className="h-4 w-4 animate-spin text-primary" />
-                            <span>Đang tải lịch sử đơn hàng...</span>
-                        </div>
-                    </div>
-                ) : orders.length === 0 ? (
-                    <div className="flex min-h-[220px] flex-col items-center justify-center rounded-xl border border-dashed border-surface-border bg-surface-card p-8 text-center">
-                        <PackageSearch className="mb-2.5 h-9 w-9 text-text-muted" />
-                        <h2 className="text-base font-semibold text-text-main">Chưa có đơn hàng nào</h2>
-                        <p className="mt-1 max-w-sm text-xs sm:text-sm text-text-sub">
-                            {emptyMessages[activeStatus] ?? "Các đơn hàng của bạn sẽ xuất hiện ở đây để bạn theo dõi và quản lý."}
-                        </p>
-                    </div>
-                ) : (
-                    <div className="space-y-3.5">
-                        {orders.map((order) => (
-                            <OrderHistoryCard
-                                key={order.order_id}
-                                order={order}
-                                expanded={selectedOrderId === order.order_id}
-                                onToggle={handleToggleOrder}
-                                onComplete={handleCompleteOrder}
-                                onCancel={handleCancelOrder}
-                                onPay={handlePayOrder}
-                                isCompleting={isCompleting === order.order_id}
-                                isCancelling={isCancelling === order.order_id}
-                                isPaying={isPaying === order.order_id}
-                            />
-                        ))}
-
-                        <LoadMoreButton hasMore={hasMore} isLoading={isLoadingMore} onLoadMore={loadMore} />
-                    </div>
-                )}
-            </div>
+                    <LoadMoreButton hasMore={hasMore} isLoading={isLoadingMore} onLoadMore={loadMore} />
+                </div>
+            )}
 
             <OrderDetailModal
                 isOpen={Boolean(selectedOrderId)}
@@ -278,6 +264,6 @@ export default function UserOrdersPage() {
                     router.refresh();
                 }}
             />
-        </div>
+        </main>
     );
 }

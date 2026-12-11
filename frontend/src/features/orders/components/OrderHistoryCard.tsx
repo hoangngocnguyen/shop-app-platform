@@ -168,7 +168,7 @@ export function OrderHistoryCard({
                             </button>
                         )}
 
-                        {(order.status === "COMPLETED" || order.status === "DELIVERED") && (
+                        {order.status === "COMPLETED" && order.unreviewed_count > 0 && (
                             <button
                                 type="button"
                                 onClick={(event) => { event.stopPropagation(); onToggle(order.order_id); }}

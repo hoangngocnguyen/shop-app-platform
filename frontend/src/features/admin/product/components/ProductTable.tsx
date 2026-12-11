@@ -3,12 +3,11 @@
 import React from "react";
 import {
   Edit3,
-  Trash2,
-  Eye,
   PackageOpen,
-  ShoppingBag,
   Plus,
   RotateCcw,
+  ShoppingBag,
+  Trash2,
 } from "lucide-react";
 import { CategoryResponse, ProductResponse } from "../types";
 import { formatPrice } from "../utils/formatPrice";
@@ -26,6 +25,69 @@ interface ProductTableProps {
   onOpenAddModal?: () => void;
   onResetFilters?: () => void;
   hasActiveFilters?: boolean;
+}
+
+function StockStatusText({
+  quantity,
+  compact = false,
+}: {
+  quantity: number;
+  compact?: boolean;
+}) {
+  const isOutOfStock = quantity === 0;
+  const isLowStock = quantity > 0 && quantity <= 5;
+
+  const textClass = isOutOfStock
+    ? "text-status-error"
+    : isLowStock
+      ? "text-accent-hover"
+      : "text-primary-hover";
+
+  return (
+    <span
+      className={`whitespace-nowrap font-medium ${compact ? "text-[11px]" : "text-xs"
+        } ${textClass}`}
+    >
+      {isOutOfStock
+        ? "Hết hàng"
+        : isLowStock
+          ? `Sắp hết (${quantity})`
+          : `Còn (${quantity})`}
+    </span>
+  );
+}
+
+function ProductActionButtons({
+  product,
+  onEdit,
+  onDelete,
+}: {
+  product: ProductResponse;
+  onEdit: (product: ProductResponse) => void;
+  onDelete: (product: ProductResponse) => void;
+}) {
+  return (
+    <div className="inline-flex items-center gap-1">
+      <button
+        type="button"
+        onClick={() => onEdit(product)}
+        title="Chỉnh sửa"
+        aria-label={`Chỉnh sửa ${product.product_name}`}
+        className="cursor-pointer rounded-lg p-1.5 text-text-sub transition hover:bg-surface-hover hover:text-accent"
+      >
+        <Edit3 className="size-4" aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        onClick={() => onDelete(product)}
+        title="Xóa sản phẩm"
+        aria-label={`Xóa ${product.product_name}`}
+        className="cursor-pointer rounded-lg p-1.5 text-text-sub transition hover:bg-status-error-bg hover:text-status-error"
+      >
+        <Trash2 className="size-4" aria-hidden="true" />
+      </button>
+    </div>
+  );
 }
 
 export const ProductTable: React.FC<ProductTableProps> = ({
@@ -47,19 +109,237 @@ export const ProductTable: React.FC<ProductTableProps> = ({
   const isPartiallySelected =
     selectedIds.length > 0 && selectedIds.length < products.length;
 
+  const isInitialLoading = isLoading && products.length === 0;
+  const isEmpty = !isLoading && products.length === 0;
+
   const getCategoryName = (catId?: number | null) => {
     if (!catId) return "Chưa phân loại";
     const found = categories.find((c) => c.category_id === catId);
     return found ? found.category_name : `Danh mục #${catId}`;
   };
 
+  const getPriceMeta = (product: ProductResponse) => {
+    const numPrice = Number(product.price) || 0;
+    const numSalePrice =
+      product.sale_price !== null && product.sale_price !== undefined
+        ? Number(product.sale_price)
+        : null;
+
+    const hasDiscount =
+      numSalePrice !== null && numSalePrice > 0 && numSalePrice < numPrice;
+
+    const discountPercent =
+      product.discount_percent ??
+      (hasDiscount
+        ? Math.round(((numPrice - numSalePrice) / numPrice) * 100)
+        : null);
+
+    return { numPrice, numSalePrice, hasDiscount, discountPercent };
+  };
+
+  const getValidBrand = (brand?: string | null) =>
+    brand && brand.trim() !== "" && Number.isNaN(Number(brand))
+      ? brand.trim()
+      : null;
+
+  if (isInitialLoading) {
+    return (
+      <div className="px-4 py-12 text-center text-sm text-text-sub">
+        Đang tải danh sách sản phẩm...
+      </div>
+    );
+  }
+
+  if (isEmpty) {
+    return (
+      <div className="px-4 py-12 text-center text-sm">
+        <PackageOpen
+          className="mx-auto mb-2 size-8 text-text-muted"
+          aria-hidden="true"
+        />
+        <p className="font-medium text-text-main">
+          {hasActiveFilters
+            ? "Không tìm thấy sản phẩm phù hợp"
+            : "Chưa có sản phẩm nào trong kho"}
+        </p>
+        <p className="mx-auto mt-1 max-w-sm text-xs text-text-sub">
+          {hasActiveFilters
+            ? "Thử từ khóa khác hoặc đặt lại bộ lọc tìm kiếm."
+            : 'Bấm "Thêm sản phẩm" để tạo sản phẩm đầu tiên.'}
+        </p>
+        <div className="mt-4 flex items-center justify-center gap-2">
+          {hasActiveFilters && onResetFilters && (
+            <button
+              type="button"
+              onClick={onResetFilters}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-surface-border bg-surface-bg px-3 py-1.5 text-xs font-semibold text-text-main transition hover:bg-surface-hover"
+            >
+              <RotateCcw className="size-3.5" aria-hidden="true" />
+              Đặt lại bộ lọc
+            </button>
+          )}
+          {onOpenAddModal && (
+            <button
+              type="button"
+              onClick={onOpenAddModal}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-contrast transition hover:bg-primary-hover"
+            >
+              <Plus className="size-3.5" aria-hidden="true" />
+              Thêm sản phẩm
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="bg-surface-card shadow-xs overflow-hidden transition-all">
-      <div className="overflow-x-auto">
-        <table className="w-full text-left border-collapse table-auto">
-          <thead>
-            <tr className="bg-surface-bg/50 border-b border-surface-border text-xs font-semibold text-text-sub select-none">
-              <th className="py-3.5 px-3 w-12 text-center">
+    <div
+      className={
+        isLoading
+          ? "pointer-events-none opacity-60 transition-opacity"
+          : "transition-opacity"
+      }
+    >
+      {/* Mobile: Danh sách Card (< md) */}
+      <div className="divide-y divide-surface-border md:hidden">
+        <div className="flex items-center justify-between bg-surface-bg/70 px-4 py-2.5 text-xs text-text-sub">
+          <label className="inline-flex cursor-pointer items-center gap-2 font-medium">
+            <input
+              type="checkbox"
+              checked={isAllSelected}
+              ref={(el) => {
+                if (el) el.indeterminate = isPartiallySelected;
+              }}
+              onChange={onToggleSelectAll}
+              className="size-4 cursor-pointer rounded accent-primary"
+            />
+            <span>Chọn tất cả trang này</span>
+          </label>
+          {selectedIds.length > 0 && (
+            <span className="font-semibold text-primary">
+              Đã chọn {selectedIds.length}
+            </span>
+          )}
+        </div>
+
+        {products.map((product) => {
+          const isSelected = selectedIds.includes(product.product_id);
+          const { numPrice, numSalePrice, hasDiscount, discountPercent } =
+            getPriceMeta(product);
+          const validBrand = getValidBrand(product.brand);
+
+          return (
+            <article
+              key={product.product_id}
+              className={`space-y-2.5 p-4 transition ${isSelected ? "bg-primary-light/20" : "hover:bg-surface-hover/40"
+                }`}
+            >
+              <div className="flex items-start gap-3">
+                <input
+                  type="checkbox"
+                  checked={isSelected}
+                  onChange={() => onToggleSelectOne(product.product_id)}
+                  aria-label={`Chọn ${product.product_name}`}
+                  className="mt-1 size-4 shrink-0 cursor-pointer rounded accent-primary"
+                />
+
+                <div
+                  onClick={() => onViewDetail(product)}
+                  className="relative size-14 shrink-0 cursor-pointer overflow-hidden rounded-xl border border-surface-border bg-white p-1"
+                >
+                  {product.image_src ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={product.image_src}
+                      alt={product.product_name}
+                      className="size-full object-contain"
+                      onError={(e) => {
+                        e.currentTarget.style.display = "none";
+                      }}
+                    />
+                  ) : (
+                    <div className="flex size-full items-center justify-center text-text-muted">
+                      <ShoppingBag className="size-4 opacity-40" />
+                    </div>
+                  )}
+                </div>
+
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[11px] text-text-muted">
+                    {getCategoryName(product.category_id)}
+                  </p>
+
+                  <button
+                    type="button"
+                    onClick={() => onViewDetail(product)}
+                    className="mt-0.5 line-clamp-2 w-full cursor-pointer text-left text-sm font-semibold leading-snug text-text-main hover:text-primary"
+                  >
+                    {product.product_name}
+                  </button>
+
+                  <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-text-muted">
+                    {(validBrand || product.origin) && (
+                      <p className="mt-0.5 truncate text-[11px] text-text-muted">
+                        {[validBrand, product.origin].filter(Boolean).join(" · ")}
+                      </p>
+                    )}
+                    <span>Đã bán: {product.sold || 0}</span>
+                    <span>·</span>
+                    <StockStatusText quantity={product.quantity} compact />
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 border-t border-surface-border/60 pt-2">
+                <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                  <span className="text-sm font-bold text-price">
+                    {formatPrice(hasDiscount ? numSalePrice! : numPrice)}
+                  </span>
+
+                  {hasDiscount && (
+                    <>
+                      <span className="text-[11px] text-text-muted line-through">
+                        {formatPrice(numPrice)}
+                      </span>
+                      {discountPercent && discountPercent > 0 && (
+                        <span className="self-center rounded bg-price-light px-1.5 py-0.2 text-[10px] font-bold text-price">
+                          -{discountPercent}%
+                        </span>
+                      )}
+                    </>
+                  )}
+                </div>
+
+                <div className="shrink-0">
+                  <ProductActionButtons
+                    product={product}
+                    onEdit={onEdit}
+                    onDelete={onDelete}
+                  />
+                </div>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
+      {/* Desktop: Bảng đầy đủ (>= md) */}
+      <div className="hidden overflow-x-auto md:block">
+        <table className="w-full table-fixed divide-y divide-surface-border text-left text-sm">
+          <colgroup>
+            <col className="w-12" />
+            <col />
+            <col className="w-40" />
+            <col className="w-64" />
+            <col className="w-32" />
+            <col className="w-24" />
+            <col className="w-28" />
+          </colgroup>
+
+          <thead className="bg-surface-bg text-xs font-semibold uppercase tracking-wider text-text-sub">
+            <tr>
+              <th className="px-4 py-3.5">
                 <input
                   type="checkbox"
                   checked={isAllSelected}
@@ -67,303 +347,134 @@ export const ProductTable: React.FC<ProductTableProps> = ({
                     if (el) el.indeterminate = isPartiallySelected;
                   }}
                   onChange={onToggleSelectAll}
-                  className="w-4 h-4 rounded border-surface-border text-primary focus:ring-ring-brand/30 cursor-pointer accent-primary"
+                  aria-label="Chọn tất cả sản phẩm trong trang"
+                  className="size-4 cursor-pointer rounded accent-primary"
                 />
               </th>
-              <th className="py-3.5 px-2 w-14 text-center">ID</th>
-              <th className="py-3.5 px-4 min-w-[220px] max-w-[280px]">Sản phẩm</th>
-              <th className="py-3.5 px-4 w-40 min-w-[140px]">Danh mục & Xuất xứ</th>
-              <th className="py-3.5 px-4 w-36 min-w-[130px]">Giá bán</th>
-              <th className="py-3.5 px-4 w-32 min-w-[120px] text-center whitespace-nowrap">Tồn kho</th>
-              <th className="py-3.5 px-4 w-28 min-w-[100px] text-center">Đã bán</th>
-              <th className="py-3.5 px-4 w-28 min-w-[110px] text-right">Thao tác</th>
+              <th className="whitespace-nowrap px-4 py-3.5">Sản phẩm</th>
+              <th className="whitespace-nowrap px-4 py-3.5">Danh mục</th>
+              <th className="whitespace-nowrap px-4 py-3.5">Giá bán</th>
+              <th className="whitespace-nowrap px-4 py-3.5">Tồn kho</th>
+              <th className="whitespace-nowrap px-4 py-3.5 text-right">Đã bán</th>
+              <th className="whitespace-nowrap px-4 py-3.5 text-right">Thao tác</th>
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-surface-border text-sm text-text-main">
-            {isLoading ? (
-              // Loading Skeleton Rows
-              Array.from({ length: 5 }).map((_, index) => (
-                <tr key={`skeleton-${index}`} className="animate-pulse">
-                  <td className="p-3.5 text-center">
-                    <div className="w-4 h-4 bg-surface-border rounded mx-auto" />
+          <tbody className="divide-y divide-surface-border">
+            {products.map((product) => {
+              const isSelected = selectedIds.includes(product.product_id);
+              const { numPrice, numSalePrice, hasDiscount, discountPercent } =
+                getPriceMeta(product);
+              const validBrand = getValidBrand(product.brand);
+
+              return (
+                <tr
+                  key={product.product_id}
+                  className={`transition ${isSelected
+                    ? "bg-primary-light/25"
+                    : "hover:bg-surface-hover/60"
+                    }`}
+                >
+                  <td className="px-4 py-3.5">
+                    <input
+                      type="checkbox"
+                      checked={isSelected}
+                      onChange={() => onToggleSelectOne(product.product_id)}
+                      aria-label={`Chọn ${product.product_name}`}
+                      className="size-4 cursor-pointer rounded accent-primary"
+                    />
                   </td>
-                  <td className="p-3.5 text-center">
-                    <div className="w-8 h-4 bg-surface-border rounded mx-auto" />
-                  </td>
-                  <td className="p-3.5">
+
+                  <td className="px-4 py-3.5">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-surface-border rounded-xl shrink-0" />
-                      <div className="space-y-1.5 flex-1">
-                        <div className="h-4 bg-surface-border rounded w-3/4" />
-                        <div className="h-3 bg-surface-border/60 rounded w-1/4" />
-                      </div>
-                    </div>
-                  </td>
-                  <td className="p-3.5">
-                    <div className="h-4 bg-surface-border rounded w-24" />
-                  </td>
-                  <td className="p-3.5">
-                    <div className="h-4 bg-surface-border rounded w-20" />
-                  </td>
-                  <td className="p-3.5 text-center">
-                    <div className="h-5 bg-surface-border rounded-full w-20 mx-auto" />
-                  </td>
-                  <td className="p-3.5 text-center">
-                    <div className="h-4 bg-surface-border rounded w-10 mx-auto" />
-                  </td>
-                  <td className="p-3.5 text-right">
-                    <div className="h-7 bg-surface-border rounded-lg w-16 ml-auto" />
-                  </td>
-                </tr>
-              ))
-            ) : products.length === 0 ? (
-              // Empty State
-              <tr>
-                <td colSpan={8} className="p-12 text-center">
-                  <div className="flex flex-col items-center justify-center max-w-sm mx-auto">
-                    <div className="w-14 h-14 rounded-2xl bg-surface-bg flex items-center justify-center text-text-muted mb-3 border border-surface-border">
-                      <PackageOpen className="w-7 h-7" />
-                    </div>
-                    <h4 className="text-sm font-bold text-text-main">
-                      Không tìm thấy sản phẩm nào
-                    </h4>
-                    <p className="text-xs text-text-muted mt-1 leading-relaxed">
-                      {hasActiveFilters
-                        ? "Không có sản phẩm nào khớp với bộ lọc hiện tại. Thử xóa hoặc điều chỉnh bộ lọc tìm kiếm."
-                        : "Chưa có sản phẩm nào trong kho hàng. Bấm \"Thêm sản phẩm\" để tạo sản phẩm đầu tiên."}
-                    </p>
-                    <div className="flex items-center gap-2 mt-4">
-                      {hasActiveFilters && onResetFilters && (
-                        <button
-                          type="button"
-                          onClick={onResetFilters}
-                          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-surface-bg border border-surface-border text-text-main rounded-xl hover:bg-surface-hover transition-colors cursor-pointer"
-                        >
-                          <RotateCcw className="w-3.5 h-3.5" />
-                          Xóa bộ lọc
-                        </button>
-                      )}
-                      {onOpenAddModal && (
-                        <button
-                          type="button"
-                          onClick={onOpenAddModal}
-                          className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold bg-primary text-primary-contrast rounded-xl hover:bg-primary-hover shadow-brand-sm transition-all cursor-pointer"
-                        >
-                          <Plus className="w-3.5 h-3.5" />
-                          Thêm sản phẩm mới
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </td>
-              </tr>
-            ) : (
-              // Product Rows
-              products.map((product) => {
-                const isSelected = selectedIds.includes(product.product_id);
-                const isOutOfStock = product.quantity === 0;
-                const isLowStock = product.quantity > 0 && product.quantity <= 5;
-
-                // Ép kiểu number an toàn để khắc phục string comparison từ backend
-                const numPrice = Number(product.price) || 0;
-                const numSalePrice =
-                  product.sale_price !== null && product.sale_price !== undefined
-                    ? Number(product.sale_price)
-                    : null;
-
-                const hasDiscount =
-                  numSalePrice !== null &&
-                  numSalePrice > 0 &&
-                  numSalePrice < numPrice;
-
-                const discountPercent =
-                  product.discount_percent ??
-                  (hasDiscount
-                    ? Math.round(((numPrice - numSalePrice) / numPrice) * 100)
-                    : null);
-
-                // Lọc brand hợp lệ (bỏ qua nếu brand chỉ là số rác hoặc chuỗi trống)
-                const validBrand =
-                  product.brand &&
-                    product.brand.trim() !== "" &&
-                    isNaN(Number(product.brand))
-                    ? product.brand.trim()
-                    : null;
-
-                return (
-                  <tr
-                    key={product.product_id}
-                    className={`transition-colors group ${isSelected
-                      ? "bg-primary-light/40"
-                      : "hover:bg-surface-hover/70"
-                      }`}
-                  >
-                    {/* Checkbox */}
-                    <td className="py-3 px-3 text-center">
-                      <input
-                        type="checkbox"
-                        checked={isSelected}
-                        onChange={() => onToggleSelectOne(product.product_id)}
-                        className="w-4 h-4 rounded border-surface-border text-primary focus:ring-ring-brand/30 cursor-pointer accent-primary"
-                      />
-                    </td>
-
-                    {/* ID */}
-                    <td className="py-3 px-2 text-center">
-                      <span className="text-xs font-mono font-medium text-text-muted">
-                        #{product.product_id}
-                      </span>
-                    </td>
-
-                    {/* Product Name & Thumbnail */}
-                    <td className="py-3 px-4">
-                      <div className="flex items-center gap-3">
-                        <div className="relative w-10 h-10 rounded-lg bg-surface-bg border border-surface-border overflow-hidden shrink-0 group-hover:border-primary/40 transition-colors">
-                          {product.image_src ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              src={product.image_src}
-                              alt={product.product_name}
-                              className="object-cover w-full h-full transition-transform duration-300 group-hover:scale-105"
-                              onError={(e) => {
-                                e.currentTarget.style.display = "none";
-                              }}
-                            />
-                          ) : (
-                            <div className="flex items-center justify-center h-full text-text-muted">
-                              <ShoppingBag className="w-4 h-4 opacity-40" />
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="min-w-0 flex-1">
-                          <button
-                            type="button"
-                            onClick={() => onViewDetail(product)}
-                            className="w-full text-left font-semibold text-sm text-text-main hover:text-primary transition-colors line-clamp-2 max-w-[280px] break-words cursor-pointer"
-                            title={product.product_name}
-                          >
-                            {product.product_name}
-                          </button>
-                          {validBrand && (
-                            <p className="text-[11px] text-text-muted mt-0.5">
-                              {validBrand}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    </td>
-
-                    {/* Category & Origin */}
-                    <td className="py-3 px-4">
-                      <div>
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-surface-bg text-text-sub border border-surface-border">
-                          {getCategoryName(product.category_id)}
-                        </span>
-                        {product.origin && (
-                          <p className="text-[11px] text-text-muted mt-0.5">
-                            Xuất xứ: {product.origin}
-                          </p>
-                        )}
-                      </div>
-                    </td>
-
-                    {/* Price & Sale Price */}
-                    <td className="py-3 px-4">
-                      <div className="space-y-0.5">
-                        {hasDiscount ? (
-                          <>
-                            <div className="flex items-center gap-1.5">
-                              <span className="text-sm font-bold text-price">
-                                {formatPrice(numSalePrice)}
-                              </span>
-                              {discountPercent && discountPercent > 0 && (
-                                <span className="text-[10px] font-bold px-1.5 py-0.2 bg-price-light text-price rounded border border-price/20">
-                                  -{discountPercent}%
-                                </span>
-                              )}
-                            </div>
-                            <div className="text-[11px] text-text-muted line-through">
-                              {formatPrice(numPrice)}
-                            </div>
-                          </>
+                      <div
+                        onClick={() => onViewDetail(product)}
+                        className="relative size-11 shrink-0 cursor-pointer overflow-hidden rounded-xl border border-surface-border bg-white p-1"
+                      >
+                        {product.image_src ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={product.image_src}
+                            alt={product.product_name}
+                            className="size-full object-contain"
+                            onError={(e) => {
+                              e.currentTarget.style.display = "none";
+                            }}
+                          />
                         ) : (
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-sm font-bold text-price">
-                              {formatPrice(numPrice)}
-                            </span>
+                          <div className="flex size-full items-center justify-center text-text-muted">
+                            <ShoppingBag className="size-4 opacity-40" />
                           </div>
                         )}
                       </div>
-                    </td>
 
-                    {/* Stock Status */}
-                    <td className="py-3 px-4 text-center whitespace-nowrap">
-                      <span
-                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full border whitespace-nowrap ${isOutOfStock
-                          ? "bg-status-error-bg text-status-error border-status-error/20"
-                          : isLowStock
-                            ? "bg-status-warning-bg text-status-warning border-status-warning/20"
-                            : "bg-status-success-bg text-status-success border-status-success/20"
-                          }`}
-                      >
-                        <span
-                          className={`w-1.5 h-1.5 rounded-full ${isOutOfStock
-                            ? "bg-status-error"
-                            : isLowStock
-                              ? "bg-status-warning"
-                              : "bg-status-success"
-                            }`}
-                        />
-                        {isOutOfStock
-                          ? "Hết hàng"
-                          : isLowStock
-                            ? `Sắp hết (${product.quantity})`
-                            : `Còn (${product.quantity})`}
-                      </span>
-                    </td>
-
-                    {/* Sold */}
-                    <td className="py-3 px-4 text-center text-xs text-text-sub">
-                      <span className="font-semibold text-text-main">
-                        {product.sold || 0}
-                      </span>
-                    </td>
-
-                    {/* Row Actions */}
-                    <td className="py-3 px-4 text-right">
-                      <div className="flex items-center justify-end gap-1">
+                      <div className="min-w-0 flex-1">
                         <button
                           type="button"
                           onClick={() => onViewDetail(product)}
-                          className="p-1.5 text-text-muted hover:text-primary hover:bg-primary-light rounded-lg transition-all cursor-pointer"
-                          title="Xem chi tiết"
+                          title={product.product_name}
+                          className="line-clamp-2 w-full cursor-pointer text-left text-sm font-semibold leading-snug text-text-main transition hover:text-primary"
                         >
-                          <Eye className="w-4 h-4" />
+                          {product.product_name}
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => onEdit(product)}
-                          className="p-1.5 text-text-muted hover:text-accent hover:bg-accent-light rounded-lg transition-all cursor-pointer"
-                          title="Chỉnh sửa"
-                        >
-                          <Edit3 className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onDelete(product)}
-                          className="p-1.5 text-text-muted hover:text-status-error hover:bg-status-error-bg rounded-lg transition-all cursor-pointer"
-                          title="Xóa"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        {(validBrand || product.origin) && (
+                          <p className="mt-0.5 truncate text-[11px] text-text-muted">
+                            {[validBrand, product.origin].filter(Boolean).join(" · ")}
+                          </p>
+                        )}
                       </div>
-                    </td>
-                  </tr>
-                );
-              })
-            )}
+                    </div>
+                  </td>
+
+                  <td className="px-4 py-3.5">
+                    <p
+                      title={getCategoryName(product.category_id)}
+                      className="truncate text-sm text-text-main"
+                    >
+                      {getCategoryName(product.category_id)}
+                    </p>
+                  </td>
+
+                  <td className="whitespace-nowrap px-4 py-3.5">
+                    {hasDiscount ? (
+                      <div className="flex items-baseline gap-2">
+                        <span className="font-bold text-price">
+                          {formatPrice(numSalePrice!)}
+                        </span>
+                        <span className="text-[11px] text-text-muted line-through">
+                          {formatPrice(numPrice)}
+                        </span>
+                        {discountPercent && discountPercent > 0 && (
+                          <span className="self-center rounded bg-price-light px-1.5 py-0.2 text-[10px] font-bold text-price">
+                            -{discountPercent}%
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <span className="font-bold text-price">
+                        {formatPrice(numPrice)}
+                      </span>
+                    )}
+                  </td>
+
+                  <td className="whitespace-nowrap px-4 py-3.5">
+                    <StockStatusText quantity={product.quantity} />
+                  </td>
+
+                  <td className="whitespace-nowrap px-4 py-3.5 text-right font-semibold text-text-main">
+                    {product.sold || 0}
+                  </td>
+
+                  <td className="whitespace-nowrap px-4 py-3.5 text-right">
+                    <ProductActionButtons
+                      product={product}
+                      onEdit={onEdit}
+                      onDelete={onDelete}
+                    />
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

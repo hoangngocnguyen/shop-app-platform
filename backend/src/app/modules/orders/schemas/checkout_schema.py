@@ -99,6 +99,7 @@ class CheckoutItemResponse(BaseModel):
     flash_sale_item_id: int | None = Field(default=None)
     allow_cod: bool = Field(default=True)
     fallback_reason: FlashSaleFallbackReason | None = None
+    review: ReviewResponse | None = Field(default=None, description="Đánh giá gắn với sản phẩm trong đơn hàng")
 
     model_config = ConfigDict(
         from_attributes=True,

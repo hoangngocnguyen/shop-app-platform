@@ -1,4 +1,4 @@
-import FlashSaleCampaignWorkspace from "@/features/flash-sale/components/admin/campaigns/FlashSaleCampaignWorkspace";
+﻿import FlashSaleCampaignWorkspace from "@/features/admin/flash-sale/components/campaigns/FlashSaleCampaignWorkspace";
 
 export default async function FlashSaleCampaignDetailRoute({
   params,

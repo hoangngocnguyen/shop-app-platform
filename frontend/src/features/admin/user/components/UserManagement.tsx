@@ -2,11 +2,11 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { confirm } from "@/common/stores/useConfirmStore";
 import { toast } from "@/common/stores/useToastStore";
 import { useAdminUserStore } from "../stores";
 import { SortDirection, UserDetailResponse, UserRole, UserStatus } from "../types";
 import { UserHeroBanner } from "./UserHeroBanner";
-import { UserHeaderBar } from "./UserHeaderBar";
 import { UserFilterBar, UserSortBy } from "./UserFilterBar";
 import { UserTable } from "./UserTable";
 import { UserBlockModal } from "./UserBlockModal";
@@ -22,7 +22,18 @@ const SORT_PARAMS: Record<UserSortBy, { sortBy: string; sortDir: SortDirection }
 export const UserManagement: React.FC = () => {
   const router = useRouter();
   const {
-    users, isLoading, isSubmitting, total, totalPages, stats, queryParams, fetchUsers, fetchUserStats, deleteUser, blockUser, updateUserRole,
+    users,
+    isLoading,
+    isSubmitting,
+    total,
+    totalPages,
+    stats,
+    queryParams,
+    fetchUsers,
+    fetchUserStats,
+    deleteUser,
+    blockUser,
+    updateUserRole,
   } = useAdminUserStore();
 
   const [blockTarget, setBlockTarget] = useState<UserDetailResponse | null>(null);
@@ -38,7 +49,6 @@ export const UserManagement: React.FC = () => {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(queryParams.page_size ?? 10);
 
-  // Debounce ô tìm kiếm 400ms
   useEffect(() => {
     const timer = setTimeout(() => {
       if (searchInput.trim() !== search) {
@@ -50,7 +60,6 @@ export const UserManagement: React.FC = () => {
     return () => clearTimeout(timer);
   }, [searchInput, search]);
 
-  // Fetch dữ liệu với 0-based pagination (page - 1)
   useEffect(() => {
     const sortParams = SORT_PARAMS[sortBy];
     void fetchUsers({
@@ -68,16 +77,16 @@ export const UserManagement: React.FC = () => {
   }, [fetchUserStats]);
 
   const safeUsers = users ?? [];
+
   const toggleAll = () => {
     const allSelected =
       safeUsers.length > 0 &&
       safeUsers.every((user) => selected.has(String(user.userId)));
     setSelected(
-      allSelected
-        ? new Set()
-        : new Set(safeUsers.map((user) => String(user.userId))),
+      allSelected ? new Set() : new Set(safeUsers.map((user) => String(user.userId))),
     );
   };
+
   const toggleOne = (id: string) => {
     setSelected((previous) => {
       const next = new Set(previous);
@@ -89,9 +98,13 @@ export const UserManagement: React.FC = () => {
 
   const handleDeleteBatch = async (ids: string[], targetLabel: string) => {
     if (isDeleting) return;
-    if (!window.confirm(`Bạn có chắc chắn muốn xóa ${targetLabel}? Dữ liệu địa chỉ giao hàng cũng sẽ bị xóa.`)) {
-      return;
-    }
+    const accepted = await confirm({
+      title: "Xóa tài khoản",
+      message: `Bạn có chắc chắn muốn xóa ${targetLabel}? Dữ liệu địa chỉ giao hàng cũng sẽ bị xóa.`,
+      confirmText: "Xóa vĩnh viễn",
+      variant: "danger",
+    });
+    if (!accepted) return;
 
     setIsDeleting(true);
     try {
@@ -102,7 +115,11 @@ export const UserManagement: React.FC = () => {
 
       setSelected(new Set());
       if (deletedCount === ids.length) {
-        toast.success(ids.length === 1 ? "Đã xóa tài khoản thành công" : `Đã xóa ${deletedCount} tài khoản thành công`);
+        toast.success(
+          ids.length === 1
+            ? "Đã xóa tài khoản thành công"
+            : `Đã xóa ${deletedCount} tài khoản thành công`,
+        );
       } else {
         toast.error(
           deletedCount
@@ -112,9 +129,7 @@ export const UserManagement: React.FC = () => {
       }
 
       const nextPage =
-        page > 1 && (page - 1) * pageSize >= total - deletedCount
-          ? page - 1
-          : page;
+        page > 1 && (page - 1) * pageSize >= total - deletedCount ? page - 1 : page;
       if (nextPage !== page) setPage(nextPage);
       else await fetchUsers({ page: nextPage - 1, page_size: pageSize });
     } finally {
@@ -158,76 +173,101 @@ export const UserManagement: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-surface-bg text-text-main antialiased selection:bg-primary selection:text-primary-contrast">
-      <main className="mx-auto px-4 pt-2 pb-8 md:pt-3 md:pb-10 space-y-6">
-        
-        <UserHeaderBar />
+    <div className="space-y-5 animate-in fade-in duration-300">
+      {/* Thống kê */}
+      <UserHeroBanner
+        stats={stats}
+        roleFilter={roleFilter}
+        statusFilter={statusFilter}
+        onQuickFilter={(nextRole, nextStatus) => {
+          setRoleFilter(nextRole);
+          setStatusFilter(nextStatus);
+          setPage(1);
+          setSelected(new Set());
+        }}
+      />
 
-        {/* Banner thống kê */}
-        <UserHeroBanner stats={stats} />
+      {/* Thanh Bộ Lọc & Tìm Kiếm */}
+      <UserFilterBar
+        searchInput={searchInput}
+        onSearchChange={setSearchInput}
+        roleFilter={roleFilter}
+        onRoleChange={(v) => {
+          setRoleFilter(v);
+          setPage(1);
+          setSelected(new Set());
+        }}
+        statusFilter={statusFilter}
+        onStatusChange={(v) => {
+          setStatusFilter(v);
+          setPage(1);
+          setSelected(new Set());
+        }}
+        sortBy={sortBy}
+        onSortChange={(v) => {
+          setSortBy(v);
+          setPage(1);
+          setSelected(new Set());
+        }}
+      />
 
-        {/* Thanh Bộ Lọc & Tìm Kiếm */}
-        <UserFilterBar
-          searchInput={searchInput}
-          onSearchChange={setSearchInput}
-          roleFilter={roleFilter}
-          onRoleChange={(v) => { setRoleFilter(v); setPage(1); setSelected(new Set()); }}
-          statusFilter={statusFilter}
-          onStatusChange={(v) => { setStatusFilter(v); setPage(1); setSelected(new Set()); }}
-          sortBy={sortBy}
-          onSortChange={(v) => { setSortBy(v); setPage(1); setSelected(new Set()); }}
+      {/* Thanh thao tác hàng loạt */}
+      <UserBulkActionBar
+        selectedCount={selected.size}
+        isSubmitting={isSubmitting || isDeleting}
+        onClearSelection={() => setSelected(new Set())}
+        onDeleteSelected={() =>
+          void handleDeleteBatch(Array.from(selected), `${selected.size} tài khoản đã chọn`)
+        }
+      />
+
+      {/* Bảng Dữ Liệu */}
+      <UserTable
+        items={safeUsers}
+        isLoading={isLoading}
+        isDeleting={isDeleting}
+        search={search}
+        selected={selected}
+        onToggleAll={toggleAll}
+        onToggleOne={toggleOne}
+        onView={(user) => router.push(`/admin/users/${user.userId}`)}
+        onEditRole={setRoleTarget}
+        onToggleBlock={setBlockTarget}
+        onDelete={(user) =>
+          void handleDeleteBatch([String(user.userId)], `“${user.email}”`)
+        }
+        isUpdatingStatus={isSubmitting}
+        total={total}
+        page={page}
+        pageSize={pageSize}
+        totalPages={totalPages}
+        onPageChange={(nextPage) => {
+          setPage(nextPage);
+          setSelected(new Set());
+        }}
+        onPageSizeChange={(s) => {
+          setPageSize(s);
+          setPage(1);
+          setSelected(new Set());
+        }}
+      />
+
+      {blockTarget && (
+        <UserBlockModal
+          user={blockTarget}
+          isSubmitting={isSubmitting}
+          onConfirm={handleBlockConfirm}
+          onClose={() => setBlockTarget(null)}
         />
-
-        <UserBulkActionBar
-          selectedCount={selected.size}
-          isSubmitting={isSubmitting || isDeleting}
-          onClearSelection={() => setSelected(new Set())}
-          onDeleteSelected={() =>
-            void handleDeleteBatch(Array.from(selected), `${selected.size} tài khoản đã chọn`)
-          }
+      )}
+      {roleTarget && (
+        <UserRoleModal
+          user={roleTarget}
+          isSubmitting={isSubmitting}
+          onConfirm={handleRoleConfirm}
+          onClose={() => setRoleTarget(null)}
         />
-
-        {/* Bảng Dữ Liệu */}
-        <UserTable
-          items={safeUsers}
-          isLoading={isLoading}
-          isDeleting={isDeleting}
-          search={search}
-          selected={selected}
-          onToggleAll={toggleAll}
-          onToggleOne={toggleOne}
-          onView={(user) => router.push(`/admin/users/${user.userId}`)}
-          onEditRole={setRoleTarget}
-          onToggleBlock={setBlockTarget}
-          onDelete={(user) =>
-            void handleDeleteBatch([String(user.userId)], `“${user.email}”`)
-          }
-          isUpdatingStatus={isSubmitting}
-          total={total}
-          page={page}
-          pageSize={pageSize}
-          totalPages={totalPages}
-          onPageChange={(nextPage) => { setPage(nextPage); setSelected(new Set()); }}
-          onPageSizeChange={(s) => { setPageSize(s); setPage(1); setSelected(new Set()); }}
-        />
-
-        {blockTarget && (
-          <UserBlockModal
-            user={blockTarget}
-            isSubmitting={isSubmitting}
-            onConfirm={handleBlockConfirm}
-            onClose={() => setBlockTarget(null)}
-          />
-        )}
-        {roleTarget && (
-          <UserRoleModal
-            user={roleTarget}
-            isSubmitting={isSubmitting}
-            onConfirm={handleRoleConfirm}
-            onClose={() => setRoleTarget(null)}
-          />
-        )}
-      </main>
+      )}
     </div>
   );
 };

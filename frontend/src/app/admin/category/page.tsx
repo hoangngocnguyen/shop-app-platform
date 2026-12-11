@@ -1,13 +1,13 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { Plus, Search, Trash2, FolderTree, ArrowUpDown, CheckCircle2 } from "lucide-react";
+import { ArrowUpDown, CheckCircle2, ChevronDown, Plus, Search, Trash2 } from "lucide-react";
 
 import { useCategoryStore } from "@/features/admin/category/stores";
 import {
-  CategoryTable,
-  CategoryFormModal,
   CategoryDeleteModal,
+  CategoryFormModal,
+  CategoryTable,
   type CategoryFormTarget,
   type CategoryFormValues,
 } from "@/features/admin/category";
@@ -63,8 +63,9 @@ export default function AdminCategoryPage() {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      if (searchInput.trim() !== search) {
-        setSearch(searchInput.trim());
+      const trimmed = searchInput.trim();
+      if (trimmed !== search) {
+        setSearch(trimmed);
         setSelected(new Set());
       }
     }, 400);
@@ -142,39 +143,13 @@ export default function AdminCategoryPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[var(--color-surface-bg,#f8fafc)] via-white to-[var(--color-surface-bg,#f8fafc)] text-[var(--color-text-main,#0f172a)] antialiased selection:bg-[var(--color-primary,#0f766e)] selection:text-white">
-      <main className="mx-auto px-4 pt-2 pb-8 md:pt-3 md:pb-10 space-y-6">
-        
-        {/* Header danh sách danh mục */}
-        <div className="group flex flex-col gap-4 rounded-2xl border border-[var(--color-surface-border,#e2e8f0)] bg-white px-4 py-3.5 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/20 hover:shadow-md sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex min-w-0 items-center gap-4">
-            <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-primary/15 bg-emerald-50 text-primary shadow-sm transition-all duration-300 group-hover:-translate-y-1 group-hover:scale-105 group-hover:border-primary group-hover:bg-primary group-hover:text-white group-hover:shadow-md">
-              <FolderTree className="size-5 transition-transform duration-300 group-hover:rotate-6" aria-hidden="true" />
-            </div>
-            <div className="min-w-0">
-              <h1 className="text-lg font-extrabold leading-tight tracking-tight text-[var(--color-text-main,#0f172a)] transition-colors duration-300 group-hover:text-primary">
-                Danh mục sản phẩm
-              </h1>
-              <p className="mt-0.5 text-xs text-[var(--color-text-muted,#94a3b8)]">
-                Đang quản lý {total} danh mục. Tìm kiếm, sắp xếp và quản lý cấu trúc phân cấp
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => setFormTarget({ mode: "create" })}
-            className="group/btn relative inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-primary-contrast shadow-md transition-all duration-300 hover:-translate-y-0.5 hover:bg-primary-hover hover:shadow-lg active:translate-y-0 sm:w-auto cursor-pointer"
-          >
-            <Plus className="size-4 transition-transform duration-300 group-hover/btn:scale-125 group-hover/btn:rotate-90" aria-hidden="true" />
-            <span>Thêm danh mục mới</span>
-          </button>
-        </div>
-
-        {/* Bộ lọc & Tìm kiếm */}
-        <div className="flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:items-center">
-          <div className="relative min-w-0 flex-1 sm:max-w-md">
+    <div className="w-full space-y-5 text-text-main antialiased animate-in fade-in duration-300">
+      {/* Thanh công cụ: Tìm kiếm + Sắp xếp + Thêm mới */}
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+        <div className="flex flex-1 flex-col gap-2.5 sm:flex-row sm:items-center">
+          <div className="relative w-full sm:max-w-sm sm:flex-1">
             <Search
-              className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-text-muted transition-colors"
+              className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-text-muted"
               aria-hidden="true"
             />
             <input
@@ -183,20 +158,23 @@ export default function AdminCategoryPage() {
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Tìm theo tên danh mục..."
               aria-label="Tìm theo tên danh mục"
-              className="w-full rounded-xl border border-surface-border bg-surface-card py-2.5 pl-10 pr-3.5 text-sm text-text-main placeholder:text-text-muted shadow-2xs transition-all duration-200 hover:border-primary/50 focus:border-ring-brand focus:outline-none focus:ring-4 focus:ring-ring-brand/15"
+              className="h-10 w-full rounded-xl border border-surface-border bg-surface-card pl-10 pr-3.5 text-sm text-text-main placeholder:text-text-muted outline-none transition-colors focus:border-primary"
             />
           </div>
 
-          <div className="relative shrink-0">
-            <ArrowUpDown className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-text-muted" aria-hidden="true" />
+          <div className="relative w-full sm:w-auto">
+            <ArrowUpDown
+              className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-text-muted"
+              aria-hidden="true"
+            />
             <select
               value={sortBy}
               onChange={(e) => {
                 setSortBy(e.target.value as CategorySortBy);
                 setSelected(new Set());
               }}
-              aria-label="Sắp xếp"
-              className="w-full appearance-none rounded-xl border border-surface-border bg-surface-card py-2.5 pl-9 pr-8 text-sm text-text-main shadow-2xs transition-all duration-200 hover:border-primary/50 focus:border-ring-brand focus:outline-none focus:ring-4 focus:ring-ring-brand/15 cursor-pointer sm:w-auto"
+              aria-label="Sắp xếp danh mục"
+              className="h-10 w-full cursor-pointer appearance-none rounded-xl border border-surface-border bg-surface-card pl-9 pr-8 text-sm text-text-main outline-none transition-colors focus:border-primary sm:w-40"
             >
               {SORT_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>
@@ -204,97 +182,121 @@ export default function AdminCategoryPage() {
                 </option>
               ))}
             </select>
+            <ChevronDown
+              className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-text-muted"
+              aria-hidden="true"
+            />
           </div>
         </div>
 
-        {/* Thanh thao tác hàng loạt */}
-        {selected.size > 0 && (
-          <div className="flex items-center justify-between rounded-2xl border border-primary/30 bg-primary-light px-5 py-3.5 text-sm shadow-md transition-all duration-300 animate-in fade-in zoom-in-95">
-            <span className="font-bold text-primary flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4" /> Đã chọn <span className="underline decoration-2">{selected.size}</span> danh mục
+        <button
+          type="button"
+          onClick={() => setFormTarget({ mode: "create" })}
+          className="inline-flex h-10 w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-contrast transition hover:bg-primary-hover sm:w-auto"
+        >
+          <Plus className="size-4 shrink-0" aria-hidden="true" />
+          <span>Thêm danh mục</span>
+        </button>
+      </div>
+
+      {/* Thanh thao tác hàng loạt */}
+      {selected.size > 0 && (
+        <div
+          role="region"
+          aria-live="polite"
+          aria-label="Thao tác hàng loạt danh mục"
+          className="flex flex-col gap-3 rounded-2xl border border-primary/30 bg-primary-light px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between sm:px-5"
+        >
+          <span className="flex items-center gap-2 font-semibold text-primary">
+            <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
+            <span>
+              Đã chọn <b className="underline decoration-2">{selected.size}</b> danh mục
             </span>
-            <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => setSelected(new Set())}
-                className="inline-flex items-center justify-center rounded-xl px-3.5 py-2 text-text-sub transition-all duration-200 hover:-translate-y-0.5 hover:bg-surface-card hover:text-text-main hover:shadow-xs cursor-pointer font-medium"
-              >
-                Bỏ chọn
-              </button>
+          </span>
 
-              <button
-                type="button"
-                onClick={() =>
-                  setDeleteTarget({
-                    ids: Array.from(selected),
-                    label: `${selected.size} danh mục đã chọn`,
-                  })
-                }
-                className="group/delbtn inline-flex items-center gap-1.5 rounded-xl bg-status-error px-4 py-2 font-medium text-white shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:opacity-95 hover:shadow-md active:translate-y-0 cursor-pointer"
-              >
-                <Trash2 className="size-4 transition-transform duration-200 group-hover/delbtn:scale-110" aria-hidden="true" />
-                <span>Xóa đã chọn</span>
-              </button>
-            </div>
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-2.5">
+            <button
+              type="button"
+              onClick={() => setSelected(new Set())}
+              disabled={isSubmitting}
+              className="inline-flex h-9 w-full cursor-pointer items-center justify-center rounded-xl border border-primary/20 bg-surface-card px-3.5 text-xs font-semibold text-text-sub transition hover:bg-surface-hover hover:text-text-main disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:text-sm"
+            >
+              Bỏ chọn
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                setDeleteTarget({
+                  ids: Array.from(selected),
+                  label: `${selected.size} danh mục đã chọn`,
+                })
+              }
+              disabled={isSubmitting}
+              className="inline-flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-status-error px-3.5 text-xs font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:px-4 sm:text-sm"
+            >
+              <Trash2 className="size-4 shrink-0" aria-hidden="true" />
+              <span>Xóa đã chọn</span>
+            </button>
           </div>
-        )}
+        </div>
+      )}
 
-        {/* Bảng dữ liệu */}
-        <CategoryTable
-          items={adminCategories}
-          isLoading={isLoading}
-          search={search}
-          selected={selected}
-          parentNameById={parentNameById}
-          onToggleAll={toggleAll}
-          onToggleOne={toggleOne}
-          onEdit={(category) => setFormTarget({ mode: "edit", category })}
-          onDelete={(c) =>
-            setDeleteTarget({
-              ids: [c.category_id],
-              label: `danh mục “${c.category_name}”`,
-            })
+      {/* Bảng dữ liệu */}
+      <CategoryTable
+        items={adminCategories}
+        isLoading={isLoading}
+        search={search}
+        selected={selected}
+        parentNameById={parentNameById}
+        onToggleAll={toggleAll}
+        onToggleOne={toggleOne}
+        onEdit={(category) => setFormTarget({ mode: "edit", category })}
+        onDelete={(c) =>
+          setDeleteTarget({
+            ids: [c.category_id],
+            label: `danh mục “${c.category_name}”`,
+          })
+        }
+        total={total}
+        page={page}
+        pageSize={pageSize}
+        totalPages={totalPages}
+        onPageChange={(nextPage) => {
+          setPage(nextPage);
+          setSelected(new Set());
+        }}
+        onPageSizeChange={(nextSize) => {
+          setPageSize(nextSize);
+          setSelected(new Set());
+        }}
+      />
+
+      {/* Modal thêm/sửa */}
+      {formTarget && (
+        <CategoryFormModal
+          key={
+            formTarget.mode === "edit"
+              ? formTarget.category.category_id
+              : "create"
           }
-          total={total}
-          page={page}
-          pageSize={pageSize}
-          totalPages={totalPages}
-          onPageChange={(nextPage) => {
-            setPage(nextPage);
-            setSelected(new Set());
-          }}
-          onPageSizeChange={(nextSize) => {
-            setPageSize(nextSize);
-            setSelected(new Set());
-          }}
+          target={formTarget}
+          parentOptions={categories}
+          isSubmitting={isSubmitting}
+          onSubmit={handleSubmitForm}
+          onClose={() => setFormTarget(null)}
         />
+      )}
 
-        {/* Modal thêm/sửa */}
-        {formTarget && (
-          <CategoryFormModal
-            key={
-              formTarget.mode === "edit"
-                ? formTarget.category.category_id
-                : "create"
-            }
-            target={formTarget}
-            parentOptions={categories}
-            isSubmitting={isSubmitting}
-            onSubmit={handleSubmitForm}
-            onClose={() => setFormTarget(null)}
-          />
-        )}
-
-        {/* Modal xóa */}
-        {deleteTarget && (
-          <CategoryDeleteModal
-            label={deleteTarget.label}
-            isSubmitting={isSubmitting}
-            onConfirm={handleConfirmDelete}
-            onClose={() => setDeleteTarget(null)}
-          />
-        )}
-      </main>
+      {/* Modal xóa */}
+      {deleteTarget && (
+        <CategoryDeleteModal
+          label={deleteTarget.label}
+          isSubmitting={isSubmitting}
+          onConfirm={handleConfirmDelete}
+          onClose={() => setDeleteTarget(null)}
+        />
+      )}
     </div>
   );
 }

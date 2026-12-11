@@ -107,6 +107,7 @@ class OrderSummaryResponse(BaseModel):
     total_items: int = Field(
         ..., ge=1, description="Tổng số lượng sản phẩm tính trong đơn"
     )
+    unreviewed_count: int = Field(default=0, ge=0, description="Số dòng sản phẩm chưa đánh giá trong đơn COMPLETED")
     created_at: datetime = Field(..., description="Thời gian tạo đơn hàng")
     cancel_reason: str | None = Field(
         default=None,

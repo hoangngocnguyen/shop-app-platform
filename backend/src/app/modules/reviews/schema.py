@@ -20,6 +20,11 @@ class ReviewStatus(str, Enum):
     HIDDEN = "HIDDEN"
 
 
+class MyOrderItemReviewState(str, Enum):
+    PENDING = "PENDING"
+    REVIEWED = "REVIEWED"
+
+
 # ==============================================================================
 # 1. BASE & QUERY SCHEMAS
 # ==============================================================================
@@ -284,6 +289,30 @@ class OrderReviewsResponse(BaseModel):
     )
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class MyOrderItemReview(BaseModel):
+    order_item_id: PositiveInt
+    order_id: str
+    order_status: str
+    product_id: PositiveInt
+    product_name: str
+    product_image: str | None = None
+    quantity: int = Field(..., ge=1)
+    unit_price: Decimal
+    review: ReviewResponse | None = None
+
+
+class MyOrderItemReviewsResponse(BaseModel):
+    items: list[MyOrderItemReview]
+    state: MyOrderItemReviewState
+    page: int = Field(..., ge=1)
+    page_size: int = Field(..., ge=1, le=100)
+    total_elements: int = Field(..., ge=0)
+    total_pages: int = Field(..., ge=1)
+    pending_count: int = Field(..., ge=0)
+    reviewed_count: int = Field(..., ge=0)
+    my_review_count: int = Field(..., ge=0)
 
 
 class ReviewEligibilityResponse(BaseModel):

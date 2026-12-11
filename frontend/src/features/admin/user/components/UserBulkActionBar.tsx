@@ -23,39 +23,34 @@ export function UserBulkActionBar({
       role="region"
       aria-live="polite"
       aria-label="Thao tác hàng loạt người dùng"
-      className="flex items-center justify-between rounded-2xl border border-primary/30 bg-primary-light px-5 py-3.5 text-sm shadow-brand-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-brand-md animate-in fade-in zoom-in-95"
+      className="flex flex-col gap-3 rounded-2xl border border-primary/30 bg-primary-light px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between sm:px-5"
     >
-      <span className="font-bold text-primary flex items-center gap-2">
-        <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+      <span className="flex items-center gap-2 font-semibold text-primary">
+        <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
         <span>
-          Đã chọn <span className="underline decoration-2">{selectedCount}</span> tài khoản
+          Đã chọn <b className="underline decoration-2">{selectedCount}</b> tài khoản
         </span>
       </span>
 
-      <div className="flex items-center gap-2.5">
-        {/* Nút Bỏ chọn */}
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-2.5">
         <button
           type="button"
           onClick={onClearSelection}
           disabled={isSubmitting}
-          className="inline-flex items-center justify-center rounded-xl px-3.5 py-2 text-text-sub transition-all duration-200 hover:-translate-y-0.5 hover:bg-surface-card hover:text-text-main hover:shadow-xs cursor-pointer font-medium disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+          className="inline-flex h-9 w-full items-center justify-center rounded-xl border border-primary/20 bg-surface-card px-3.5 text-xs font-semibold text-text-sub transition hover:bg-surface-hover hover:text-text-main disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:text-sm"
         >
           Bỏ chọn
         </button>
 
-        {/* Nút Xóa mục đã chọn */}
-        <div className="group/delbtn relative inline-block">
-          <div className="pointer-events-none absolute -bottom-1 left-1 right-1 h-3 rounded-full bg-red-500/40 blur-md opacity-0 transition-opacity duration-300 group-hover/delbtn:opacity-100" />
-          <button
-            type="button"
-            onClick={onDeleteSelected}
-            disabled={isSubmitting}
-            className="relative inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-status-error px-4 py-2 font-semibold text-white shadow-brand-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-red-700 hover:shadow-brand-md active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-status-error/40"
-          >
-            <Trash2 className="size-4 transition-transform duration-200 group-hover/delbtn:scale-110" aria-hidden="true" />
-            <span>{isSubmitting ? "Đang xử lý..." : "Xóa tài khoản đã chọn"}</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={onDeleteSelected}
+          disabled={isSubmitting}
+          className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-status-error px-3.5 text-xs font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:px-4 sm:text-sm"
+        >
+          <Trash2 className="size-4 shrink-0" aria-hidden="true" />
+          <span>{isSubmitting ? "Đang xử lý..." : "Xóa đã chọn"}</span>
+        </button>
       </div>
     </div>
   );

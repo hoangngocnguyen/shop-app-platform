@@ -35,11 +35,13 @@ interface ReviewState {
     orderId: string
   ) => Promise<OrderReviewsResponse | null>;
   createReview: (
-    payload: CreateReviewPayload
+    payload: CreateReviewPayload,
+    onUploadProgress?: (percent: number) => void
   ) => Promise<ReviewResponse | null>;
   updateReview: (
     reviewId: number,
-    payload: UpdateReviewPayload
+    payload: UpdateReviewPayload,
+    onUploadProgress?: (percent: number) => void
   ) => Promise<ReviewResponse | null>;
   updateReviewStatus: (
     reviewId: number,
@@ -122,10 +124,10 @@ export const useReviewStore = create<ReviewState>((set) => ({
     }
   },
 
-  createReview: async (payload) => {
+  createReview: async (payload, onUploadProgress) => {
     set({ isSubmitting: true, error: null });
     try {
-      const created = await reviewApi.createReview(payload);
+      const created = await reviewApi.createReview(payload, onUploadProgress);
       set((state) => ({
         orderItemReviews: {
           ...state.orderItemReviews,
@@ -141,10 +143,10 @@ export const useReviewStore = create<ReviewState>((set) => ({
     }
   },
 
-  updateReview: async (reviewId, payload) => {
+  updateReview: async (reviewId, payload, onUploadProgress) => {
     set({ isSubmitting: true, error: null });
     try {
-      const updated = await reviewApi.updateReview(reviewId, payload);
+      const updated = await reviewApi.updateReview(reviewId, payload, onUploadProgress);
       set((state) => ({
         orderItemReviews: {
           ...state.orderItemReviews,

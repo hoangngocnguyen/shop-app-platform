@@ -72,7 +72,9 @@ class FlashSaleSlotOperationsMixin(FlashSaleServiceBase):
                 error_code="SLOT_HAS_ORDERS",
             )
         if e_at <= s_at:
-            raise BadRequestException("end_at phải lớn hơn start_at")
+            raise BadRequestException(
+                "Thời gian kết thúc phải lớn hơn thời gian bắt đầu"
+            )
 
         c_start = self._to_utc(slot.campaign.start_at)
         c_end = self._to_utc(slot.campaign.end_at)
