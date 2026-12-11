@@ -137,11 +137,6 @@ const ProductModalForm: React.FC<ProductModalFormProps> = ({
               <h3 className="text-base sm:text-lg font-bold text-text-main tracking-tight">
                 {productToEdit ? "Chỉnh sửa sản phẩm" : "Thêm sản phẩm mới"}
               </h3>
-              <p className="text-xs text-text-muted mt-0.5">
-                {productToEdit
-                  ? `Mã sản phẩm: #${productToEdit.product_id} — Cập nhật thông tin chi tiết`
-                  : "Điền đầy đủ thông tin để niêm yết sản phẩm lên cửa hàng"}
-              </p>
             </div>
           </div>
 
@@ -160,22 +155,20 @@ const ProductModalForm: React.FC<ProductModalFormProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab("info")}
-            className={`flex-1 py-3 text-center border-b-2 transition-colors ${
-              activeTab === "info"
+            className={`flex-1 py-3 text-center border-b-2 transition-colors ${activeTab === "info"
                 ? "border-primary text-primary bg-surface-card"
                 : "border-transparent text-text-muted hover:text-text-main"
-            }`}
+              }`}
           >
             Thông tin & Giá
           </button>
           <button
             type="button"
             onClick={() => setActiveTab("media")}
-            className={`flex-1 py-3 text-center border-b-2 transition-colors ${
-              activeTab === "media"
+            className={`flex-1 py-3 text-center border-b-2 transition-colors ${activeTab === "media"
                 ? "border-primary text-primary bg-surface-card"
                 : "border-transparent text-text-muted hover:text-text-main"
-            }`}
+              }`}
           >
             Hình ảnh & Mô tả
           </button>
@@ -189,9 +182,8 @@ const ProductModalForm: React.FC<ProductModalFormProps> = ({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Left Column: Basic Info & Pricing (7 cols) */}
             <div
-              className={`lg:col-span-7 space-y-5 ${
-                activeTab === "media" ? "hidden sm:block" : "block"
-              }`}
+              className={`lg:col-span-7 space-y-5 ${activeTab === "media" ? "hidden sm:block" : "block"
+                }`}
             >
               {/* Section 1: Thông tin cơ bản */}
               <div className="bg-surface-bg/50 border border-surface-border rounded-2xl p-4.5 space-y-4">
@@ -209,11 +201,10 @@ const ProductModalForm: React.FC<ProductModalFormProps> = ({
                     type="text"
                     {...register("product_name")}
                     placeholder="VD: Điện thoại iPhone 15 Pro Max 256GB"
-                    className={`w-full px-3.5 py-2.5 text-sm bg-surface-card border rounded-xl text-text-main outline-none transition-all duration-200 placeholder:text-text-muted hover:border-primary/50 focus:border-primary focus:ring-4 focus:ring-ring-brand/15 ${
-                      errors.product_name
+                    className={`w-full px-3.5 py-2.5 text-sm bg-surface-card border rounded-xl text-text-main outline-none transition-all duration-200 placeholder:text-text-muted hover:border-primary/50 focus:border-primary focus:ring-4 focus:ring-ring-brand/15 ${errors.product_name
                         ? "border-status-error focus:ring-status-error/15"
                         : "border-surface-border"
-                    }`}
+                      }`}
                   />
                   {errors.product_name && (
                     <p className="mt-1 text-xs text-status-error flex items-center gap-1 font-medium">
@@ -230,11 +221,10 @@ const ProductModalForm: React.FC<ProductModalFormProps> = ({
                   </label>
                   <select
                     {...register("category_id")}
-                    className={`w-full px-3.5 py-2.5 text-sm bg-surface-card border rounded-xl text-text-main outline-none transition-all duration-200 hover:border-primary/50 focus:border-primary focus:ring-4 focus:ring-ring-brand/15 cursor-pointer ${
-                      errors.category_id
+                    className={`w-full px-3.5 py-2.5 text-sm bg-surface-card border rounded-xl text-text-main outline-none transition-all duration-200 hover:border-primary/50 focus:border-primary focus:ring-4 focus:ring-ring-brand/15 cursor-pointer ${errors.category_id
                         ? "border-status-error focus:ring-status-error/15"
                         : "border-surface-border"
-                    }`}
+                      }`}
                   >
                     {categories.length > 0 ? (
                       categories.map((cat) => (
@@ -301,11 +291,10 @@ const ProductModalForm: React.FC<ProductModalFormProps> = ({
                         step="1000"
                         {...register("price")}
                         placeholder="0"
-                        className={`w-full px-3.5 py-2.5 text-sm bg-surface-card border rounded-xl text-text-main outline-none transition-all duration-200 hover:border-primary/50 focus:border-primary focus:ring-4 focus:ring-ring-brand/15 ${
-                          errors.price
+                        className={`w-full px-3.5 py-2.5 text-sm bg-surface-card border rounded-xl text-text-main outline-none transition-all duration-200 hover:border-primary/50 focus:border-primary focus:ring-4 focus:ring-ring-brand/15 ${errors.price
                             ? "border-status-error focus:ring-status-error/15"
                             : "border-surface-border"
-                        }`}
+                          }`}
                       />
                     </div>
                     {numPrice > 0 && (
@@ -337,11 +326,10 @@ const ProductModalForm: React.FC<ProductModalFormProps> = ({
                       step="1000"
                       {...register("sale_price")}
                       placeholder="Để trống nếu không giảm giá"
-                      className={`w-full px-3.5 py-2.5 text-sm bg-surface-card border rounded-xl text-text-main outline-none transition-all duration-200 hover:border-primary/50 focus:border-primary focus:ring-4 focus:ring-ring-brand/15 ${
-                        errors.sale_price
+                      className={`w-full px-3.5 py-2.5 text-sm bg-surface-card border rounded-xl text-text-main outline-none transition-all duration-200 hover:border-primary/50 focus:border-primary focus:ring-4 focus:ring-ring-brand/15 ${errors.sale_price
                           ? "border-status-error focus:ring-status-error/15"
                           : "border-surface-border"
-                      }`}
+                        }`}
                     />
                     {hasDiscount ? (
                       <p className="text-[11px] text-price mt-1 font-semibold font-mono">
@@ -371,11 +359,10 @@ const ProductModalForm: React.FC<ProductModalFormProps> = ({
                       type="number"
                       {...register("quantity")}
                       placeholder="0"
-                      className={`w-full px-3.5 py-2.5 text-sm bg-surface-card border rounded-xl text-text-main outline-none transition-all duration-200 hover:border-primary/50 focus:border-primary focus:ring-4 focus:ring-ring-brand/15 ${
-                        errors.quantity
+                      className={`w-full px-3.5 py-2.5 text-sm bg-surface-card border rounded-xl text-text-main outline-none transition-all duration-200 hover:border-primary/50 focus:border-primary focus:ring-4 focus:ring-ring-brand/15 ${errors.quantity
                           ? "border-status-error focus:ring-status-error/15"
                           : "border-surface-border"
-                      }`}
+                        }`}
                     />
                   </div>
                   {errors.quantity && (
@@ -390,40 +377,37 @@ const ProductModalForm: React.FC<ProductModalFormProps> = ({
 
             {/* Right Column: Image (5 cols) */}
             <div
-              className={`lg:col-span-5 space-y-5 ${
-                activeTab === "info" ? "hidden sm:block" : "block"
-              }`}
+              className={`lg:col-span-5 space-y-5 ${activeTab === "info" ? "hidden sm:block" : "block"
+                }`}
             >
-              {/* Card Hình ảnh */}
-              <div className="bg-surface-bg/50 border border-surface-border rounded-2xl p-4.5 space-y-4">
+              {/* Hình ảnh sản phẩm */}
+              <div className="space-y-3 rounded-2xl border border-surface-border bg-surface-bg/40 p-4">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-xs font-bold text-text-sub uppercase tracking-wider">
-                    <ImageIcon className="w-3.5 h-3.5 text-accent" />
-                    <span>Hình ảnh sản phẩm</span>
-                  </div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-text-sub">
+                    Hình ảnh sản phẩm
+                  </p>
                   {imagePreview && (
                     <button
                       type="button"
                       onClick={handleClearImage}
-                      className="text-[11px] text-status-error hover:underline cursor-pointer font-medium"
+                      className="cursor-pointer text-xs font-medium text-status-error hover:underline"
                     >
                       Xóa ảnh
                     </button>
                   )}
                 </div>
 
-                {/* Preview Box or Upload Dropzone */}
                 {imagePreview ? (
-                  <div className="relative aspect-4/3 w-full rounded-2xl border border-surface-border bg-surface-card overflow-hidden group">
+                  <div className="group relative aspect-square w-full overflow-hidden rounded-xl border border-surface-border bg-white p-3">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={imagePreview}
                       alt="Xem trước sản phẩm"
-                      className="w-full h-full object-cover"
+                      className="size-full object-contain"
                       onError={() => setImagePreview("")}
                     />
-                    <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                      <label className="px-3 py-1.5 text-xs font-semibold bg-white text-text-main rounded-xl hover:bg-surface-hover transition-colors cursor-pointer shadow-sm">
+                    <div className="absolute inset-0 flex items-center justify-center gap-2 bg-black/40 opacity-0 transition-opacity group-hover:opacity-100">
+                      <label className="cursor-pointer rounded-xl bg-white px-3 py-1.5 text-xs font-semibold text-text-main shadow-xs transition hover:bg-surface-hover">
                         Đổi ảnh
                         <input
                           type="file"
@@ -435,41 +419,39 @@ const ProductModalForm: React.FC<ProductModalFormProps> = ({
                       <button
                         type="button"
                         onClick={handleClearImage}
-                        className="px-3 py-1.5 text-xs font-semibold bg-status-error text-white rounded-xl hover:opacity-90 transition-opacity cursor-pointer shadow-sm"
+                        className="cursor-pointer rounded-xl bg-status-error px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:opacity-90"
                       >
                         Gỡ bỏ
                       </button>
                     </div>
                   </div>
                 ) : (
-                  <label className="relative flex flex-col items-center justify-center p-6 border-2 border-dashed border-surface-border hover:border-primary/60 rounded-2xl bg-surface-card hover:bg-primary-light/20 transition-all cursor-pointer group">
+                  <label className="flex aspect-square w-full cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-surface-border bg-surface-card p-6 transition hover:border-primary/60 hover:bg-primary-light/15">
                     <input
                       type="file"
                       accept="image/*"
                       onChange={handleFileChange}
                       className="hidden"
                     />
-                    <div className="w-12 h-12 rounded-2xl bg-primary-light flex items-center justify-center text-primary mb-3 group-hover:scale-110 transition-transform">
-                      <UploadCloud className="w-6 h-6" />
+                    <div className="mb-3 flex size-11 items-center justify-center rounded-xl bg-primary-light text-primary">
+                      <UploadCloud className="size-5" aria-hidden="true" />
                     </div>
-                    <p className="text-xs font-bold text-text-main text-center">
+                    <p className="text-center text-xs font-semibold text-text-main">
                       Nhấp để tải ảnh lên
                     </p>
-                    <p className="text-[11px] text-text-muted text-center mt-1">
-                      PNG, JPG, WEBP dung lượng tối đa 5MB
+                    <p className="mt-1 text-center text-[11px] text-text-muted">
+                      PNG, JPG, WEBP tối đa 5MB
                     </p>
                   </label>
                 )}
-
               </div>
             </div>
           </div>
 
           {/* Product description */}
           <div
-            className={`bg-surface-bg/50 border border-surface-border rounded-2xl p-4.5 space-y-3 ${
-              activeTab === "info" ? "hidden sm:block" : "block"
-            }`}
+            className={`bg-surface-bg/50 border border-surface-border rounded-2xl p-4.5 space-y-3 ${activeTab === "info" ? "hidden sm:block" : "block"
+              }`}
           >
             <div className="flex items-center gap-2 text-xs font-bold text-text-sub uppercase tracking-wider">
               <FileText className="w-3.5 h-3.5 text-text-sub" />
@@ -509,8 +491,8 @@ const ProductModalForm: React.FC<ProductModalFormProps> = ({
                 {isSubmitting
                   ? "Đang xử lý..."
                   : productToEdit
-                  ? "Lưu thay đổi"
-                  : "Thêm sản phẩm"}
+                    ? "Lưu thay đổi"
+                    : "Thêm sản phẩm"}
               </span>
             </button>
           </div>
