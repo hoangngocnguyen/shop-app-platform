@@ -1,85 +1,133 @@
 "use client";
 
-import React from "react";
-import { ShieldCheck, UserCheck, UserX, Users, BriefcaseBusiness, Truck } from "lucide-react";
-import { UserStatsResponse } from "../types";
+import {
+  BriefcaseBusiness,
+  ShieldCheck,
+  Truck,
+  UserCheck,
+  Users,
+  UserX,
+} from "lucide-react";
+import { UserRole, UserStatsResponse } from "../types";
 
 export interface UserHeroBannerProps {
   stats: UserStatsResponse;
+  roleFilter: string;
+  statusFilter: string;
+  onQuickFilter: (role: string, status: string) => void;
 }
 
 const STAT_CARDS = [
   {
     key: "total",
-    label: "TỔNG TÀI KHOẢN",
+    label: "Tổng tài khoản",
     icon: Users,
     valueClass: "text-text-main",
     iconClass: "bg-primary-light text-primary",
-    glowClass: "bg-primary/25",
+    role: "all",
+    status: "all",
   },
   {
     key: "customers",
-    label: "KHÁCH HÀNG",
+    label: "Khách hàng",
     icon: UserCheck,
     valueClass: "text-text-main",
     iconClass: "bg-status-info-bg text-status-info",
-    glowClass: "bg-status-info/20",
+    role: UserRole.CUSTOMER,
+    status: "all",
   },
   {
     key: "admins",
-    label: "QUẢN TRỊ VIÊN",
+    label: "Quản trị viên",
     icon: ShieldCheck,
     valueClass: "text-text-main",
-    iconClass: "bg-status-warning-bg text-status-warning",
-    glowClass: "bg-status-warning/20",
+    iconClass: "bg-status-warning-bg text-accent-hover",
+    role: UserRole.ADMIN,
+    status: "all",
   },
   {
     key: "staff",
-    label: "NHÂN VIÊN",
+    label: "Nhân viên",
     icon: BriefcaseBusiness,
     valueClass: "text-text-main",
     iconClass: "bg-status-success-bg text-status-success",
-    glowClass: "bg-status-success/20",
+    role: UserRole.STAFF,
+    status: "all",
   },
   {
     key: "shippers",
-    label: "SHIPPER",
+    label: "Shipper",
     icon: Truck,
     valueClass: "text-text-main",
     iconClass: "bg-primary-light text-primary",
-    glowClass: "bg-primary/20",
+    role: UserRole.SHIPPER,
+    status: "all",
   },
   {
     key: "blocked",
-    label: "TÀI KHOẢN BỊ KHÓA",
+    label: "Tài khoản khóa",
     icon: UserX,
     valueClass: "text-status-error",
     iconClass: "bg-status-error-bg text-status-error",
-    glowClass: "bg-status-error/20",
+    role: "all",
+    status: "blocked",
   },
 ] as const;
 
-export function UserHeroBanner({ stats }: UserHeroBannerProps) {
+export function UserHeroBanner({
+  stats,
+  roleFilter,
+  statusFilter,
+  onQuickFilter,
+}: UserHeroBannerProps) {
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-6">
-      {STAT_CARDS.map(({ key, label, icon: Icon, valueClass, iconClass, glowClass }) => (
-        <div
-          key={key}
-          className="group/stat relative isolate overflow-hidden rounded-2xl border border-surface-border bg-surface-card p-5 shadow-brand-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary/30 hover:shadow-brand-md"
-        >
-          <div className={`pointer-events-none absolute -right-7 -top-7 -z-10 size-24 rounded-full ${glowClass} opacity-0 blur-2xl transition-opacity duration-300 group-hover/stat:opacity-100`} />
-          <div className="flex items-center justify-between text-xs font-bold tracking-wider text-text-sub">
-            <span>{label}</span>
-            <div className={`flex size-9 items-center justify-center rounded-xl transition-all duration-300 group-hover/stat:-translate-y-0.5 group-hover/stat:scale-110 group-hover/stat:shadow-brand-sm ${iconClass}`}>
-              <Icon className="size-4 transition-transform duration-300 group-hover/stat:scale-110" aria-hidden />
+    <section
+      aria-label="Thống kê người dùng"
+      className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6"
+    >
+      {STAT_CARDS.map(({ key, label, icon: Icon, valueClass, iconClass, role, status }) => {
+        const isActive =
+          key === "total"
+            ? roleFilter === "all" && statusFilter === "all"
+            : roleFilter === role && statusFilter === status;
+
+        const handleClick = () => {
+          if (key === "total" || isActive) {
+            onQuickFilter("all", "all");
+          } else {
+            onQuickFilter(role, status);
+          }
+        };
+
+        return (
+          <button
+            key={key}
+            type="button"
+            onClick={handleClick}
+            aria-pressed={isActive}
+            className={`flex cursor-pointer items-center justify-between gap-2.5 rounded-2xl border p-3.5 text-left shadow-xs transition-all sm:px-4 sm:py-3.5 ${
+              isActive
+                ? "border-primary bg-primary-light/20 ring-2 ring-primary/15"
+                : "border-surface-border bg-surface-card hover:border-primary/30 hover:bg-surface-hover/40"
+            }`}
+          >
+            <div className="min-w-0">
+              <p className="truncate text-[11px] font-bold uppercase tracking-wider text-text-sub">
+                {label}
+              </p>
+              <p className={`mt-1.5 text-xl font-bold leading-none sm:text-2xl ${valueClass}`}>
+                {stats[key]}
+              </p>
             </div>
-          </div>
-          <div className={`mt-3 text-3xl font-black transition-transform duration-300 group-hover/stat:translate-x-0.5 ${valueClass}`}>
-            {stats[key]}
-          </div>
-        </div>
-      ))}
-    </div>
+            <div
+              className={`flex size-9 shrink-0 items-center justify-center rounded-xl ${iconClass}`}
+            >
+              <Icon className="size-4" aria-hidden="true" />
+            </div>
+          </button>
+        );
+      })}
+    </section>
   );
 }
 
