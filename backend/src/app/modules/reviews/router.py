@@ -1,6 +1,16 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Form, Path, Response, UploadFile, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    Path,
+    Query,
+    Response,
+    UploadFile,
+    status,
+)
 from sqlalchemy.orm import Session
 
 from src.app.core.database import get_db
@@ -8,25 +18,26 @@ from src.app.core.deps import (
     get_current_user,
     get_current_user_id,
     get_optional_current_user,
-    require_any_role,
 )
 from src.app.core.response import ApiResponse, success_response
+from src.app.modules.reviews.admin_router import admin_review_router
+from src.app.modules.reviews.my_order_item_service import MyOrderItemReviewService
 from src.app.modules.reviews.schema import (
     CreateReviewRequest,
+    MyOrderItemReviewsResponse,
+    MyOrderItemReviewState,
     ProductReviewListResponse,
     ReviewEligibilityResponse,
     ReviewQueryParams,
     ReviewResponse,
     UpdateReviewRequest,
-    UpdateReviewStatusRequest,
 )
 from src.app.modules.reviews.service import ReviewService
 from src.app.modules.users.model import User
 
-router = APIRouter(tags=["Reviews"])
+customer_router = APIRouter(tags=["Reviews"])
 
 PRIVILEGED_REVIEW_ROLES = {"ADMIN", "STAFF"}
-admin_or_staff = require_any_role(["ADMIN", "STAFF"])
 
 
 def _is_privileged_user(user: User | None) -> bool:
@@ -36,7 +47,7 @@ def _is_privileged_user(user: User | None) -> bool:
     return user.role.code.upper() in PRIVILEGED_REVIEW_ROLES
 
 
-@router.post(
+@customer_router.post(
     "/reviews",
     response_model=ApiResponse[ReviewResponse],
     status_code=status.HTTP_201_CREATED,
@@ -69,10 +80,31 @@ async def create_review(
         payload=payload,
         images=images,
     )
-    return success_response(data=review, message="Tạo đánh giá sản phẩm thành công")
+    return success_response(
+        data=ReviewResponse.model_validate(review),
+        message="Tạo đánh giá sản phẩm thành công",
+    )
 
 
-@router.get(
+@customer_router.get(
+    "/reviews/my-order-items",
+    response_model=ApiResponse[MyOrderItemReviewsResponse],
+    summary="Danh sách sản phẩm trong đơn hàng cần/đã đánh giá của tôi",
+)
+def get_my_order_items(
+    state: MyOrderItemReviewState = MyOrderItemReviewState.PENDING,
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    db: Session = Depends(get_db),
+    user_id: UUID = Depends(get_current_user_id),
+) -> ApiResponse[MyOrderItemReviewsResponse]:
+    result = MyOrderItemReviewService.list_items(db, user_id, state, page, page_size)
+    return success_response(
+        data=result, message="Lấy danh sách sản phẩm đánh giá thành công"
+    )
+
+
+@customer_router.get(
     "/products/{product_id}/reviews",
     response_model=ApiResponse[ProductReviewListResponse],
     status_code=status.HTTP_200_OK,
@@ -99,7 +131,7 @@ def get_product_reviews(
     return success_response(data=result, message="Lấy danh sách đánh giá thành công")
 
 
-@router.get(
+@customer_router.get(
     "/products/{product_id}/review-eligibility",
     response_model=ApiResponse[ReviewEligibilityResponse],
     status_code=status.HTTP_200_OK,
@@ -122,7 +154,7 @@ def get_product_review_eligibility(
     )
 
 
-@router.get(
+@customer_router.get(
     "/order-items/{order_item_id}/review",
     response_model=ApiResponse[ReviewResponse | None],
     status_code=status.HTTP_200_OK,
@@ -139,10 +171,13 @@ def get_order_item_review(
         user_id=user_id,
         order_item_id=order_item_id,
     )
-    return success_response(data=review, message="Lấy chi tiết đánh giá thành công")
+    return success_response(
+        data=ReviewResponse.model_validate(review) if review else None,
+        message="Lấy chi tiết đánh giá thành công",
+    )
 
 
-@router.patch(
+@customer_router.patch(
     "/reviews/{review_id}",
     response_model=ApiResponse[ReviewResponse],
     status_code=status.HTTP_200_OK,
@@ -151,7 +186,9 @@ def get_order_item_review(
 )
 async def update_review(
     review_id: int = Path(..., gt=0, description="ID đánh giá"),
-    rating: int | None = Form(default=None, ge=1, le=5, description="Số sao mới (1 đến 5)"),
+    rating: int | None = Form(
+        default=None, ge=1, le=5, description="Số sao mới (1 đến 5)"
+    ),
     comment: str | None = Form(
         default=None,
         max_length=500,
@@ -180,34 +217,13 @@ async def update_review(
         payload=payload,
         new_images=new_images,
     )
-    return success_response(data=updated_review, message="Cập nhật đánh giá thành công")
-
-
-@router.patch(
-    "/reviews/{review_id}/status",
-    response_model=ApiResponse[ReviewResponse],
-    status_code=status.HTTP_200_OK,
-    summary="Ẩn / Hiện đánh giá (Admin / Staff)",
-    description="Admin hoặc Staff ẩn/hiện đánh giá trực tiếp từ trang sản phẩm hoặc đơn hàng và cập nhật lại rating sản phẩm.",
-)
-def update_review_status(
-    payload: UpdateReviewStatusRequest,
-    review_id: int = Path(..., gt=0, description="ID đánh giá"),
-    db: Session = Depends(get_db),
-    _: User = Depends(admin_or_staff),
-) -> ApiResponse[ReviewResponse]:
-    updated_review = ReviewService.update_review_status(
-        db=db,
-        review_id=review_id,
-        payload=payload,
-    )
     return success_response(
-        data=updated_review,
-        message="Cập nhật trạng thái đánh giá thành công",
+        data=ReviewResponse.model_validate(updated_review),
+        message="Cập nhật đánh giá thành công",
     )
 
 
-@router.delete(
+@customer_router.delete(
     "/reviews/{review_id}",
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Xóa đánh giá sản phẩm",
@@ -225,3 +241,8 @@ async def delete_review(
         is_privileged=_is_privileged_user(current_user),
     )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+router = APIRouter()
+router.include_router(customer_router)
+router.include_router(admin_review_router)

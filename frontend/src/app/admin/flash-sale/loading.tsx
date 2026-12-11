@@ -1,4 +1,4 @@
-import { CampaignListLoading } from "@/features/flash-sale/components/admin/shared/CampaignListLoading";
+﻿import { CampaignListLoading } from "@/features/admin/flash-sale/components/shared/CampaignListLoading";
 
 export default function FlashSaleLoading() {
   return (

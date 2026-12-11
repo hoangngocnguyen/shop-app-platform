@@ -11,6 +11,7 @@ export const ROUTES = {
     PROFILE: '/user/profile',
     ADDRESS: '/user/shipping-address',
     ORDERS: '/user/orders',
+    REVIEWS: '/user/reviews',
   },
   ABOUT: {
     FAQ: '/about/faq',
@@ -26,7 +27,7 @@ export const ROUTES = {
     TOPIC: (topic: string) => `/posts/${topic}`,
     DETAIL: (topic: string, slug: string) => `/posts/${topic}/${slug}`,
   },
-  CART: '/user/cart',
+  CART: '/cart',
   FLASH_SALE: '/flash-sale',
   CHECKOUT: '/checkout',
   CHECKOUT_TEST: '/checkout/test',
@@ -50,3 +51,26 @@ export const ROUTES = {
     ORDERS: '/shipper/orders',
   },
 } as const;
+
+
+/**
+ * Tiêu đề chuẩn cho các trang thuộc khu vực tài khoản người dùng (/user/*).
+ */
+export const USER_PAGE_TITLES = {
+  ORDERS: "Lịch sử đơn hàng",
+  REVIEWS: "Đánh giá sản phẩm",
+  PROFILE: "Hồ sơ cá nhân",
+  ADDRESS: "Địa chỉ giao hàng",
+  CART: "Giỏ hàng",
+} as const;
+
+/**
+ * Ánh xạ đường dẫn sang nhãn hiển thị tự động trên thanh Breadcrumb của UserLayout.
+ */
+export const USER_ROUTE_LABELS: Record<string, string> = {
+  [ROUTES.USER.ORDERS]: USER_PAGE_TITLES.ORDERS,
+  [ROUTES.USER.REVIEWS]: USER_PAGE_TITLES.REVIEWS,
+  [ROUTES.USER.PROFILE]: USER_PAGE_TITLES.PROFILE,
+  [ROUTES.USER.ADDRESS]: USER_PAGE_TITLES.ADDRESS,
+  [ROUTES.CART]: USER_PAGE_TITLES.CART,
+};

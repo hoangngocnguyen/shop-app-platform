@@ -1,4 +1,8 @@
 export type ReviewStatus = "VISIBLE" | "HIDDEN";
+export enum MyOrderItemReviewState {
+  PENDING = "PENDING",
+  REVIEWED = "REVIEWED",
+}
 
 export interface ReviewQueryParams {
   rating?: number;
@@ -97,4 +101,28 @@ export interface OrderReviewsResponse {
 export interface ReviewEligibilityResponse {
   can_review: boolean;
   order_item_id?: number | null;
+}
+
+export interface MyOrderItemReview {
+  order_item_id: number;
+  order_id: string;
+  order_status: string;
+  product_id: number;
+  product_name: string;
+  product_image: string | null;
+  quantity: number;
+  unit_price: string | number;
+  review: ReviewResponse | null;
+}
+
+export interface MyOrderItemReviewsResponse {
+  items: MyOrderItemReview[];
+  state: MyOrderItemReviewState;
+  page: number;
+  page_size: number;
+  total_elements: number;
+  total_pages: number;
+  pending_count: number;
+  reviewed_count: number;
+  my_review_count: number;
 }

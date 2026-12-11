@@ -464,3 +464,48 @@ def test_concurrency_anti_oversell_postgres_fallback(tmp_path):
         prod_row = db.get(Product, product_id)
         assert fs_row.flash_sold == 5
         assert prod_row.quantity == 45
+
+
+def test_create_campaign_invalid_date_range_returns_422_with_cors():
+    from fastapi.testclient import TestClient
+
+    from src.app.core.database import get_db
+    from src.app.main import app
+    from src.app.modules.flash_sales.admin_router import admin_flash_sale_router
+
+    SessionLocal, _ = _make_session_factory()
+
+    def override_get_db():
+        with SessionLocal() as db:
+            yield db
+
+    # Override require_role("ADMIN") dependency attached on admin_flash_sale_router
+    admin_dep = admin_flash_sale_router.dependencies[0].dependency
+    app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[admin_dep] = lambda: None
+
+    try:
+        client = TestClient(app, raise_server_exceptions=True)
+        now = datetime.now(UTC)
+        response = client.post(
+            "/api/v1/admin/flash-sales/campaigns",
+            headers={"Origin": "http://localhost:3000"},
+            data={
+                "name": "Test invalid date range",
+                "start_at": (now + timedelta(hours=2)).isoformat(),
+                "end_at": (now + timedelta(hours=1)).isoformat(),
+                "is_active": "true",
+            },
+        )
+        assert response.status_code == 422
+        assert response.headers.get("access-control-allow-origin") == "http://localhost:3000"
+        body = response.json()
+        assert body["success"] is False
+        assert body["error_code"] == "VALIDATION_ERROR"
+        assert body["message"] == "Thời gian kết thúc phải lớn hơn thời gian bắt đầu"
+        assert (
+            body["errors"]["request"]
+            == "Thời gian kết thúc phải lớn hơn thời gian bắt đầu"
+        )
+    finally:
+        app.dependency_overrides.clear()

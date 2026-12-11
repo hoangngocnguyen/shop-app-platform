@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { Edit3, Loader2, Star, Trash2 } from "lucide-react";
+import React, { useState } from "react";
+import { Edit3, Star, Trash2 } from "lucide-react";
 import { useReviewStore } from "../stores";
 import type { ReviewResponse } from "../types";
 import { ReviewFormModal } from "./ReviewFormModal";
@@ -11,26 +11,26 @@ interface OrderItemReviewActionProps {
   orderStatus: string;
   productName?: string;
   initialReview?: ReviewResponse | null;
-  hasInitialReview?: boolean;
+  onReviewChange?: (review: ReviewResponse | null) => void;
+  variant?: "inline" | "card";
 }
 
-const REVIEWABLE_STATUSES = new Set(["COMPLETED", "DELIVERED"]);
+const REVIEWABLE_STATUSES = new Set(["COMPLETED"]);
 
 export function OrderItemReviewAction({
   orderItemId,
   orderStatus,
   productName,
   initialReview = null,
-  hasInitialReview = false,
+  onReviewChange,
+  variant = "inline",
 }: OrderItemReviewActionProps) {
   const {
     orderItemReviews,
     isSubmitting,
-    fetchOrderItemReview,
     deleteReview,
   } = useReviewStore();
 
-  const [isChecking, setIsChecking] = useState<boolean>(false);
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
 
   const isReviewable = REVIEWABLE_STATUSES.has(orderStatus);
@@ -42,51 +42,35 @@ export function OrderItemReviewAction({
     ? (orderItemReviews[orderItemId] ?? null)
     : initialReview;
 
-  useEffect(() => {
-    if (!isReviewable || hasInitialReview || hasCached) {
-      setIsChecking(false);
-      return;
-    }
-    let active = true;
-    setIsChecking(true);
-    fetchOrderItemReview(orderItemId).finally(() => {
-      if (active) setIsChecking(false);
-    });
-    return () => {
-      active = false;
-    };
-  }, [
-    isReviewable,
-    hasInitialReview,
-    hasCached,
-    orderItemId,
-    fetchOrderItemReview,
-  ]);
-
   if (!isReviewable) return null;
 
   const handleDelete = async () => {
     if (!existingReview) return;
     if (!window.confirm("Bạn có chắc muốn xóa đánh giá này?")) return;
-    await deleteReview(existingReview.review_id, orderItemId);
+    if (await deleteReview(existingReview.review_id, orderItemId)) {
+      onReviewChange?.(null);
+    }
+  };
+
+  const handleModalSuccess = () => {
+    const latestReview =
+      useReviewStore.getState().orderItemReviews[orderItemId] ?? null;
+    onReviewChange?.(latestReview);
   };
 
   return (
-    <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-surface-border/50 pt-2">
-      {isChecking && !hasCached && !hasInitialReview ? (
-        <span className="inline-flex items-center gap-1.5 text-xs text-text-muted">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          Đang kiểm tra đánh giá...
-        </span>
-      ) : existingReview ? (
+    <div className={variant === "card" ? "flex flex-wrap items-center justify-end gap-2" : "mt-2.5 flex flex-wrap items-center gap-2 border-t border-surface-border/50 pt-2"}>
+      {existingReview ? (
         <>
-          <div className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
-            <span>Đã đánh giá</span>
-            <span className="inline-flex items-center gap-0.5 font-semibold">
-              {existingReview.rating}
-              <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
-            </span>
-          </div>
+          {variant !== "card" && (
+            <div className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+              <span>Đã đánh giá</span>
+              <span className="inline-flex items-center gap-0.5 font-semibold">
+                {existingReview.rating}
+                <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+              </span>
+            </div>
+          )}
 
           {existingReview.edit_count < 1 ? (
             <button
@@ -130,6 +114,7 @@ export function OrderItemReviewAction({
         orderItemId={orderItemId}
         productName={productName}
         existingReview={existingReview}
+        onSuccess={handleModalSuccess}
       />
     </div>
   );

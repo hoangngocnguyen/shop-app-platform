@@ -42,7 +42,7 @@ class FlashSaleCampaignCreate(BaseModel):
     @model_validator(mode="after")
     def validate_dates(self) -> "FlashSaleCampaignCreate":
         if self.end_at <= self.start_at:
-            raise ValueError("end_at phải lớn hơn start_at")
+            raise ValueError("Thời gian kết thúc phải lớn hơn thời gian bắt đầu")
         return self
 
 
@@ -69,7 +69,7 @@ class FlashSaleSlotCreate(BaseModel):
     @model_validator(mode="after")
     def validate_dates(self) -> "FlashSaleSlotCreate":
         if self.end_at <= self.start_at:
-            raise ValueError("end_at phải lớn hơn start_at")
+            raise ValueError("Thời gian kết thúc phải lớn hơn thời gian bắt đầu")
         return self
 
 
@@ -123,7 +123,7 @@ class FlashSaleCampaignClone(BaseModel):
     @model_validator(mode="after")
     def validate_dates(self) -> "FlashSaleCampaignClone":
         if self.end_at <= self.start_at:
-            raise ValueError("end_at phải lớn hơn start_at")
+            raise ValueError("Thời gian kết thúc phải lớn hơn thời gian bắt đầu")
         return self
 
 

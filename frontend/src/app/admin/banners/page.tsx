@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { confirm } from "@/common/stores/useConfirmStore";
+import { toast } from "@/common/stores/useToastStore";
 import { AdminBannerHeader } from "@/features/banners/components/admin/AdminBannerHeader";
 import { AdminBannerList } from "@/features/banners/components/admin/AdminBannerList";
 import { BannerPreviewModal } from "@/features/banners/components/admin/BannerPreviewModal";
@@ -41,7 +43,7 @@ export default function AdminBannersPage() {
     () => banners.filter((banner) => banner.is_active).length,
     [banners]
   );
-  const disabled = banners.filter((banner) => !banner.is_active).length;
+  const disabled = banners.length - running;
 
   const loadBanners = useCallback(async () => {
     setLoading(true);
@@ -87,12 +89,7 @@ export default function AdminBannersPage() {
     setPreviewBanners([]);
     setPreviewIndex(0);
     try {
-      const firstPage = await fetchAdminBanners(
-        1,
-        PREVIEW_PAGE_SIZE,
-        "",
-        isActive
-      );
+      const firstPage = await fetchAdminBanners(1, PREVIEW_PAGE_SIZE, "", isActive);
       const allBanners = [...firstPage.items];
       const pages = Math.ceil(firstPage.total / PREVIEW_PAGE_SIZE);
       for (let currentPage = 2; currentPage <= pages; currentPage += 1) {
@@ -135,32 +132,73 @@ export default function AdminBannersPage() {
     setError("");
     try {
       await toggleBannerActive(banner.id, !banner.is_active);
+      toast.success(banner.is_active ? "Đã tạm tắt banner" : "Đã kích hoạt banner");
       await loadBanners();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Không thể đổi trạng thái banner");
+      const message = err instanceof Error ? err.message : "Không thể đổi trạng thái banner";
+      setError(message);
+      toast.error(message);
       setLoading(false);
     }
   };
 
   const handleDelete = async (banner: AdminBanner) => {
-    if (!window.confirm(`Bạn có chắc muốn xóa banner "${banner.title}"?`)) return;
+    const accepted = await confirm({
+      title: "Xóa vĩnh viễn banner",
+      message: `Bạn có chắc muốn xóa “${banner.title}”? Thao tác này không thể hoàn tác.`,
+      confirmText: "Xóa vĩnh viễn",
+      variant: "danger",
+    });
+    if (!accepted) return;
+
     setLoading(true);
     setError("");
     try {
       await deleteBanner(banner.id);
+      toast.success("Đã xóa banner");
       await loadBanners();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Không thể xóa banner");
+      const message = err instanceof Error ? err.message : "Không thể xóa banner";
+      setError(message);
+      toast.error(message);
       setLoading(false);
     }
   };
 
   return (
-    <main className="mx-auto px-4 pt-2 pb-8 md:pt-3 md:pb-10 space-y-6">
+    <div className="space-y-5 animate-in fade-in duration-300">
+      {error && (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-3 rounded-xl border border-status-error/20 bg-status-error-bg px-4 py-3 text-sm text-status-error"
+        >
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={() => setError("")}
+            className="text-xs font-bold underline underline-offset-2"
+          >
+            Đóng
+          </button>
+        </div>
+      )}
+
       <AdminBannerHeader
         total={total}
         running={running}
         disabled={disabled}
+        position={position}
+        isActive={isActive}
+        onPositionChange={(value) => {
+          setLoading(true);
+          setPage(1);
+          setPosition(value);
+        }}
+        onActiveChange={(value) => {
+          setLoading(true);
+          setPage(1);
+          setIsActive(value);
+        }}
         onCreate={openCreateForm}
         onPreview={() => void openPreview()}
       />
@@ -227,6 +265,6 @@ export default function AdminBannersPage() {
           onDeviceChange={setPreviewDevice}
         />
       )}
-    </main>
+    </div>
   );
 }

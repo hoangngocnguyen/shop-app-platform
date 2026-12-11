@@ -42,9 +42,12 @@ export function ReviewFormModal({
   const [keptUrls, setKeptUrls] = useState<string[]>([]);
   const [newFiles, setNewFiles] = useState<File[]>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
+    // Reset form state when the modal opens with a different review.
+    /* eslint-disable react-hooks/set-state-in-effect */
     if (existingReview) {
       setRating(existingReview.rating);
       setComment(existingReview.comment ?? "");
@@ -58,6 +61,8 @@ export function ReviewFormModal({
     }
     setHoverRating(0);
     setErrorMsg(null);
+    setUploadProgress(null);
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, [isOpen, existingReview]);
 
   const previewUrls = useMemo(() => {
@@ -123,22 +128,24 @@ export function ReviewFormModal({
     }
 
     setErrorMsg(null);
+    setUploadProgress(newFiles.length > 0 ? 0 : null);
     try {
       let result: ReviewResponse | null = null;
+      const reportUploadProgress = (percent: number) => setUploadProgress(percent);
       if (isEditMode && existingReview) {
         result = await updateReview(existingReview.review_id, {
           rating,
           comment: comment.trim(),
           keep_image_urls: keptUrls,
           new_images: newFiles,
-        });
+        }, reportUploadProgress);
       } else {
         result = await createReview({
           order_item_id: orderItemId,
           rating,
           comment: comment.trim() || undefined,
           images: newFiles,
-        });
+        }, reportUploadProgress);
       }
 
       if (result) {
@@ -300,6 +307,36 @@ export function ReviewFormModal({
           </div>
         )}
 
+        {isSubmitting && (
+          <div className="space-y-2" role="status" aria-live="polite">
+            <div className="flex items-center gap-2 text-xs text-text-sub">
+              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-primary" aria-hidden="true" />
+              <span>
+                {uploadProgress === null
+                  ? "Đang gửi và lưu đánh giá..."
+                  : uploadProgress < 100
+                    ? `Đang tải ảnh lên... ${uploadProgress}%`
+                    : "Đã gửi ảnh. Đang xử lý và lưu đánh giá..."}
+              </span>
+            </div>
+            {uploadProgress !== null && uploadProgress < 100 && (
+              <div
+                role="progressbar"
+                aria-label="Tiến độ tải ảnh đánh giá"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={uploadProgress}
+                className="h-1.5 overflow-hidden rounded-full bg-surface-hover"
+              >
+                <div
+                  className="h-full rounded-full bg-primary transition-[width] duration-150"
+                  style={{ width: `${uploadProgress}%` }}
+                />
+              </div>
+            )}
+          </div>
+        )}
+
         <div className="flex items-center justify-end gap-2.5 border-t border-surface-border pt-3">
           <button
             type="button"
@@ -314,8 +351,14 @@ export function ReviewFormModal({
             disabled={isSubmitting}
             className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2 text-sm font-medium text-primary-contrast hover:bg-primary-hover disabled:opacity-50"
           >
-            {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
-            {isEditMode ? "Lưu thay đổi" : "Gửi đánh giá"}
+            {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+            {isSubmitting
+              ? uploadProgress !== null && uploadProgress < 100
+                ? `Đang tải ${uploadProgress}%`
+                : "Đang lưu..."
+              : isEditMode
+                ? "Lưu thay đổi"
+                : "Gửi đánh giá"}
           </button>
         </div>
       </form>
