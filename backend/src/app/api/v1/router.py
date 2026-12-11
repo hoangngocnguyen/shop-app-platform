@@ -27,6 +27,7 @@ from src.app.modules.reviews.router import router as reviews_router
 from src.app.modules.shipping_addresses.router import (
     router as shipping_addresses_router,
 )
+from src.app.modules.admin.stock_receipts.router import admin_stock_receipt_router
 from src.app.modules.users.router import router as users_router
 
 # Tạo router tổng cho v1
@@ -59,4 +60,5 @@ api_v1_router.include_router(chat_router)
 api_v1_router.include_router(email_router)
 api_v1_router.include_router(flash_sale_router)
 api_v1_router.include_router(admin_flash_sale_router)
+api_v1_router.include_router(admin_stock_receipt_router)
 api_v1_router.include_router(reviews_router)
