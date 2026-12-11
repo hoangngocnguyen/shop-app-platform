@@ -6,7 +6,7 @@ export default function Footer() {
         <footer className="border-t border-surface-border bg-surface-card mt-4 sm:mt-6">
             <div className="mx-auto max-w-7xl px-4 pt-8 pb-5 sm:px-6 sm:pt-10 sm:pb-6 lg:px-8">
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8 sm:gap-10">
-                    
+
                     {/* Cột 1: Về Shop */}
                     <div className="space-y-3">
                         <h4 className="text-sm font-bold text-text-main tracking-tight uppercase">
@@ -38,18 +38,40 @@ export default function Footer() {
 
                     {/* Cột 3: Hỗ trợ */}
                     <div className="space-y-3">
-                        <h4 className="text-sm font-bold text-text-main tracking-tight uppercase">
+                        <h4 className="text-sm font-bold tracking-tight text-text-main uppercase">
                             Hỗ trợ
                         </h4>
                         <ul className="space-y-2 text-xs text-text-sub">
                             <li>
-                                <Link href={ROUTES.ABOUT.FAQ} className="hover:text-primary transition-colors">
-                                    Hỏi đáp
+                                <Link
+                                    href={ROUTES.ABOUT.FAQ}
+                                    className="transition-colors hover:text-primary"
+                                >
+                                    Hỏi đáp (FAQ)
                                 </Link>
                             </li>
                             <li>
-                                <Link href={ROUTES.ABOUT.RETURN_POLICY} className="hover:text-primary transition-colors">
+                                <Link
+                                    href={ROUTES.ABOUT.SHIPPING}
+                                    className="transition-colors hover:text-primary"
+                                >
+                                    Chính sách giao hàng
+                                </Link>
+                            </li>
+                            <li>
+                                <Link
+                                    href={ROUTES.ABOUT.RETURN_POLICY}
+                                    className="transition-colors hover:text-primary"
+                                >
                                     Chính sách đổi trả
+                                </Link>
+                            </li>
+                            <li>
+                                <Link
+                                    href={ROUTES.ABOUT.TERM}
+                                    className="transition-colors hover:text-primary"
+                                >
+                                    Điều khoản sử dụng
                                 </Link>
                             </li>
                         </ul>
