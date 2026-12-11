@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { ArrowLeft, ArrowRight, FolderTree, Pencil, Trash2 } from "lucide-react";
+import { FolderTree, Pencil, Trash2 } from "lucide-react";
+import { Pagination } from "@/components/ui/Pagination";
 import type { CategoryStats } from "../types";
 
 const PAGE_SIZES = [10, 20, 50];
@@ -78,7 +79,6 @@ export function CategoryTable({
   const safeItems = items ?? [];
   const allSelected =
     safeItems.length > 0 && safeItems.every((c) => selected.has(c.category_id));
-  const displayTotalPages = Math.max(1, totalPages);
   const isInitialLoading = isLoading && safeItems.length === 0;
   const isEmpty = !isLoading && safeItems.length === 0;
 
@@ -281,48 +281,17 @@ export function CategoryTable({
         </div>
       )}
 
-      {/* Footer phân trang */}
-      <footer className="flex flex-col items-center justify-between gap-3 border-t border-surface-border bg-surface-bg px-4 py-3 text-xs text-text-sub sm:flex-row">
-        <span>
-          Trang <b className="text-text-main">{page}</b> /{" "}
-          <b className="text-text-main">{displayTotalPages}</b> · Tổng{" "}
-          <b className="text-text-main">{total}</b> danh mục
-        </span>
-        <div className="flex items-center gap-3">
-          <label className="flex items-center gap-2">
-            Mỗi trang
-            <select
-              value={pageSize}
-              onChange={(e) => onPageSizeChange(Number(e.target.value))}
-              className="cursor-pointer rounded-lg border border-surface-border bg-surface-card px-2 py-1.5 text-text-main outline-none focus:border-primary"
-            >
-              {PAGE_SIZES.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              disabled={isLoading || page <= 1}
-              onClick={() => onPageChange(page - 1)}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-surface-border bg-surface-card px-3 py-1.5 font-medium transition hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <ArrowLeft className="size-3.5" aria-hidden="true" /> Trước
-            </button>
-            <button
-              type="button"
-              disabled={isLoading || page >= displayTotalPages}
-              onClick={() => onPageChange(page + 1)}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-surface-border bg-surface-card px-3 py-1.5 font-medium transition hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Sau <ArrowRight className="size-3.5" aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-      </footer>
+      <Pagination
+        currentPage={page}
+        pageSize={pageSize}
+        totalItems={total}
+        totalPages={totalPages}
+        onPageChange={onPageChange}
+        onPageSizeChange={onPageSizeChange}
+        pageSizeOptions={PAGE_SIZES}
+        itemLabel="danh mục"
+        isLoading={isLoading}
+      />
     </section>
   );
 }

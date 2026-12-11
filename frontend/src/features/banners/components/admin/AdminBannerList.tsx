@@ -1,8 +1,6 @@
 "use client";
 
 import {
-  ArrowLeft,
-  ArrowRight,
   Calendar,
   ExternalLink,
   Image as ImageIcon,
@@ -13,6 +11,7 @@ import {
   Power,
   Trash2,
 } from "lucide-react";
+import { Pagination } from "@/components/ui/Pagination";
 import { AdminBanner, POSITION_LABELS } from "@/features/banners/types";
 import { AdminBannerRow } from "./AdminBannerRow";
 
@@ -270,32 +269,14 @@ export function AdminBannerList({
         </>
       )}
 
-      {/* Footer phân trang đồng bộ với PostsTable */}
-      <footer className="flex flex-col items-center justify-between gap-3 border-t border-surface-border bg-surface-bg px-4 py-3 text-xs text-text-sub sm:flex-row">
-        <span>
-          Trang <b className="text-text-main">{page}</b> /{" "}
-          <b className="text-text-main">{Math.max(1, totalPages)}</b> · Tổng{" "}
-          <b className="text-text-main">{total}</b> banner
-        </span>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            disabled={loading || page <= 1}
-            onClick={() => onPageChange(page - 1)}
-            className="inline-flex items-center gap-1 rounded-lg border border-surface-border bg-surface-card px-3 py-1.5 font-medium transition hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <ArrowLeft className="size-3.5" /> Trước
-          </button>
-          <button
-            type="button"
-            disabled={loading || page >= Math.max(1, totalPages)}
-            onClick={() => onPageChange(page + 1)}
-            className="inline-flex items-center gap-1 rounded-lg border border-surface-border bg-surface-card px-3 py-1.5 font-medium transition hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            Sau <ArrowRight className="size-3.5" />
-          </button>
-        </div>
-      </footer>
+      <Pagination
+        currentPage={page}
+        totalItems={total}
+        totalPages={totalPages}
+        onPageChange={onPageChange}
+        itemLabel="banner"
+        isLoading={loading}
+      />
     </section>
   );
 }

@@ -15,10 +15,10 @@ import {
   ProductFilters,
   ProductGrid,
   ProductModal,
-  ProductPagination,
   ProductStats,
   ProductTable,
 } from "@/features/admin/product/components";
+import { Pagination } from "@/components/ui/Pagination";
 import { toast } from "@/common/stores/useToastStore";
 
 export default function ProductManagementPage() {
@@ -304,7 +304,7 @@ export default function ProductManagementPage() {
           />
 
           {adminProducts && adminProducts.total > 0 && (
-            <ProductPagination
+            <Pagination
               currentPage={adminProducts.page}
               pageSize={adminProducts.page_size}
               totalItems={adminProducts.total}
@@ -314,6 +314,7 @@ export default function ProductManagementPage() {
                 setSelectedIds([]);
               }}
               onPageSizeChange={handlePageSizeChange}
+              itemLabel="sản phẩm"
               isLoading={isLoading}
             />
           )}
@@ -349,7 +350,7 @@ export default function ProductManagementPage() {
 
           {adminProducts && adminProducts.total > 0 && (
             <div className="w-full overflow-hidden rounded-2xl border border-surface-border bg-surface-card shadow-xs">
-              <ProductPagination
+              <Pagination
                 currentPage={adminProducts.page}
                 pageSize={adminProducts.page_size}
                 totalItems={adminProducts.total}
@@ -359,6 +360,7 @@ export default function ProductManagementPage() {
                   setSelectedIds([]);
                 }}
                 onPageSizeChange={handlePageSizeChange}
+                itemLabel="sản phẩm"
                 isLoading={isLoading}
               />
             </div>

@@ -1,6 +1,7 @@
 "use client";
 
-import { Archive, ArrowLeft, ArrowRight, FileText, Pencil, Send, Trash2, Undo2 } from "lucide-react";
+import { Archive, FileText, Pencil, Send, Trash2, Undo2 } from "lucide-react";
+import { Pagination } from "@/components/ui/Pagination";
 import { PostStatus, type AdminPostListItemResponse } from "../types";
 
 const STATUS_META = {
@@ -336,47 +337,17 @@ export function PostsTable({
         </>
       )}
 
-      {/* Footer phân trang */}
-      <footer className="flex flex-col items-center justify-between gap-3 border-t border-surface-border bg-surface-bg px-4 py-3 text-xs text-text-sub sm:flex-row">
-        <span>
-          Trang <b className="text-text-main">{page}</b> / <b className="text-text-main">{Math.max(1, totalPages)}</b> · Tổng{" "}
-          <b className="text-text-main">{total}</b> bài viết
-        </span>
-        <div className="flex items-center gap-3">
-          <label className="flex items-center gap-2">
-            Mỗi trang
-            <select
-              value={pageSize}
-              onChange={(event) => onPageSizeChange(Number(event.target.value))}
-              className="rounded-lg border border-surface-border bg-surface-card px-2 py-1.5 text-text-main outline-none focus:border-primary"
-            >
-              {[10, 20, 50, 100].map((size) => (
-                <option key={size} value={size}>
-                  {size}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              disabled={isLoading || page <= 1}
-              onClick={() => onPageChange(page - 1)}
-              className="inline-flex items-center gap-1 rounded-lg border border-surface-border bg-surface-card px-3 py-1.5 font-medium transition hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <ArrowLeft className="size-3.5" /> Trước
-            </button>
-            <button
-              type="button"
-              disabled={isLoading || page >= Math.max(1, totalPages)}
-              onClick={() => onPageChange(page + 1)}
-              className="inline-flex items-center gap-1 rounded-lg border border-surface-border bg-surface-card px-3 py-1.5 font-medium transition hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Sau <ArrowRight className="size-3.5" />
-            </button>
-          </div>
-        </div>
-      </footer>
+      <Pagination
+        currentPage={page}
+        pageSize={pageSize}
+        totalItems={total}
+        totalPages={totalPages}
+        onPageChange={onPageChange}
+        onPageSizeChange={onPageSizeChange}
+        pageSizeOptions={[10, 20, 50, 100]}
+        itemLabel="bài viết"
+        isLoading={isLoading}
+      />
     </section>
   );
 }
