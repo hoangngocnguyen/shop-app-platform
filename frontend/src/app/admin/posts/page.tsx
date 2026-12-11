@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
-import { Archive, FileText, PenLine, Send } from "lucide-react";
+import { useEffect, useState } from "react";
 import { confirm } from "@/common/stores/useConfirmStore";
 import { toast } from "@/common/stores/useToastStore";
 import { useAuthStore } from "@/features/auth/stores/useAuthStore";
@@ -19,9 +18,25 @@ const STATUS_LABEL: Record<PostStatus, string> = {
 
 export default function AdminPostsPage() {
   const {
-    posts, topics, selectedPost, total, page, pageSize, totalPages, isLoading, isSubmitting, error,
-    fetchTopics, fetchPosts, fetchPostById, createPost, updatePost, updatePostStatus, deletePost, restorePost,
-    clearError, clearSelectedPost,
+    posts,
+    topics,
+    total,
+    page,
+    pageSize,
+    totalPages,
+    isLoading,
+    isSubmitting,
+    error,
+    fetchTopics,
+    fetchPosts,
+    fetchPostById,
+    createPost,
+    updatePost,
+    updatePostStatus,
+    deletePost,
+    restorePost,
+    clearError,
+    clearSelectedPost,
   } = useAdminPostStore();
   const user = useAuthStore((state) => state.user);
   const isAdmin = user?.role?.code?.toUpperCase() === "ADMIN";
@@ -88,16 +103,18 @@ export default function AdminPostsPage() {
 
     if (editingPost) {
       const payload: UpdatePostRequest = { ...fields };
-      // Editors may keep an existing published/archived state, but may only request DRAFT/PENDING.
       if (isAdmin || values.status === PostStatus.DRAFT || values.status === PostStatus.PENDING) {
         payload.status = values.status;
       }
       result = await updatePost(editingPost.id, payload, file);
     } else {
-      result = await createPost({
-        ...fields,
-        status: values.status === PostStatus.PENDING ? PostStatus.PENDING : PostStatus.DRAFT,
-      }, file);
+      result = await createPost(
+        {
+          ...fields,
+          status: values.status === PostStatus.PENDING ? PostStatus.PENDING : PostStatus.DRAFT,
+        },
+        file
+      );
     }
 
     if (!result) {
@@ -125,7 +142,12 @@ export default function AdminPostsPage() {
   };
 
   const restore = async (postId: number) => {
-    const accepted = await confirm({ title: "Khôi phục bài viết", message: "Bài viết sẽ trở về trạng thái trước khi được lưu trữ.", confirmText: "Khôi phục", variant: "info" });
+    const accepted = await confirm({
+      title: "Khôi phục bài viết",
+      message: "Bài viết sẽ trở về trạng thái trước khi được lưu trữ.",
+      confirmText: "Khôi phục",
+      variant: "info",
+    });
     if (!accepted) return;
     const result = await restorePost(postId);
     if (result) toast.success("Đã khôi phục bài viết");
@@ -133,19 +155,36 @@ export default function AdminPostsPage() {
   };
 
   const remove = async (postId: number, title: string) => {
-    const accepted = await confirm({ title: "Xóa vĩnh viễn bài viết", message: `Bạn có chắc muốn xóa “${title}”? Thao tác này không thể hoàn tác.`, confirmText: "Xóa vĩnh viễn", variant: "danger" });
+    const accepted = await confirm({
+      title: "Xóa vĩnh viễn bài viết",
+      message: `Bạn có chắc muốn xóa “${title}”? Thao tác này không thể hoàn tác.`,
+      confirmText: "Xóa vĩnh viễn",
+      variant: "danger",
+    });
     if (!accepted) return;
     const result = await deletePost(postId);
     if (result) toast.success("Đã xóa bài viết");
     else toast.error(useAdminPostStore.getState().error ?? "Không thể xóa bài viết");
   };
 
-  const draftCount = posts.filter((post) => post.status === PostStatus.DRAFT).length;
-  const publishedCount = posts.filter((post) => post.status === PostStatus.PUBLISHED).length;
-  const archivedCount = posts.filter((post) => post.status === PostStatus.ARCHIVED).length;
-
   return (
-    <div className="mx-auto px-4 pt-2 pb-8 md:pt-3 md:pb-10 space-y-6">
+    <div className="space-y-5 animate-in fade-in duration-300">
+      {error && (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-3 rounded-xl border border-status-error/20 bg-status-error-bg px-4 py-3 text-sm text-status-error"
+        >
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={clearError}
+            className="text-xs font-bold underline underline-offset-2"
+          >
+            Đóng
+          </button>
+        </div>
+      )}
+
       <PostsToolbar
         total={total}
         topics={topics}
@@ -158,15 +197,6 @@ export default function AdminPostsPage() {
         onCreate={openCreate}
         onOpenTopics={() => setTopicManagerOpen(true)}
       />
-
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <SummaryCard icon={<FileText className="size-5" />} label="Tổng bài viết" value={total} tone="primary" />
-        <SummaryCard icon={<PenLine className="size-5" />} label="Bản nháp" value={draftCount} tone="warning" />
-        <SummaryCard icon={<Send className="size-5" />} label="Xuất bản" value={publishedCount} tone="success" />
-        <SummaryCard icon={<Archive className="size-5" />} label="Lưu trữ" value={archivedCount} tone="info" />
-      </section>
-
-      {error && <div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-status-error/20 bg-status-error-bg px-4 py-3 text-sm text-status-error"><span>{error}</span><button type="button" onClick={clearError} className="font-semibold underline">Đóng</button></div>}
 
       <PostsTable
         posts={posts}
@@ -206,14 +236,4 @@ export default function AdminPostsPage() {
       />
     </div>
   );
-}
-
-function SummaryCard({ icon, label, value, tone }: { icon: ReactNode; label: string; value: number; tone: "primary" | "warning" | "success" | "info" }) {
-  const colors = {
-    primary: "bg-primary-light text-primary",
-    warning: "bg-status-warning-bg text-status-warning",
-    success: "bg-status-success-bg text-status-success",
-    info: "bg-status-info-bg text-status-info",
-  };
-  return <div className="flex items-center gap-3 rounded-2xl border border-surface-border bg-surface-card p-3.5 shadow-xs"><div className={`flex size-10 items-center justify-center rounded-xl ${colors[tone]}`}>{icon}</div><div><p className="text-xs font-semibold text-text-muted">{label}</p><p className="mt-0.5 text-lg font-extrabold text-text-main">{value.toLocaleString("vi-VN")}</p></div></div>;
 }
