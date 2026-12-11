@@ -4,13 +4,12 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
-  ArrowLeft,
   ChevronDown,
   Loader2,
   MessageSquareText,
   Star,
 } from "lucide-react";
-import { ROUTES } from "@/constants/routes";
+import { ROUTES, USER_PAGE_TITLES } from "@/constants/routes";
 import { parseErrorMessage } from "@/lib/axios/parseError";
 import { OrderDetailModal } from "@/features/orders/components/OrderDetailModal";
 import { orderApi } from "@/features/orders/api";
@@ -112,7 +111,6 @@ export default function UserReviewsPage() {
         const isPendingTab = current.state === MyOrderItemReviewState.PENDING;
 
         if (isPendingTab && updatedReview) {
-          // Vừa đánh giá xong ở tab Chưa đánh giá -> gỡ khỏi list hiện tại & cập nhật badge
           return {
             ...current,
             items: current.items.filter((i) => i.order_item_id !== orderItemId),
@@ -123,7 +121,6 @@ export default function UserReviewsPage() {
         }
 
         if (!isPendingTab && !updatedReview) {
-          // Vừa xóa đánh giá ở tab Đã đánh giá -> gỡ khỏi list hiện tại & cập nhật badge
           return {
             ...current,
             items: current.items.filter((i) => i.order_item_id !== orderItemId),
@@ -134,7 +131,6 @@ export default function UserReviewsPage() {
         }
 
         if (!isPendingTab && updatedReview) {
-          // Sửa đánh giá ở tab Đã đánh giá -> cập nhật nội dung tại chỗ
           return {
             ...current,
             items: current.items.map((i) =>
@@ -191,87 +187,79 @@ export default function UserReviewsPage() {
   const isReviewedTab = state === MyOrderItemReviewState.REVIEWED;
 
   return (
-    <main className="min-h-screen bg-surface-bg px-4 py-6 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-5xl space-y-5">
-        {/* Header & Tabs */}
-        <div className="space-y-4">
-          <Link
-            href={ROUTES.USER.ORDERS}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-text-sub transition-colors hover:text-primary"
+    <>
+      <main className="mx-auto w-full max-w-7xl space-y-4 px-4 py-6 sm:space-y-5 sm:px-6 lg:px-8">
+        {/* Tiêu đề & Tabs lọc trạng thái */}
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-xl font-bold tracking-tight text-text-main sm:text-2xl">
+            {USER_PAGE_TITLES.REVIEWS}
+          </h1>
+
+          <div
+            className="inline-flex w-fit rounded-xl border border-surface-border bg-surface-card p-1"
+            role="group"
+            aria-label="Lọc theo trạng thái đánh giá"
           >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Đơn hàng của tôi
-          </Link>
-
-          <div className="flex flex-col justify-between gap-4 border-b border-surface-border pb-4 sm:flex-row sm:items-center">
-            <h1 className="text-xl font-bold tracking-tight text-text-main sm:text-2xl">
-              Đánh giá sản phẩm
-            </h1>
-
-            <div
-              className="inline-flex w-fit rounded-xl border border-surface-border bg-surface-card p-1"
-              role="group"
-              aria-label="Lọc theo trạng thái đánh giá"
+            <button
+              type="button"
+              aria-pressed={!isReviewedTab}
+              onClick={() => handleTabChange(MyOrderItemReviewState.PENDING)}
+              className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
+                !isReviewedTab
+                  ? "bg-primary text-primary-contrast"
+                  : "text-text-sub hover:text-text-main"
+              }`}
             >
-              <button
-                type="button"
-                aria-pressed={!isReviewedTab}
-                onClick={() => handleTabChange(MyOrderItemReviewState.PENDING)}
-                className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition-all ${
+              Chưa đánh giá
+              <span
+                className={`rounded-full px-1.5 py-0.5 text-xs ${
                   !isReviewedTab
-                    ? "bg-primary text-primary-contrast shadow-xs"
-                    : "text-text-sub hover:text-text-main"
+                    ? "bg-white/20 text-primary-contrast"
+                    : "bg-surface-bg text-text-sub"
                 }`}
               >
-                Chưa đánh giá
-                <span
-                  className={`rounded-full px-1.5 py-0.5 text-xs ${
-                    !isReviewedTab
-                      ? "bg-white/20 text-primary-contrast"
-                      : "bg-surface-bg text-text-sub"
-                  }`}
-                >
-                  {pendingCount}
-                </span>
-              </button>
+                {pendingCount}
+              </span>
+            </button>
 
-              <button
-                type="button"
-                aria-pressed={isReviewedTab}
-                onClick={() => handleTabChange(MyOrderItemReviewState.REVIEWED)}
-                className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition-all ${
+            <button
+              type="button"
+              aria-pressed={isReviewedTab}
+              onClick={() => handleTabChange(MyOrderItemReviewState.REVIEWED)}
+              className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
+                isReviewedTab
+                  ? "bg-primary text-primary-contrast"
+                  : "text-text-sub hover:text-text-main"
+              }`}
+            >
+              Đã đánh giá
+              <span
+                className={`rounded-full px-1.5 py-0.5 text-xs ${
                   isReviewedTab
-                    ? "bg-primary text-primary-contrast shadow-xs"
-                    : "text-text-sub hover:text-text-main"
+                    ? "bg-white/20 text-primary-contrast"
+                    : "bg-surface-bg text-text-sub"
                 }`}
               >
-                Đã đánh giá
-                <span
-                  className={`rounded-full px-1.5 py-0.5 text-xs ${
-                    isReviewedTab
-                      ? "bg-white/20 text-primary-contrast"
-                      : "bg-surface-bg text-text-sub"
-                  }`}
-                >
-                  {reviewedCount}
-                </span>
-              </button>
-            </div>
+                {reviewedCount}
+              </span>
+            </button>
           </div>
         </div>
 
         {/* Thông báo lỗi */}
         {error && !result && (
           <div
-            className="flex items-center gap-3 rounded-xl border border-status-error/25 bg-status-error-bg px-4 py-3 text-sm text-status-error"
+            className="flex items-center justify-between gap-3 rounded-lg border border-status-error/25 bg-status-error-bg p-3.5 text-xs text-status-error sm:text-sm"
             role="alert"
           >
-            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className="flex-1">{error}</span>
+            <div className="flex items-center gap-2">
+              <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{error}</span>
+            </div>
             <button
               type="button"
               onClick={handleReload}
-              className="font-semibold underline underline-offset-2"
+              className="shrink-0 rounded-lg bg-status-error px-3 py-1 text-xs font-medium text-white transition-opacity hover:opacity-90"
             >
               Thử lại
             </button>
@@ -280,7 +268,7 @@ export default function UserReviewsPage() {
 
         {/* Danh sách đơn & sản phẩm */}
         {isLoading && !result ? (
-          <div className="flex min-h-52 items-center justify-center rounded-xl border border-surface-border bg-surface-card text-sm text-text-sub">
+          <div className="flex min-h-52 items-center justify-center rounded-xl border border-surface-border bg-surface-card text-xs text-text-sub sm:text-sm">
             <Loader2
               className="mr-2 h-4 w-4 animate-spin text-primary"
               aria-hidden="true"
@@ -311,7 +299,7 @@ export default function UserReviewsPage() {
                   type="button"
                   disabled={isLoadingMore}
                   onClick={() => void handleLoadMore()}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-surface-border bg-surface-card px-4 text-sm font-medium text-text-main transition-colors hover:border-primary/40 hover:text-primary disabled:opacity-60"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-surface-border bg-surface-card px-4 text-xs font-medium text-text-main transition-colors hover:border-primary/40 hover:text-primary disabled:opacity-60 sm:text-sm"
                 >
                   {isLoadingMore ? (
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -340,14 +328,14 @@ export default function UserReviewsPage() {
             {!isReviewedTab && (
               <Link
                 href={ROUTES.USER.ORDERS}
-                className="mt-4 inline-flex h-9 items-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-contrast transition-colors hover:bg-primary-hover"
+                className="mt-4 inline-flex h-9 items-center rounded-lg bg-primary px-4 text-xs font-semibold text-primary-contrast transition-colors hover:bg-primary-hover sm:text-sm"
               >
-                Quay lại đơn hàng
+                Xem đơn hàng
               </Link>
             )}
           </div>
         )}
-      </div>
+      </main>
 
       <ReviewImageViewerModal
         viewer={imageViewer}
@@ -368,6 +356,6 @@ export default function UserReviewsPage() {
         order={selectedOrder}
         loading={isOrderDetailLoading}
       />
-    </main>
+    </>
   );
 }

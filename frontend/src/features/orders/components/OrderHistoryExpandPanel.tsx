@@ -168,7 +168,6 @@ export function OrderHistoryExpandPanel({ order, loading = false }: OrderHistory
                                                 orderStatus={order.status}
                                                 productName={item.product_name}
                                                 initialReview={item.review}
-                                                hasInitialReview={item.review !== undefined}
                                             />
                                         )}
                                     </div>
