@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import { CheckCircle2, Clock, XCircle } from "lucide-react";
 import type { StockReceiptStatus } from "../types";
 
 interface StockReceiptStatusBadgeProps {
@@ -10,25 +9,19 @@ interface StockReceiptStatusBadgeProps {
 
 const STATUS_CONFIG: Record<
   StockReceiptStatus,
-  { label: string; className: string; icon: React.ComponentType<{ className?: string }> }
+  { label: string; className: string }
 > = {
   DRAFT: {
     label: "Nháp",
-    className:
-      "bg-amber-500/10 text-amber-600 border-amber-500/25 dark:text-amber-400",
-    icon: Clock,
+    className: "bg-amber-50 text-amber-700",
   },
   COMPLETED: {
     label: "Hoàn thành",
-    className:
-      "bg-emerald-500/10 text-emerald-600 border-emerald-500/25 dark:text-emerald-400",
-    icon: CheckCircle2,
+    className: "bg-emerald-50 text-emerald-700",
   },
   CANCELLED: {
     label: "Đã hủy",
-    className:
-      "bg-rose-500/10 text-rose-600 border-rose-500/25 dark:text-rose-400",
-    icon: XCircle,
+    className: "bg-rose-50 text-rose-700",
   },
 };
 
@@ -36,14 +29,12 @@ export const StockReceiptStatusBadge: React.FC<StockReceiptStatusBadgeProps> = (
   status,
 }) => {
   const cfg = STATUS_CONFIG[status] ?? STATUS_CONFIG.DRAFT;
-  const Icon = cfg.icon;
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${cfg.className}`}
+      className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold ${cfg.className}`}
     >
-      <Icon className="w-3.5 h-3.5" />
-      <span>{cfg.label}</span>
+      {cfg.label}
     </span>
   );
 };

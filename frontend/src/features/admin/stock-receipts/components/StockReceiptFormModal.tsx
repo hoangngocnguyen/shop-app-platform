@@ -22,7 +22,11 @@ import type {
   StockReceiptPatch,
 } from "../types";
 import { QuickCreateProductModal } from "./QuickCreateProductModal";
-import { formatPrice } from "@/common/utils/formatPrice";
+import {
+  formatPrice,
+  formatDotCurrency,
+  parseDotCurrency,
+} from "@/common/utils/formatPrice";
 import { useDebounce } from "@/hooks/useDebounce";
 
 interface DraftReceiptItem {
@@ -84,9 +88,6 @@ const StockReceiptFormBody: React.FC<FormBodyProps> = ({
 }) => {
   const isEditMode = Boolean(receiptToEdit);
 
-  const [receiptCode, setReceiptCode] = useState(
-    receiptToEdit?.receipt_code ?? ""
-  );
   const [supplierName, setSupplierName] = useState(
     receiptToEdit?.supplier_name ?? ""
   );
@@ -229,7 +230,7 @@ const StockReceiptFormBody: React.FC<FormBodyProps> = ({
     if (!validItems) return;
 
     await onCreate({
-      receipt_code: receiptCode.trim() || null,
+      receipt_code: null,
       supplier_name: supplierName.trim(),
       status: targetStatus,
       note: note.trim() || null,
@@ -257,7 +258,7 @@ const StockReceiptFormBody: React.FC<FormBodyProps> = ({
         onClick={onClose}
       >
         <div
-          className="w-full max-w-4xl bg-surface-card border border-surface-border rounded-2xl shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col"
+          className="w-full max-w-6xl bg-surface-card border border-surface-border rounded-2xl shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
@@ -272,9 +273,6 @@ const StockReceiptFormBody: React.FC<FormBodyProps> = ({
                     ? `Chỉnh sửa phiếu nhập ${receiptToEdit?.receipt_code}`
                     : "Tạo phiếu nhập kho mới"}
                 </h2>
-                <p className="text-xs text-text-muted">
-                  Nhập sản phẩm theo lô để cập nhật tồn kho có kiểm soát
-                </p>
               </div>
             </div>
             <button
@@ -296,225 +294,247 @@ const StockReceiptFormBody: React.FC<FormBodyProps> = ({
             )}
 
             {/* Metadata Row */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-text-main mb-1.5">
-                  Mã phiếu nhập
-                </label>
-                <input
-                  type="text"
-                  value={receiptCode}
-                  disabled={isEditMode}
-                  onChange={(e) => setReceiptCode(e.target.value)}
-                  placeholder="Tự động tạo khi lưu"
-                  className="w-full px-3.5 py-2.5 text-sm bg-surface-bg border border-surface-border rounded-xl text-text-main outline-none focus:border-primary disabled:opacity-60 font-mono"
-                />
-              </div>
-
-              <div className="sm:col-span-2">
                 <label className="block text-xs font-semibold text-text-main mb-1.5">
                   Nhà cung cấp / Đối tác{" "}
                   <span className="text-status-error">*</span>
                 </label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    value={supplierName}
+                    onChange={(e) => setSupplierName(e.target.value)}
+                    placeholder="VD: Công ty TNHH Phân Phối ABC"
+                    className="w-full pl-3.5 pr-9 py-2 text-sm bg-surface-bg border border-surface-border rounded-xl text-text-main outline-none focus:border-primary"
+                  />
+                  {supplierName && (
+                    <button
+                      type="button"
+                      onClick={() => setSupplierName("")}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-main cursor-pointer"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-text-main mb-1.5">
+                  Ghi chú lô hàng
+                </label>
                 <input
                   type="text"
-                  value={supplierName}
-                  onChange={(e) => setSupplierName(e.target.value)}
-                  placeholder="VD: Công ty TNHH Phân Phối ABC"
-                  className="w-full px-3.5 py-2.5 text-sm bg-surface-bg border border-surface-border rounded-xl text-text-main outline-none focus:border-primary"
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  placeholder="Ghi chú thêm về đợt nhập hàng..."
+                  className="w-full px-3.5 py-2 text-sm bg-surface-bg border border-surface-border rounded-xl text-text-main outline-none focus:border-primary"
                 />
               </div>
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-text-main mb-1.5">
-                Ghi chú lô hàng
-              </label>
-              <textarea
-                rows={2}
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder="Ghi chú thêm về đợt nhập hàng..."
-                className="w-full px-3.5 py-2 text-sm bg-surface-bg border border-surface-border rounded-xl text-text-main outline-none focus:border-primary resize-none"
-              />
-            </div>
+            {/* Split 2-Column Workspace: Left = Product Catalog, Right = Receipt Items */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+              {/* Left Panel: Product Search & Quick Add */}
+              <div className="lg:col-span-5 bg-surface-bg/60 border border-surface-border rounded-2xl p-3.5 flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-text-main uppercase tracking-wider">
+                    Danh sách sản phẩm
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setIsQuickCreateOpen(true)}
+                    className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-primary/10 text-primary hover:bg-primary/15 border border-primary/20 transition-colors cursor-pointer shrink-0"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Thêm sản phẩm</span>
+                  </button>
+                </div>
 
-            {/* Product Search & Quick Add */}
-            <div className="bg-surface-bg/60 border border-surface-border rounded-2xl p-4 space-y-3">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                <div className="relative flex-1">
-                  <Search className="w-4 h-4 text-text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <div className="relative">
+                  <Search className="w-4 h-4 text-text-sub absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     value={productSearch}
                     onChange={(e) => setProductSearch(e.target.value)}
-                    placeholder="Tìm kiếm sản phẩm theo tên để thêm vào phiếu..."
-                    className="w-full pl-10 pr-3.5 py-2 text-sm bg-surface-card border border-surface-border rounded-xl text-text-main outline-none focus:border-primary"
+                    placeholder="Tìm theo tên sản phẩm..."
+                    className="w-full pl-9 pr-3 py-2 text-xs bg-surface-card border border-surface-border rounded-xl text-text-main outline-none focus:border-primary"
                   />
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setIsQuickCreateOpen(true)}
-                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-primary/10 text-primary hover:bg-primary/15 border border-primary/20 transition-colors cursor-pointer shrink-0"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>Thêm sản phẩm nhanh</span>
-                </button>
+
+                {/* Search Results */}
+                <div className="h-72 overflow-y-auto divide-y divide-surface-border rounded-xl border border-surface-border bg-surface-card">
+                  {isSearching ? (
+                    <div className="p-6 text-center text-xs text-text-sub flex items-center justify-center gap-2">
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Đang tìm sản phẩm...</span>
+                    </div>
+                  ) : searchResults.length === 0 ? (
+                    <div className="p-6 text-center text-xs text-text-sub">
+                      Không tìm thấy sản phẩm phù hợp. Bạn có thể bấm &quot;Thêm SP nhanh&quot;.
+                    </div>
+                  ) : (
+                    searchResults.map((product) => {
+                      const alreadyAdded = items.some(
+                        (i) => i.product_id === product.product_id
+                      );
+                      return (
+                        <div
+                          key={product.product_id}
+                          className="flex items-center justify-between gap-2.5 px-3 py-2.5 hover:bg-surface-bg/60 transition-colors"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            {product.image_src ? (
+                              <img
+                                src={product.image_src}
+                                alt={product.product_name}
+                                className="w-9 h-9 rounded-lg object-cover border border-surface-border shrink-0"
+                              />
+                            ) : (
+                              <div className="w-9 h-9 rounded-lg bg-surface-bg border border-surface-border flex items-center justify-center text-text-sub shrink-0">
+                                <Package className="w-4 h-4" />
+                              </div>
+                            )}
+                            <div className="min-w-0">
+                              <p className="text-xs font-semibold text-text-main truncate">
+                                {product.product_name}
+                              </p>
+                              <p className="text-[11px] text-text-sub mt-0.5">
+                                Tồn kho:{" "}
+                                <strong className="text-text-main font-semibold">
+                                  {product.quantity}
+                                </strong>{" "}
+                                · Giá:{" "}
+                                <span className="font-semibold text-price">
+                                  {formatPrice(Number(product.price))}
+                                </span>
+                              </p>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => addProductToReceipt(product)}
+                            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer shrink-0 ${
+                              alreadyAdded
+                                ? "bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/15"
+                                : "bg-primary text-primary-contrast hover:bg-primary-hover"
+                            }`}
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                            <span>{alreadyAdded ? "Tăng SL" : "Chọn"}</span>
+                          </button>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
               </div>
 
-              {/* Search Results */}
-              <div className="max-h-44 overflow-y-auto divide-y divide-surface-border rounded-xl border border-surface-border bg-surface-card">
-                {isSearching ? (
-                  <div className="p-4 text-center text-xs text-text-muted flex items-center justify-center gap-2">
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Đang tìm sản phẩm...</span>
+              {/* Right Panel: Selected Items Table */}
+              <div className="lg:col-span-7 border border-surface-border rounded-2xl overflow-hidden flex flex-col bg-surface-card">
+                <div className="px-4 py-3 bg-surface-bg/70 border-b border-surface-border flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+                  <span className="text-xs font-bold text-text-main uppercase tracking-wider whitespace-nowrap">
+                    Sản phẩm trong phiếu ({totalItems})
+                  </span>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-sub">
+                    <span className="whitespace-nowrap">
+                      Tổng SL:{" "}
+                      <strong className="text-text-main">{totalQuantity}</strong>
+                    </span>
+                    <span className="text-text-muted">·</span>
+                    <span className="whitespace-nowrap">
+                      Tổng tiền:{" "}
+                      <strong className="text-price font-mono">
+                        {formatPrice(totalAmount)}
+                      </strong>
+                    </span>
                   </div>
-                ) : searchResults.length === 0 ? (
-                  <div className="p-4 text-center text-xs text-text-muted">
-                    Không tìm thấy sản phẩm phù hợp. Bạn có thể bấm &quot;Thêm sản phẩm nhanh&quot;.
+                </div>
+
+                {items.length === 0 ? (
+                  <div className="flex-1 flex items-center justify-center p-8 text-center text-xs text-text-sub">
+                    Chưa có sản phẩm nào. Hãy chọn sản phẩm để thêm.
                   </div>
                 ) : (
-                  searchResults.map((product) => {
-                    const alreadyAdded = items.some(
-                      (i) => i.product_id === product.product_id
-                    );
-                    return (
-                      <div
-                        key={product.product_id}
-                        className="flex items-center justify-between gap-3 px-3.5 py-2 hover:bg-surface-bg/60 transition-colors"
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          {product.image_src ? (
-                            <img
-                              src={product.image_src}
-                              alt={product.product_name}
-                              className="w-9 h-9 rounded-lg object-cover border border-surface-border shrink-0"
-                            />
-                          ) : (
-                            <div className="w-9 h-9 rounded-lg bg-surface-bg border border-surface-border flex items-center justify-center text-text-muted shrink-0">
-                              <Package className="w-4 h-4" />
-                            </div>
-                          )}
-                          <div className="min-w-0">
-                            <p className="text-xs font-semibold text-text-main truncate">
-                              {product.product_name}
-                            </p>
-                            <p className="text-[11px] text-text-muted">
-                              Tồn kho: <strong>{product.quantity}</strong> · Giá bán:{" "}
-                              {formatPrice(Number(product.price))}
-                            </p>
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => addProductToReceipt(product)}
-                          className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer shrink-0 ${
-                            alreadyAdded
-                              ? "bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/15"
-                              : "bg-primary text-primary-contrast hover:bg-primary-hover"
-                          }`}
-                        >
-                          <Plus className="w-3.5 h-3.5" />
-                          <span>{alreadyAdded ? "Tăng SL" : "Chọn"}</span>
-                        </button>
-                      </div>
-                    );
-                  })
+                  <div className="flex-1 max-h-80 overflow-y-auto overflow-x-auto">
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead>
+                        <tr className="border-b border-surface-border bg-surface-bg/50 text-text-main font-semibold sticky top-0">
+                          <th className="py-2.5 px-3">Sản phẩm</th>
+                          <th className="py-2.5 px-2.5 w-20">Số lượng</th>
+                          <th className="py-2.5 px-2.5 w-32">Đơn giá nhập</th>
+                          <th className="py-2.5 px-3 text-right whitespace-nowrap">
+                            Thành tiền
+                          </th>
+                          <th className="py-2.5 px-2 w-10 text-center">Xóa</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-surface-border">
+                        {items.map((item) => {
+                          const subtotal =
+                            (Number(item.quantity) || 0) *
+                            (Number(item.import_price) || 0);
+                          return (
+                            <tr key={item.product_id}>
+                              <td className="py-2.5 px-3 font-medium text-text-main max-w-[180px] truncate">
+                                {item.product_name}
+                              </td>
+                              <td className="py-2.5 px-2.5">
+                                <input
+                                  type="number"
+                                  min={1}
+                                  value={item.quantity}
+                                  onChange={(e) =>
+                                    updateItemField(
+                                      item.product_id,
+                                      "quantity",
+                                      Math.max(1, parseInt(e.target.value || "1", 10))
+                                    )
+                                  }
+                                  className="w-full px-2 py-1.5 rounded-lg border border-surface-border bg-surface-bg text-text-main font-mono outline-none focus:border-primary"
+                                />
+                              </td>
+                              <td className="py-2.5 px-2.5">
+                                <input
+                                  type="text"
+                                  inputMode="numeric"
+                                  value={
+                                    item.import_price > 0
+                                      ? formatDotCurrency(item.import_price)
+                                      : ""
+                                  }
+                                  onChange={(e) =>
+                                    updateItemField(
+                                      item.product_id,
+                                      "import_price",
+                                      parseDotCurrency(e.target.value)
+                                    )
+                                  }
+                                  placeholder="0"
+                                  className="w-full px-2 py-1.5 rounded-lg border border-surface-border bg-surface-bg text-text-main font-mono outline-none focus:border-primary"
+                                />
+                              </td>
+                              <td className="py-2.5 px-3 text-right font-mono font-bold text-price whitespace-nowrap">
+                                {formatPrice(subtotal)}
+                              </td>
+                              <td className="py-2.5 px-2 text-center">
+                                <button
+                                  type="button"
+                                  onClick={() => removeItem(item.product_id)}
+                                  className="p-1.5 rounded-lg text-text-sub hover:text-status-error hover:bg-status-error/10 transition-colors cursor-pointer"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
                 )}
               </div>
-            </div>
-
-            {/* Selected Items Table */}
-            <div className="border border-surface-border rounded-2xl overflow-hidden">
-              <div className="px-4 py-2.5 bg-surface-bg/70 border-b border-surface-border flex items-center justify-between">
-                <span className="text-xs font-bold text-text-sub uppercase tracking-wider">
-                  Danh sách sản phẩm trong lô ({totalItems})
-                </span>
-                <span className="text-xs text-text-sub">
-                  Tổng SL: <strong className="text-text-main">{totalQuantity}</strong>{" "}
-                  · Tổng tiền:{" "}
-                  <strong className="text-price font-mono">
-                    {formatPrice(totalAmount)}
-                  </strong>
-                </span>
-              </div>
-
-              {items.length === 0 ? (
-                <div className="p-6 text-center text-xs text-text-muted">
-                  Chưa có sản phẩm nào được chọn. Hãy tìm hoặc thêm nhanh sản phẩm ở trên.
-                </div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse text-xs">
-                    <thead>
-                      <tr className="border-b border-surface-border bg-surface-bg/40 text-text-sub">
-                        <th className="py-2.5 px-3">Sản phẩm</th>
-                        <th className="py-2.5 px-3 w-28">Số lượng</th>
-                        <th className="py-2.5 px-3 w-40">Đơn giá nhập (VNĐ)</th>
-                        <th className="py-2.5 px-3 text-right">Thành tiền</th>
-                        <th className="py-2.5 px-3 w-12 text-right">Xóa</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-surface-border">
-                      {items.map((item) => {
-                        const subtotal =
-                          (Number(item.quantity) || 0) *
-                          (Number(item.import_price) || 0);
-                        return (
-                          <tr key={item.product_id}>
-                            <td className="py-2.5 px-3 font-medium text-text-main">
-                              {item.product_name}
-                            </td>
-                            <td className="py-2.5 px-3">
-                              <input
-                                type="number"
-                                min={1}
-                                value={item.quantity}
-                                onChange={(e) =>
-                                  updateItemField(
-                                    item.product_id,
-                                    "quantity",
-                                    Math.max(1, parseInt(e.target.value || "1", 10))
-                                  )
-                                }
-                                className="w-full px-2.5 py-1.5 rounded-lg border border-surface-border bg-surface-bg text-text-main font-mono outline-none focus:border-primary"
-                              />
-                            </td>
-                            <td className="py-2.5 px-3">
-                              <input
-                                type="number"
-                                min={0}
-                                step={1000}
-                                value={item.import_price}
-                                onChange={(e) =>
-                                  updateItemField(
-                                    item.product_id,
-                                    "import_price",
-                                    Math.max(0, Number(e.target.value || 0))
-                                  )
-                                }
-                                className="w-full px-2.5 py-1.5 rounded-lg border border-surface-border bg-surface-bg text-text-main font-mono outline-none focus:border-primary"
-                              />
-                            </td>
-                            <td className="py-2.5 px-3 text-right font-mono font-bold text-price">
-                              {formatPrice(subtotal)}
-                            </td>
-                            <td className="py-2.5 px-3 text-right">
-                              <button
-                                type="button"
-                                onClick={() => removeItem(item.product_id)}
-                                className="p-1.5 rounded-lg text-text-muted hover:text-status-error hover:bg-status-error/10 transition-colors cursor-pointer"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              )}
             </div>
           </div>
 
@@ -569,7 +589,7 @@ const StockReceiptFormBody: React.FC<FormBodyProps> = ({
                   ) : (
                     <CheckCircle2 className="w-4 h-4" />
                   )}
-                  <span>Hoàn thành nhập kho</span>
+                  <span>Hoàn thành</span>
                 </button>
               </>
             )}

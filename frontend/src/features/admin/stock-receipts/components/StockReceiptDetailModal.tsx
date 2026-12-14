@@ -11,10 +11,13 @@ import {
   Calendar,
   Building2,
   FileText,
+  Printer,
 } from "lucide-react";
 import type { StockReceiptDetailResponse } from "../types";
 import { StockReceiptStatusBadge } from "./StockReceiptStatusBadge";
 import { formatPrice } from "@/common/utils/formatPrice";
+import { printStockReceipt } from "../utils/printStockReceipt";
+import { toast } from "@/common/stores/useToastStore";
 
 interface StockReceiptDetailModalProps {
   isOpen: boolean;
@@ -74,6 +77,20 @@ export const StockReceiptDetailModal: React.FC<StockReceiptDetailModalProps> = (
               </p>
             </div>
           </div>
+          <button
+            type="button"
+            onClick={() => {
+              const ok = printStockReceipt(receipt);
+              if (!ok) {
+                toast.error("Trình duyệt đang chặn cửa sổ bật lên (Popup). Vui lòng cho phép popup để in phiếu.");
+              }
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl border border-primary/30 bg-primary/10 text-primary hover:bg-primary/15 transition-colors cursor-pointer"
+          >
+            <Printer className="w-3.5 h-3.5" />
+            <span>In phiếu</span>
+          </button>
+
           <button
             type="button"
             onClick={onClose}
@@ -138,8 +155,8 @@ export const StockReceiptDetailModal: React.FC<StockReceiptDetailModalProps> = (
                 <thead>
                   <tr className="border-b border-surface-border bg-surface-bg/40 text-text-sub">
                     <th className="py-2.5 px-4">Sản phẩm</th>
-                    <th className="py-2.5 px-4 text-right">SL</th>
-                    <th className="py-2.5 px-4 text-right">Đơn giá nhập</th>
+                    <th className="py-2.5 px-4 text-right">Số lượng</th>
+                    <th className="py-2.5 px-4 text-right">Đơn giá</th>
                     <th className="py-2.5 px-4 text-right">Thành tiền</th>
                   </tr>
                 </thead>
@@ -210,7 +227,7 @@ export const StockReceiptDetailModal: React.FC<StockReceiptDetailModalProps> = (
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 transition-colors cursor-pointer"
               >
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>Hoàn thành nhập kho</span>
+                <span>Hoàn thành</span>
               </button>
             </>
           )}
@@ -226,6 +243,20 @@ export const StockReceiptDetailModal: React.FC<StockReceiptDetailModalProps> = (
               <span>Xóa</span>
             </button>
           )}
+
+          <button
+            type="button"
+            onClick={() => {
+              const ok = printStockReceipt(receipt);
+              if (!ok) {
+                toast.error("Trình duyệt đang chặn cửa sổ bật lên (Popup). Vui lòng cho phép popup để in phiếu.");
+              }
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl border border-primary/30 bg-primary/10 text-primary hover:bg-primary/15 transition-colors cursor-pointer"
+          >
+            <Printer className="w-3.5 h-3.5" />
+            <span>In phiếu</span>
+          </button>
 
           <button
             type="button"
