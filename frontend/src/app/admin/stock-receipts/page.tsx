@@ -123,6 +123,25 @@ export default function StockReceiptsManagementPage() {
     }
   };
 
+  const handlePrintSelected = async (receipts: StockReceiptSummaryResponse[]) => {
+    // Open each print window during the click gesture so browsers do not block the batch.
+    const printWindows = receipts.map(() => window.open("", "_blank", "width=920,height=720"));
+    if (printWindows.some((printWindow) => !printWindow)) {
+      printWindows.forEach((printWindow) => printWindow?.close());
+      toast.error("Trình duyệt đang chặn cửa sổ bật lên. Vui lòng cho phép popup để in phiếu.");
+      return;
+    }
+    const results = await Promise.all(receipts.map((receipt) => fetchStockReceiptDetail(receipt.receipt_id)));
+    results.forEach((detail, index) => {
+      const printWindow = printWindows[index];
+      if (detail && printWindow) printStockReceipt(detail, printWindow);
+      else printWindow?.close();
+    });
+    if (results.some((detail) => !detail)) {
+      toast.error("Không thể tải dữ liệu một số phiếu đã chọn để in.");
+    }
+  };
+
   const handleOpenEdit = async (
     receipt: StockReceiptSummaryResponse | StockReceiptDetailResponse
   ) => {
@@ -428,6 +447,7 @@ export default function StockReceiptsManagementPage() {
         pageSize={pageSize}
         onView={handleViewDetail}
         onPrint={handlePrint}
+        onPrintSelected={handlePrintSelected}
         onEdit={handleOpenEdit}
         onComplete={handleComplete}
         onCancel={handleCancel}

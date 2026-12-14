@@ -36,8 +36,11 @@ function formatDateTime(value?: string | null): string {
 /**
  * Mở cửa sổ in chuẩn A4 cho phiếu nhập kho với đầy đủ thông tin lô hàng và chữ ký.
  */
-export function printStockReceipt(receipt: StockReceiptDetailResponse): boolean {
-  const printWindow = window.open("", "_blank", "width=920,height=720");
+export function printStockReceipt(
+  receipt: StockReceiptDetailResponse,
+  targetWindow?: Window | null
+): boolean {
+  const printWindow = targetWindow ?? window.open("", "_blank", "width=920,height=720");
   if (!printWindow) {
     return false;
   }

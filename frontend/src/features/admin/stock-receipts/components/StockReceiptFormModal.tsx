@@ -254,7 +254,7 @@ const StockReceiptFormBody: React.FC<FormBodyProps> = ({
   return (
     <>
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/50 backdrop-blur-xs overflow-y-auto"
+        className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-5 bg-black/50 backdrop-blur-xs overflow-y-auto"
         onClick={onClose}
       >
         <div
@@ -262,7 +262,7 @@ const StockReceiptFormBody: React.FC<FormBodyProps> = ({
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
-          <div className="flex items-center justify-between px-6 py-4 border-b border-surface-border shrink-0">
+          <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 sm:py-4 border-b border-surface-border shrink-0">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
                 <PackagePlus className="w-5 h-5" />
@@ -285,7 +285,7 @@ const StockReceiptFormBody: React.FC<FormBodyProps> = ({
           </div>
 
           {/* Body */}
-          <div className="p-6 overflow-y-auto space-y-5 flex-1">
+          <div className="p-4 sm:p-6 overflow-y-auto space-y-5 flex-1">
             {formError && (
               <div className="p-3.5 rounded-xl bg-status-error/10 border border-status-error/25 text-xs font-medium text-status-error flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" />
@@ -338,7 +338,7 @@ const StockReceiptFormBody: React.FC<FormBodyProps> = ({
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
               {/* Left Panel: Product Search & Quick Add */}
               <div className="lg:col-span-5 bg-surface-bg/60 border border-surface-border rounded-2xl p-3.5 flex flex-col gap-3">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <span className="text-xs font-bold text-text-main uppercase tracking-wider">
                     Danh sách sản phẩm
                   </span>
@@ -457,7 +457,29 @@ const StockReceiptFormBody: React.FC<FormBodyProps> = ({
                     Chưa có sản phẩm nào. Hãy chọn sản phẩm để thêm.
                   </div>
                 ) : (
-                  <div className="flex-1 max-h-80 overflow-y-auto overflow-x-auto">
+                  <>
+                  <div className="sm:hidden flex-1 max-h-80 overflow-y-auto divide-y divide-surface-border">
+                    {items.map((item) => {
+                      const subtotal = (Number(item.quantity) || 0) * (Number(item.import_price) || 0);
+                      return (
+                        <article key={item.product_id} className="p-3.5 space-y-3">
+                          <div className="flex items-start justify-between gap-3">
+                            <p className="min-w-0 text-sm font-semibold text-text-main break-words">{item.product_name}</p>
+                            <button type="button" aria-label={`Xóa ${item.product_name}`} onClick={() => removeItem(item.product_id)} className="p-1.5 rounded-lg text-text-sub hover:text-status-error hover:bg-status-error/10 transition-colors cursor-pointer shrink-0"><Trash2 className="w-4 h-4" /></button>
+                          </div>
+                          <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
+                            <label className="text-text-muted self-center">Số lượng</label>
+                            <input type="number" min={1} value={item.quantity} onChange={(e) => updateItemField(item.product_id, "quantity", Math.max(1, parseInt(e.target.value || "1", 10)))} className="w-full min-w-0 px-2 py-1.5 rounded-lg border border-surface-border bg-surface-bg text-text-main font-mono outline-none focus:border-primary" />
+                            <label className="text-text-muted self-center">Đơn giá nhập</label>
+                            <input type="text" inputMode="numeric" value={item.import_price > 0 ? formatDotCurrency(item.import_price) : ""} onChange={(e) => updateItemField(item.product_id, "import_price", parseDotCurrency(e.target.value))} placeholder="0" className="w-full min-w-0 px-2 py-1.5 rounded-lg border border-surface-border bg-surface-bg text-text-main font-mono outline-none focus:border-primary" />
+                            <span className="text-text-muted self-center">Thành tiền</span>
+                            <span className="text-right font-mono font-bold text-price self-center">{formatPrice(subtotal)}</span>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                  <div className="hidden sm:block flex-1 max-h-80 overflow-y-auto overflow-x-auto">
                     <table className="w-full text-left border-collapse text-xs">
                       <thead>
                         <tr className="border-b border-surface-border bg-surface-bg/50 text-text-main font-semibold sticky top-0">
@@ -533,13 +555,14 @@ const StockReceiptFormBody: React.FC<FormBodyProps> = ({
                       </tbody>
                     </table>
                   </div>
+                  </>
                 )}
               </div>
             </div>
           </div>
 
           {/* Footer */}
-          <div className="flex flex-wrap items-center justify-end gap-2.5 px-6 py-4 border-t border-surface-border bg-surface-bg/40 shrink-0">
+          <div className="flex flex-wrap items-center justify-end gap-2 px-3 sm:px-6 py-3 sm:py-4 border-t border-surface-border bg-surface-bg/40 shrink-0">
             <button
               type="button"
               onClick={onClose}

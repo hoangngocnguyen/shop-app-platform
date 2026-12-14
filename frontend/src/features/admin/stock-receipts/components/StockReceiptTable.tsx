@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import {
   Edit3,
   CheckCircle2,
@@ -23,6 +23,7 @@ interface StockReceiptTableProps {
   pageSize: number;
   onView: (receipt: StockReceiptSummaryResponse) => void;
   onPrint: (receipt: StockReceiptSummaryResponse) => void;
+  onPrintSelected: (receipts: StockReceiptSummaryResponse[]) => void;
   onEdit: (receipt: StockReceiptSummaryResponse) => void;
   onComplete: (receipt: StockReceiptSummaryResponse) => void;
   onCancel: (receipt: StockReceiptSummaryResponse) => void;
@@ -50,6 +51,7 @@ export const StockReceiptTable: React.FC<StockReceiptTableProps> = ({
   pageSize: selectedPageSize,
   onView,
   onPrint,
+  onPrintSelected,
   onEdit,
   onComplete,
   onCancel,
@@ -61,6 +63,11 @@ export const StockReceiptTable: React.FC<StockReceiptTableProps> = ({
   const currentPage = data?.page ?? 1;
   const totalPages = data?.total_pages ?? 1;
   const total = data?.total ?? 0;
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const selectedReceipts = items.filter((receipt) => selectedIds.includes(receipt.receipt_id));
+  const toggleSelected = (receiptId: number) => setSelectedIds((current) =>
+    current.includes(receiptId) ? current.filter((id) => id !== receiptId) : [...current, receiptId]
+  );
 
   if (isLoading && items.length === 0) {
     return (
@@ -157,6 +164,7 @@ export const StockReceiptTable: React.FC<StockReceiptTableProps> = ({
         {items.map((receipt) => (
           <article key={receipt.receipt_id} className="p-4 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
+              <input aria-label={`Chọn in ${receipt.receipt_code}`} type="checkbox" checked={selectedIds.includes(receipt.receipt_id)} onChange={() => toggleSelected(receipt.receipt_id)} className="accent-primary" />
               <button
                 type="button"
                 onClick={() => onView(receipt)}
@@ -200,6 +208,7 @@ export const StockReceiptTable: React.FC<StockReceiptTableProps> = ({
         <table className="w-full table-auto text-left border-collapse">
           <thead>
             <tr className="bg-surface-bg/80 border-b border-surface-border text-[11px] font-bold text-text-sub uppercase tracking-wider">
+              <th className="py-3 px-2.5 lg:px-3"><span className="sr-only">Chọn in</span></th>
               <th className="py-3 px-2.5 lg:px-3 whitespace-nowrap">Mã phiếu</th>
               <th className="py-3 px-2.5 lg:px-3">Nhà cung cấp</th>
               <th className="py-3 px-2.5 lg:px-3 text-right whitespace-nowrap">SL</th>
@@ -216,6 +225,7 @@ export const StockReceiptTable: React.FC<StockReceiptTableProps> = ({
                 key={receipt.receipt_id}
                 className="hover:bg-surface-bg/60 transition-colors"
               >
+                <td className="py-3 px-2.5 lg:px-3"><input aria-label={`Chọn in ${receipt.receipt_code}`} type="checkbox" checked={selectedIds.includes(receipt.receipt_id)} onChange={() => toggleSelected(receipt.receipt_id)} className="accent-primary" /></td>
                 <td className="py-3 px-2.5 lg:px-3 font-mono font-bold text-xs text-primary whitespace-nowrap">
                   <button
                     type="button"
@@ -248,6 +258,15 @@ export const StockReceiptTable: React.FC<StockReceiptTableProps> = ({
           </tbody>
         </table>
       </div>
+
+      {selectedReceipts.length > 0 && (
+        <div className="flex items-center justify-between gap-3 px-4 py-3 border-t border-surface-border bg-surface-bg/50">
+          <span className="text-sm text-text-sub">Đã chọn {selectedReceipts.length} phiếu</span>
+          <button type="button" onClick={() => onPrintSelected(selectedReceipts)} className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-white hover:bg-primary-hover cursor-pointer">
+            <Printer className="w-4 h-4" /> In phiếu đã chọn
+          </button>
+        </div>
+      )}
 
       {/* Shared Pagination */}
       <Pagination
