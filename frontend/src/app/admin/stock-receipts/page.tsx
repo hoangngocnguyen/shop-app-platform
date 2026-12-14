@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
-  PackagePlus,
   Plus,
   Search,
-  FilterX,
+  Filter,
+  Calendar,
+  X,
 } from "lucide-react";
 import { useStockReceiptStore } from "@/features/admin/stock-receipts/stores";
 import { useProductStore } from "@/features/admin/product/stores";
@@ -24,6 +25,7 @@ import {
 import { useDebounce } from "@/hooks/useDebounce";
 import { confirm } from "@/common/stores/useConfirmStore";
 import { toast } from "@/common/stores/useToastStore";
+import { printStockReceipt } from "@/features/admin/stock-receipts/utils/printStockReceipt";
 
 export default function StockReceiptsManagementPage() {
   const {
@@ -52,6 +54,8 @@ export default function StockReceiptsManagementPage() {
   );
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
+  const [isDateFilterOpen, setIsDateFilterOpen] = useState(false);
+  const dateFilterRef = useRef<HTMLDivElement>(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
@@ -64,6 +68,19 @@ export default function StockReceiptsManagementPage() {
   useEffect(() => {
     fetchCategories();
   }, [fetchCategories]);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        dateFilterRef.current &&
+        !dateFilterRef.current.contains(event.target as Node)
+      ) {
+        setIsDateFilterOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   const loadReceipts = useCallback(() => {
     fetchStockReceipts({
@@ -91,6 +108,18 @@ export default function StockReceiptsManagementPage() {
       setIsDetailOpen(true);
     } else {
       toast.error(useStockReceiptStore.getState().error || "Không thể tải chi tiết phiếu");
+    }
+  };
+
+  const handlePrint = async (receipt: StockReceiptSummaryResponse) => {
+    const detail = await fetchStockReceiptDetail(receipt.receipt_id);
+    if (!detail) {
+      toast.error(useStockReceiptStore.getState().error || "Không thể tải dữ liệu để in phiếu");
+      return;
+    }
+    const ok = printStockReceipt(detail);
+    if (!ok) {
+      toast.error("Trình duyệt đang chặn cửa sổ bật lên (Popup). Vui lòng cho phép popup để in phiếu.");
     }
   };
 
@@ -203,46 +232,44 @@ export default function StockReceiptsManagementPage() {
     }
   };
 
-  const handleClearFilters = () => {
-    setSearch("");
-    setStatusFilter("ALL");
+  const toIsoDate = (d: Date) => {
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  };
+
+  const applyDatePreset = (days: number) => {
+    const end = new Date();
+    const start = new Date();
+    start.setDate(end.getDate() - (days - 1));
+    setFromDate(toIsoDate(start));
+    setToDate(toIsoDate(end));
+    setPage(1);
+    setIsDateFilterOpen(false);
+  };
+
+  const handleClearDateFilter = () => {
     setFromDate("");
     setToDate("");
     setPage(1);
   };
 
+  const hasDateFilter = Boolean(fromDate || toDate);
+
+  const dateFilterLabel = (() => {
+    if (fromDate && toDate) return `${fromDate.slice(5).replace("-", "/")} - ${toDate.slice(5).replace("-", "/")}`;
+    if (fromDate) return `Từ ${fromDate.slice(5).replace("-", "/")}`;
+    if (toDate) return `Đến ${toDate.slice(5).replace("-", "/")}`;
+    return "Lọc ngày";
+  })();
+
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[var(--color-surface-bg,#f8fafc)] via-white to-[var(--color-surface-bg,#f8fafc)] text-[var(--color-text-main,#0f172a)] antialiased selection:bg-[var(--color-primary,#0f766e)] selection:text-white">
-      <main className="mx-auto px-4 pt-2 pb-8 md:pt-3 md:pb-10 space-y-6">
-        {/* Page Header Card */}
-        <div className="group flex flex-col gap-4 rounded-2xl border border-[var(--color-surface-border,#e2e8f0)] bg-white px-4 py-3.5 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/20 hover:shadow-md sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex min-w-0 items-center gap-4">
-            <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-primary/15 bg-emerald-50 text-primary shadow-sm transition-all duration-300 group-hover:-translate-y-1 group-hover:scale-105 group-hover:border-primary group-hover:bg-primary group-hover:text-white group-hover:shadow-md">
-              <PackagePlus className="size-5 transition-transform duration-300 group-hover:rotate-6" aria-hidden="true" />
-            </div>
-            <div className="min-w-0">
-              <h1 className="text-lg font-extrabold leading-tight tracking-tight text-[var(--color-text-main,#0f172a)] transition-colors duration-300 group-hover:text-primary">
-                Quản lý Nhập kho theo Lô
-              </h1>
-              <p className="mt-0.5 text-xs text-[var(--color-text-muted,#94a3b8)]">
-                Đang quản lý {stockReceipts?.total ?? 0} phiếu nhập kho. Tạo lô nhập hàng và đồng bộ tồn kho sản phẩm
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleOpenCreate}
-            className="group/btn relative inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-primary-contrast shadow-md transition-all duration-300 hover:-translate-y-0.5 hover:bg-primary-hover hover:shadow-lg active:translate-y-0 sm:w-auto cursor-pointer"
-          >
-            <Plus className="size-4 transition-transform duration-300 group-hover/btn:scale-125 group-hover/btn:rotate-90" aria-hidden="true" />
-            <span>Tạo phiếu nhập kho</span>
-          </button>
-        </div>
-
-        {/* Filter Bar */}
-        <div className="bg-surface-card border border-surface-border rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-          <div className="relative lg:col-span-2">
+    <div className="space-y-4">
+      {/* Toolbar: Search, Filters & Create Button */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+          <div className="relative w-full sm:w-56 lg:w-64">
             <Search className="w-4 h-4 text-text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -251,8 +278,8 @@ export default function StockReceiptsManagementPage() {
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              placeholder="Tìm theo mã phiếu hoặc nhà cung cấp..."
-              className="w-full pl-10 pr-3.5 py-2 text-sm bg-surface-bg border border-surface-border rounded-xl text-text-main outline-none focus:border-primary"
+              placeholder="Tìm mã phiếu, nhà cung cấp..."
+              className="w-full pl-10 pr-3.5 py-2 text-sm bg-white border border-surface-border rounded-xl text-text-main outline-none focus:border-primary"
             />
           </div>
 
@@ -262,7 +289,7 @@ export default function StockReceiptsManagementPage() {
               setStatusFilter(e.target.value as StockReceiptStatus | "ALL");
               setPage(1);
             }}
-            className="px-3.5 py-2 text-sm bg-surface-bg border border-surface-border rounded-xl text-text-main outline-none focus:border-primary cursor-pointer"
+            className="flex-1 sm:flex-none px-3 py-2 text-sm bg-white border border-surface-border rounded-xl text-text-main outline-none focus:border-primary cursor-pointer"
           >
             <option value="ALL">Tất cả trạng thái</option>
             <option value="DRAFT">Nháp</option>
@@ -270,92 +297,175 @@ export default function StockReceiptsManagementPage() {
             <option value="CANCELLED">Đã hủy</option>
           </select>
 
-          <input
-            type="date"
-            value={fromDate}
-            onChange={(e) => {
-              setFromDate(e.target.value);
-              setPage(1);
-            }}
-            aria-label="Từ ngày"
-            className="px-3.5 py-2 text-sm bg-surface-bg border border-surface-border rounded-xl text-text-main outline-none focus:border-primary"
-          />
+          {/* Date Range Filter Popover */}
+          <div ref={dateFilterRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setIsDateFilterOpen((prev) => !prev)}
+              title="Lọc theo khoảng ngày"
+              className={`inline-flex items-center gap-2 px-3.5 py-2 text-sm rounded-xl border transition-colors cursor-pointer whitespace-nowrap ${
+                hasDateFilter
+                  ? "bg-primary/10 border-primary/40 text-primary font-semibold"
+                  : "bg-white border-surface-border text-text-main hover:bg-surface-bg"
+              }`}
+            >
+              <Filter className="w-4 h-4" />
+              <span>{dateFilterLabel}</span>
+              {hasDateFilter && (
+                <span
+                  role="button"
+                  tabIndex={0}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleClearDateFilter();
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.stopPropagation();
+                      handleClearDateFilter();
+                    }
+                  }}
+                  className="ml-0.5 p-0.5 rounded-full hover:bg-primary/20"
+                  title="Xóa lọc ngày"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </span>
+              )}
+            </button>
 
-          <div className="flex items-center gap-2">
-            <input
-              type="date"
-              value={toDate}
-              onChange={(e) => {
-                setToDate(e.target.value);
-                setPage(1);
-              }}
-              aria-label="Đến ngày"
-              className="flex-1 min-w-0 px-3.5 py-2 text-sm bg-surface-bg border border-surface-border rounded-xl text-text-main outline-none focus:border-primary"
-            />
-            {(search || statusFilter !== "ALL" || fromDate || toDate) && (
-              <button
-                type="button"
-                onClick={handleClearFilters}
-                title="Xóa bộ lọc"
-                className="p-2 rounded-xl border border-surface-border text-text-sub hover:text-text-main hover:bg-surface-bg cursor-pointer"
-              >
-                <FilterX className="w-4 h-4" />
-              </button>
+            {isDateFilterOpen && (
+              <div className="absolute right-0 sm:left-0 sm:right-auto top-full mt-2 z-30 w-72 max-w-[calc(100vw-2rem)] bg-white border border-surface-border rounded-2xl shadow-xl p-4 space-y-3.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-text-main flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-primary" />
+                    <span>Khoảng thời gian</span>
+                  </span>
+                  {hasDateFilter && (
+                    <button
+                      type="button"
+                      onClick={handleClearDateFilter}
+                      className="text-[11px] font-semibold text-status-error hover:underline cursor-pointer"
+                    >
+                      Xóa lọc
+                    </button>
+                  )}
+                </div>
+
+                {/* Quick Presets */}
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => applyDatePreset(7)}
+                    className="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-surface-border bg-surface-bg/70 text-text-main hover:border-primary hover:text-primary transition-colors cursor-pointer"
+                  >
+                    7 ngày gần nhất
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyDatePreset(30)}
+                    className="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-surface-border bg-surface-bg/70 text-text-main hover:border-primary hover:text-primary transition-colors cursor-pointer"
+                  >
+                    Tháng gần nhất
+                  </button>
+                </div>
+
+                {/* Custom From - To */}
+                <div className="space-y-2 pt-2 border-t border-surface-border">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-text-sub mb-1">
+                      Từ ngày
+                    </label>
+                    <input
+                      type="date"
+                      value={fromDate}
+                      onChange={(e) => {
+                        setFromDate(e.target.value);
+                        setPage(1);
+                      }}
+                      className="w-full px-3 py-1.5 text-xs bg-surface-bg border border-surface-border rounded-lg text-text-main outline-none focus:border-primary"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-text-sub mb-1">
+                      Đến ngày
+                    </label>
+                    <input
+                      type="date"
+                      value={toDate}
+                      onChange={(e) => {
+                        setToDate(e.target.value);
+                        setPage(1);
+                      }}
+                      className="w-full px-3 py-1.5 text-xs bg-surface-bg border border-surface-border rounded-lg text-text-main outline-none focus:border-primary"
+                    />
+                  </div>
+                </div>
+              </div>
             )}
           </div>
         </div>
 
-        {error && (
-          <div className="p-3.5 rounded-xl bg-status-error/10 border border-status-error/25 text-xs font-medium text-status-error">
-            {error}
-          </div>
-        )}
+        <button
+          type="button"
+          onClick={handleOpenCreate}
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-contrast shadow-sm hover:bg-primary-hover transition-colors cursor-pointer shrink-0"
+        >
+          <Plus className="w-4 h-4" />
+          <span>Tạo phiếu</span>
+        </button>
+      </div>
 
-        {/* Table */}
-        <StockReceiptTable
-          data={stockReceipts}
-          isLoading={isLoading}
-          pageSize={pageSize}
-          onView={handleViewDetail}
-          onEdit={handleOpenEdit}
-          onComplete={handleComplete}
-          onCancel={handleCancel}
-          onDelete={handleDelete}
-          onPageChange={setPage}
-          onPageSizeChange={(nextSize) => {
-            setPageSize(nextSize);
-            setPage(1);
-          }}
-        />
+      {error && (
+        <div className="p-3.5 rounded-xl bg-status-error/10 border border-status-error/25 text-xs font-medium text-status-error">
+          {error}
+        </div>
+      )}
 
-        {/* Modals */}
-        <StockReceiptFormModal
-          isOpen={isFormOpen}
-          receiptToEdit={receiptToEdit}
-          categories={categories}
-          isSubmitting={isSubmitting}
-          onClose={() => {
-            setIsFormOpen(false);
-            setReceiptToEdit(null);
-          }}
-          onCreate={handleCreate}
-          onPatch={handlePatch}
-        />
+      {/* Table */}
+      <StockReceiptTable
+        data={stockReceipts}
+        isLoading={isLoading}
+        pageSize={pageSize}
+        onView={handleViewDetail}
+        onPrint={handlePrint}
+        onEdit={handleOpenEdit}
+        onComplete={handleComplete}
+        onCancel={handleCancel}
+        onDelete={handleDelete}
+        onPageChange={setPage}
+        onPageSizeChange={(nextSize) => {
+          setPageSize(nextSize);
+          setPage(1);
+        }}
+      />
 
-        <StockReceiptDetailModal
-          isOpen={isDetailOpen}
-          receipt={selectedReceipt}
-          isSubmitting={isSubmitting}
-          onClose={() => {
-            setIsDetailOpen(false);
-            setSelectedReceipt(null);
-          }}
-          onEdit={handleOpenEdit}
-          onComplete={handleComplete}
-          onCancel={handleCancel}
-          onDelete={handleDelete}
-        />
-      </main>
+      {/* Modals */}
+      <StockReceiptFormModal
+        isOpen={isFormOpen}
+        receiptToEdit={receiptToEdit}
+        categories={categories}
+        isSubmitting={isSubmitting}
+        onClose={() => {
+          setIsFormOpen(false);
+          setReceiptToEdit(null);
+        }}
+        onCreate={handleCreate}
+        onPatch={handlePatch}
+      />
+
+      <StockReceiptDetailModal
+        isOpen={isDetailOpen}
+        receipt={selectedReceipt}
+        isSubmitting={isSubmitting}
+        onClose={() => {
+          setIsDetailOpen(false);
+          setSelectedReceipt(null);
+        }}
+        onEdit={handleOpenEdit}
+        onComplete={handleComplete}
+        onCancel={handleCancel}
+        onDelete={handleDelete}
+      />
     </div>
   );
 }

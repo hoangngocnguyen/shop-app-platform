@@ -22,3 +22,20 @@ export const formatPrice = (
 
 export default formatPrice;
 
+/**
+ * Định dạng số nguyên thành chuỗi có dấu chấm phân cách hàng nghìn (VD: 12900000 -> "12.900.000").
+ */
+export const formatDotCurrency = (value: number | string): string => {
+  const digits = String(value).replace(/\D/g, "");
+  if (!digits) return "";
+  return Number(digits).toLocaleString("vi-VN");
+};
+
+/**
+ * Tách chuỗi tiền có dấu chấm thành số nguyên không âm (VD: "12.900.000" -> 12900000).
+ */
+export const parseDotCurrency = (raw: string): number => {
+  const digits = raw.replace(/\D/g, "");
+  return digits ? Number(digits) : 0;
+};
+
