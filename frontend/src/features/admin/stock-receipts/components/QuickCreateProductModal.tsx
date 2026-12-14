@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { X, Loader2, PackagePlus, AlertCircle } from "lucide-react";
 import { adminProductApi } from "@/features/admin/product/api";
 import type { CategoryResponse, ProductResponse } from "@/features/admin/product/types";
 import { parseErrorMessage } from "@/lib/axios/parseError";
 import { toast } from "@/common/stores/useToastStore";
+import { formatDotCurrency, parseDotCurrency } from "@/common/utils/formatPrice";
 
 interface QuickCreateProductModalProps {
   isOpen: boolean;
@@ -24,9 +25,15 @@ export const QuickCreateProductModal: React.FC<QuickCreateProductModalProps> = (
   const [categoryId, setCategoryId] = useState<number>(
     categories[0]?.category_id ?? 1
   );
-  const [price, setPrice] = useState<string>("");
+  const [priceDisplay, setPriceDisplay] = useState<string>("");
   const [isSaving, setIsSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      setErrorMsg(null);
+    }
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -35,12 +42,16 @@ export const QuickCreateProductModal: React.FC<QuickCreateProductModalProps> = (
       ? categoryId
       : categories[0]?.category_id ?? 1;
 
+  const handlePriceChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setPriceDisplay(formatDotCurrency(e.target.value));
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
 
     const trimmedName = productName.trim();
-    const numericPrice = Number(price);
+    const numericPrice = parseDotCurrency(priceDisplay);
 
     if (!trimmedName) {
       setErrorMsg("Vui lòng nhập tên sản phẩm");
@@ -64,10 +75,11 @@ export const QuickCreateProductModal: React.FC<QuickCreateProductModalProps> = (
       });
       toast.success(`Đã tạo nhanh sản phẩm "${created.product_name}" (tồn kho = 0)`);
       setProductName("");
-      setPrice("");
+      setPriceDisplay("");
       onCreated(created);
       onClose();
     } catch (err: unknown) {
+      console.error("QuickCreateProduct error:", err);
       setErrorMsg(parseErrorMessage(err, "Không thể thêm sản phẩm nhanh"));
     } finally {
       setIsSaving(false);
@@ -92,9 +104,6 @@ export const QuickCreateProductModal: React.FC<QuickCreateProductModalProps> = (
               <h3 className="text-sm font-bold text-text-main">
                 Thêm sản phẩm nhanh
               </h3>
-              <p className="text-[11px] text-text-muted">
-                Sản phẩm mới tạo mặc định có tồn kho = 0
-              </p>
             </div>
           </div>
           <button
@@ -106,7 +115,7 @@ export const QuickCreateProductModal: React.FC<QuickCreateProductModalProps> = (
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-5 space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="p-5 space-y-4">
           {errorMsg && (
             <div className="p-3 rounded-xl bg-status-error/10 border border-status-error/25 text-xs text-status-error flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
@@ -153,13 +162,12 @@ export const QuickCreateProductModal: React.FC<QuickCreateProductModalProps> = (
               Giá bán niêm yết (VNĐ) <span className="text-status-error">*</span>
             </label>
             <input
-              type="number"
-              min="1"
-              step="1000"
-              value={price}
-              onChange={(e) => setPrice(e.target.value)}
-              placeholder="VD: 2500000"
-              className="w-full px-3.5 py-2.5 text-sm bg-surface-bg border border-surface-border rounded-xl text-text-main outline-none focus:border-primary"
+              type="text"
+              inputMode="numeric"
+              value={priceDisplay}
+              onChange={handlePriceChange}
+              placeholder="VD: 2.500.000"
+              className="w-full px-3.5 py-2.5 text-sm bg-surface-bg border border-surface-border rounded-xl text-text-main font-mono outline-none focus:border-primary"
             />
           </div>
 
@@ -177,7 +185,7 @@ export const QuickCreateProductModal: React.FC<QuickCreateProductModalProps> = (
               className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl bg-primary text-primary-contrast hover:bg-primary-hover disabled:opacity-60 transition-colors cursor-pointer"
             >
               {isSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              <span>Tạo & thêm vào phiếu</span>
+              <span>Tạo &amp; thêm vào phiếu</span>
             </button>
           </div>
         </form>
