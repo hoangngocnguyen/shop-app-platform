@@ -352,21 +352,6 @@ const ProductModalForm: React.FC<ProductModalFormProps> = ({
                   </div>
                 </div>
 
-                {/* Số lượng tồn kho */}
-                <div>
-                  <label className="block text-xs font-semibold text-text-main mb-1.5">
-                    Số lượng tồn kho ban đầu <span className="text-status-error">*</span>
-                  </label>
-                  <div className="relative">
-                    <input
-                      type="number"
-                      {...register("quantity")}
-                      placeholder="0"
-                      className={`w-full px-3.5 py-2.5 text-sm bg-surface-card border rounded-xl text-text-main outline-none transition-all duration-200 hover:border-primary/50 focus:border-primary focus:ring-4 focus:ring-ring-brand/15 ${errors.quantity
-                          ? "border-status-error focus:ring-status-error/15"
-                          : "border-surface-border"
-                        }`}
-                    />
                 {/* Tồn kho hiện tại (chỉ đọc) & điều hướng nhập kho */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-card border border-surface-border">
                   <div className="flex items-center gap-2.5">
@@ -381,7 +366,7 @@ const ProductModalForm: React.FC<ProductModalFormProps> = ({
                         </span>
                       </p>
                       <p className="text-[11px] text-text-muted">
-                        Tồn kho chỉ được cập nhật thông qua phiếu nhập kho (COMPLETED).
+                        Tồn kho chỉ được cập nhật thông qua phiếu nhập kho đã hoàn thành.
                       </p>
                     </div>
                   </div>
