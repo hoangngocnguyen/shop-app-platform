@@ -17,10 +17,6 @@ export const productSchema = z
       .min(0, "Giá khuyến mãi không được âm")
       .nullable()
       .optional(),
-    quantity: z.coerce
-      .number()
-      .int("Số lượng phải là số nguyên")
-      .min(0, "Số lượng không được âm"),
     brand: z.string().max(100, "Tên thương hiệu tối đa 100 ký tự").nullable().optional(),
     origin: z.string().max(100, "Xuất xứ tối đa 100 ký tự").nullable().optional(),
     description: z

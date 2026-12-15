@@ -88,8 +88,6 @@ export const adminProductApi = {
             formData.append("sale_price", String(payload.sale_price));
         }
 
-        formData.append("quantity", String(payload.quantity ?? 0));
-
         if (payload.brand && payload.brand.trim()) {
             formData.append("brand", payload.brand.trim());
         }
@@ -141,9 +139,6 @@ export const adminProductApi = {
             Number(payload.sale_price) > 0
         ) {
             formData.append("sale_price", String(payload.sale_price));
-        }
-        if (payload.quantity !== undefined && payload.quantity !== null) {
-            formData.append("quantity", String(payload.quantity));
         }
         if (
             payload.brand !== undefined &&

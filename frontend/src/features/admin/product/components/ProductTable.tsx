@@ -328,18 +328,18 @@ export const ProductTable: React.FC<ProductTableProps> = ({
       <div className="hidden overflow-x-auto md:block">
         <table className="w-full table-fixed divide-y divide-surface-border text-left text-sm">
           <colgroup>
-            <col className="w-12" />
+            <col className="w-10" />
             <col />
-            <col className="w-40" />
-            <col className="w-64" />
             <col className="w-32" />
-            <col className="w-24" />
+            <col className="w-36" />
             <col className="w-28" />
+            <col className="w-20" />
+            <col className="w-24" />
           </colgroup>
 
           <thead className="bg-surface-bg text-xs font-semibold uppercase tracking-wider text-text-sub">
             <tr>
-              <th className="px-4 py-3.5">
+              <th className="px-3 py-3">
                 <input
                   type="checkbox"
                   checked={isAllSelected}
@@ -351,12 +351,12 @@ export const ProductTable: React.FC<ProductTableProps> = ({
                   className="size-4 cursor-pointer rounded accent-primary"
                 />
               </th>
-              <th className="whitespace-nowrap px-4 py-3.5">Sản phẩm</th>
-              <th className="whitespace-nowrap px-4 py-3.5">Danh mục</th>
-              <th className="whitespace-nowrap px-4 py-3.5">Giá bán</th>
-              <th className="whitespace-nowrap px-4 py-3.5">Tồn kho</th>
-              <th className="whitespace-nowrap px-4 py-3.5 text-right">Đã bán</th>
-              <th className="whitespace-nowrap px-4 py-3.5 text-right">Thao tác</th>
+              <th className="whitespace-nowrap px-3 py-3">Sản phẩm</th>
+              <th className="whitespace-nowrap px-3 py-3">Danh mục</th>
+              <th className="whitespace-nowrap px-3 py-3">Giá bán</th>
+              <th className="whitespace-nowrap px-3 py-3">Tồn kho</th>
+              <th className="whitespace-nowrap px-3 py-3 text-right">Đã bán</th>
+              <th className="whitespace-nowrap px-3 py-3 text-right">Thao tác</th>
             </tr>
           </thead>
 
@@ -375,7 +375,7 @@ export const ProductTable: React.FC<ProductTableProps> = ({
                     : "hover:bg-surface-hover/60"
                     }`}
                 >
-                  <td className="px-4 py-3.5">
+                  <td className="px-3 py-3 align-middle">
                     <input
                       type="checkbox"
                       checked={isSelected}
@@ -385,8 +385,8 @@ export const ProductTable: React.FC<ProductTableProps> = ({
                     />
                   </td>
 
-                  <td className="px-4 py-3.5">
-                    <div className="flex items-center gap-3">
+                  <td className="px-3 py-3 align-middle">
+                    <div className="flex items-start gap-2.5">
                       <div
                         onClick={() => onViewDetail(product)}
                         className="relative size-11 shrink-0 cursor-pointer overflow-hidden rounded-xl border border-surface-border bg-white p-1"
@@ -413,12 +413,12 @@ export const ProductTable: React.FC<ProductTableProps> = ({
                           type="button"
                           onClick={() => onViewDetail(product)}
                           title={product.product_name}
-                          className="line-clamp-2 w-full cursor-pointer text-left text-sm font-semibold leading-snug text-text-main transition hover:text-primary"
+                          className="w-full cursor-pointer break-words text-left text-sm font-semibold leading-snug text-text-main transition hover:text-primary"
                         >
                           {product.product_name}
                         </button>
                         {(validBrand || product.origin) && (
-                          <p className="mt-0.5 truncate text-[11px] text-text-muted">
+                          <p className="mt-0.5 text-[11px] text-text-muted">
                             {[validBrand, product.origin].filter(Boolean).join(" · ")}
                           </p>
                         )}
@@ -426,29 +426,31 @@ export const ProductTable: React.FC<ProductTableProps> = ({
                     </div>
                   </td>
 
-                  <td className="px-4 py-3.5">
+                  <td className="px-3 py-3 align-middle">
                     <p
                       title={getCategoryName(product.category_id)}
-                      className="truncate text-sm text-text-main"
+                      className="break-words text-sm text-text-main"
                     >
                       {getCategoryName(product.category_id)}
                     </p>
                   </td>
 
-                  <td className="whitespace-nowrap px-4 py-3.5">
+                  <td className="px-3 py-3 align-middle">
                     {hasDiscount ? (
-                      <div className="flex items-baseline gap-2">
-                        <span className="font-bold text-price">
+                      <div className="flex flex-col gap-0.5">
+                        <span className="font-bold text-price leading-tight">
                           {formatPrice(numSalePrice!)}
                         </span>
-                        <span className="text-[11px] text-text-muted line-through">
-                          {formatPrice(numPrice)}
-                        </span>
-                        {discountPercent && discountPercent > 0 && (
-                          <span className="self-center rounded bg-price-light px-1.5 py-0.2 text-[10px] font-bold text-price">
-                            -{discountPercent}%
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-[11px] text-text-muted line-through">
+                            {formatPrice(numPrice)}
                           </span>
-                        )}
+                          {discountPercent && discountPercent > 0 && (
+                            <span className="rounded bg-price-light px-1.5 py-0.5 text-[10px] font-bold text-price">
+                              -{discountPercent}%
+                            </span>
+                          )}
+                        </div>
                       </div>
                     ) : (
                       <span className="font-bold text-price">
@@ -457,15 +459,15 @@ export const ProductTable: React.FC<ProductTableProps> = ({
                     )}
                   </td>
 
-                  <td className="whitespace-nowrap px-4 py-3.5">
+                  <td className="whitespace-nowrap px-3 py-3 align-middle">
                     <StockStatusText quantity={product.quantity} />
                   </td>
 
-                  <td className="whitespace-nowrap px-4 py-3.5 text-right font-semibold text-text-main">
+                  <td className="whitespace-nowrap px-3 py-3 text-right align-middle font-semibold text-text-main">
                     {product.sold || 0}
                   </td>
 
-                  <td className="whitespace-nowrap px-4 py-3.5 text-right">
+                  <td className="whitespace-nowrap px-3 py-3 text-right align-middle">
                     <ProductActionButtons
                       product={product}
                       onEdit={onEdit}

@@ -60,14 +60,6 @@ def _product_create_form(
             examples=[Decimal("28490000.00")],
         ),
     ] = None,
-    quantity: Annotated[
-        int,
-        Form(
-            ge=0,
-            description="Số lượng kho ban đầu",
-            examples=[50],
-        ),
-    ] = 0,
     brand: Annotated[
         str | None,
         Form(
@@ -97,7 +89,6 @@ def _product_create_form(
         category_id=category_id,
         price=price,
         sale_price=sale_price,
-        quantity=quantity,
         brand=brand,
         origin=origin,
         description=description,
@@ -134,13 +125,6 @@ def _product_update_form(
             description="Giá bán khuyến mãi mới",
         ),
     ] = None,
-    quantity: Annotated[
-        int | None,
-        Form(
-            ge=0,
-            description="Số lượng kho mới",
-        ),
-    ] = None,
     brand: Annotated[
         str | None,
         Form(
@@ -169,7 +153,6 @@ def _product_update_form(
             "category_id": category_id,
             "price": price,
             "sale_price": sale_price,
-            "quantity": quantity,
             "brand": brand,
             "origin": origin,
             "description": description,

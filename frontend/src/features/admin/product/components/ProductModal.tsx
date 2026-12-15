@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import Link from "next/link";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   X,
@@ -15,10 +16,14 @@ import {
   Tag,
   AlertCircle,
   Percent,
+  ArrowRight,
+  Warehouse,
 } from "lucide-react";
 import { ProductResponse, ProductCreate, ProductUpdate, CategoryResponse } from "../types";
 import { productSchema } from "../schemas/productSchema";
 import { formatPrice } from "../utils/formatPrice";
+import { formatDotCurrency, parseDotCurrency } from "@/common/utils/formatPrice";
+import { ROUTES } from "@/constants/routes";
 
 interface ProductModalProps {
   isOpen: boolean;
@@ -71,7 +76,6 @@ const ProductModalForm: React.FC<ProductModalFormProps> = ({
         productToEdit?.category_id || categories[0]?.category_id || 1,
       price: productToEdit?.price ?? 0,
       sale_price: productToEdit?.sale_price ?? null,
-      quantity: productToEdit?.quantity ?? 1,
       brand: productToEdit?.brand ?? "",
       origin: productToEdit?.origin ?? "",
       description: productToEdit?.description ?? "",
@@ -286,22 +290,27 @@ const ProductModalForm: React.FC<ProductModalFormProps> = ({
                       Giá niêm yết (VNĐ) <span className="text-status-error">*</span>
                     </label>
                     <div className="relative">
-                      <input
-                        type="number"
-                        step="1000"
-                        {...register("price")}
-                        placeholder="0"
-                        className={`w-full px-3.5 py-2.5 text-sm bg-surface-card border rounded-xl text-text-main outline-none transition-all duration-200 hover:border-primary/50 focus:border-primary focus:ring-4 focus:ring-ring-brand/15 ${errors.price
-                            ? "border-status-error focus:ring-status-error/15"
-                            : "border-surface-border"
-                          }`}
+                      <Controller
+                        control={control}
+                        name="price"
+                        render={({ field }) => (
+                          <input
+                            ref={field.ref}
+                            name={field.name}
+                            type="text"
+                            inputMode="numeric"
+                            value={field.value ? formatDotCurrency(Number(field.value)) : ""}
+                            onBlur={field.onBlur}
+                            onChange={(e) => field.onChange(parseDotCurrency(e.target.value))}
+                            placeholder="0"
+                            className={`w-full px-3.5 py-2.5 text-sm bg-surface-card border rounded-xl text-text-main outline-none transition-all duration-200 hover:border-primary/50 focus:border-primary focus:ring-4 focus:ring-ring-brand/15 ${errors.price
+                                ? "border-status-error focus:ring-status-error/15"
+                                : "border-surface-border"
+                              }`}
+                          />
+                        )}
                       />
                     </div>
-                    {numPrice > 0 && (
-                      <p className="text-[11px] text-price mt-1 font-semibold font-mono">
-                        ≈ {formatPrice(numPrice)}
-                      </p>
-                    )}
                     {errors.price && (
                       <p className="mt-1 text-xs text-status-error flex items-center gap-1 font-medium">
                         <AlertCircle className="w-3.5 h-3.5" />
@@ -321,25 +330,34 @@ const ProductModalForm: React.FC<ProductModalFormProps> = ({
                         </span>
                       )}
                     </label>
-                    <input
-                      type="number"
-                      step="1000"
-                      {...register("sale_price")}
-                      placeholder="Để trống nếu không giảm giá"
-                      className={`w-full px-3.5 py-2.5 text-sm bg-surface-card border rounded-xl text-text-main outline-none transition-all duration-200 hover:border-primary/50 focus:border-primary focus:ring-4 focus:ring-ring-brand/15 ${errors.sale_price
-                          ? "border-status-error focus:ring-status-error/15"
-                          : "border-surface-border"
-                        }`}
+                    <Controller
+                      control={control}
+                      name="sale_price"
+                      render={({ field }) => (
+                        <input
+                          ref={field.ref}
+                          name={field.name}
+                          type="text"
+                          inputMode="numeric"
+                          value={field.value != null && Number(field.value) > 0 ? formatDotCurrency(Number(field.value)) : ""}
+                          onBlur={field.onBlur}
+                          onChange={(e) => {
+                            const value = parseDotCurrency(e.target.value);
+                            field.onChange(value > 0 ? value : null);
+                          }}
+                          placeholder="Để trống nếu không giảm giá"
+                          className={`w-full px-3.5 py-2.5 text-sm bg-surface-card border rounded-xl text-text-main outline-none transition-all duration-200 hover:border-primary/50 focus:border-primary focus:ring-4 focus:ring-ring-brand/15 ${errors.sale_price
+                              ? "border-status-error focus:ring-status-error/15"
+                              : "border-surface-border"
+                            }`}
+                        />
+                      )}
                     />
-                    {hasDiscount ? (
-                      <p className="text-[11px] text-price mt-1 font-semibold font-mono">
-                        ≈ {formatPrice(numSalePrice)} (Tiết kiệm {formatPrice(savedAmount)})
+                    {hasDiscount && (
+                      <p className="mt-1 text-[11px] font-semibold text-price">
+                        Tiết kiệm {formatPrice(savedAmount)}
                       </p>
-                    ) : numSalePrice > 0 ? (
-                      <p className="text-[11px] text-price mt-1 font-semibold font-mono">
-                        ≈ {formatPrice(numSalePrice)}
-                      </p>
-                    ) : null}
+                    )}
                     {errors.sale_price && (
                       <p className="mt-1 text-xs text-status-error flex items-center gap-1 font-medium">
                         <AlertCircle className="w-3.5 h-3.5" />
@@ -349,28 +367,32 @@ const ProductModalForm: React.FC<ProductModalFormProps> = ({
                   </div>
                 </div>
 
-                {/* Số lượng tồn kho */}
-                <div>
-                  <label className="block text-xs font-semibold text-text-main mb-1.5">
-                    Số lượng tồn kho ban đầu <span className="text-status-error">*</span>
-                  </label>
-                  <div className="relative">
-                    <input
-                      type="number"
-                      {...register("quantity")}
-                      placeholder="0"
-                      className={`w-full px-3.5 py-2.5 text-sm bg-surface-card border rounded-xl text-text-main outline-none transition-all duration-200 hover:border-primary/50 focus:border-primary focus:ring-4 focus:ring-ring-brand/15 ${errors.quantity
-                          ? "border-status-error focus:ring-status-error/15"
-                          : "border-surface-border"
-                        }`}
-                    />
+                {/* Tồn kho hiện tại (chỉ đọc) & điều hướng nhập kho */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-card border border-surface-border">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                      <Warehouse className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold text-text-main">
+                        Tồn kho hiện tại:{" "}
+                        <span className="font-mono text-sm font-bold text-primary">
+                          {productToEdit ? productToEdit.quantity : 0}
+                        </span>
+                      </p>
+                      <p className="text-[11px] text-text-muted">
+                        Tồn kho chỉ được cập nhật thông qua phiếu nhập kho đã hoàn thành.
+                      </p>
+                    </div>
                   </div>
-                  {errors.quantity && (
-                    <p className="mt-1 text-xs text-status-error flex items-center gap-1 font-medium">
-                      <AlertCircle className="w-3.5 h-3.5" />
-                      {errors.quantity.message}
-                    </p>
-                  )}
+                  <Link
+                    href={ROUTES.ADMIN.STOCK_RECEIPTS}
+                    onClick={onClose}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-primary bg-primary/10 hover:bg-primary/15 transition-colors shrink-0"
+                  >
+                    <span>Đến trang Nhập kho</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
                 </div>
               </div>
             </div>

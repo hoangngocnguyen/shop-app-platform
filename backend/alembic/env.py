@@ -30,6 +30,10 @@ from src.app.modules.reviews.model import Review  # noqa: F401
 from src.app.modules.roles.model import Role  # noqa: F401
 from src.app.modules.shipper.model import Shipper  # noqa: F401
 from src.app.modules.shipping_addresses.model import ShippingAddress  # noqa: F401
+from src.app.modules.admin.stock_receipts.model import (  # noqa: F401
+    StockReceipt,
+    StockReceiptItem,
+)
 from src.app.modules.users.model import User  # noqa: F401
 
 # Cấu hình URL từ Pydantic

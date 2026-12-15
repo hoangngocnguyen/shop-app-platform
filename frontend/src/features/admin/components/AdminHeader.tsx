@@ -48,6 +48,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onOpenMobile }) => {
   const getPageTitle = () => {
     if (pathname === ROUTES.ADMIN.DASHBOARD) return "Tổng quan bảng điều khiển";
     if (pathname.startsWith(ROUTES.ADMIN.PRODUCTS)) return "Quản lý sản phẩm";
+    if (pathname.startsWith(ROUTES.ADMIN.STOCK_RECEIPTS)) return "Quản lý nhập kho";
     if (pathname.startsWith(ROUTES.ADMIN.CATEGORIES)) return "Quản lý danh mục";
     if (pathname.startsWith(ROUTES.ADMIN.ORDERS)) return "Quản lý đơn hàng";
     if (pathname.startsWith(ROUTES.ADMIN.STATISTICS)) return "Thống kê";

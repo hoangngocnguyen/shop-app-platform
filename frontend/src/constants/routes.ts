@@ -39,6 +39,7 @@ export const ROUTES = {
   ADMIN: {
     DASHBOARD: '/admin',
     PRODUCTS: '/admin/product',
+    STOCK_RECEIPTS: '/admin/stock-receipts',
     CATEGORIES: '/admin/category',
     BANNERS: '/admin/banners',
     POSTS: '/admin/posts',

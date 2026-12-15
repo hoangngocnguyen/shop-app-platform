@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   Package,
+  PackagePlus,
   FolderTree,
   ShoppingCart,
   Users,
@@ -59,6 +60,12 @@ const NAV_ITEMS: AdminNavItem[] = [
     label: "Sản phẩm",
     href: ROUTES.ADMIN.PRODUCTS,
     icon: Package,
+  },
+  {
+    id: "stock-receipts",
+    label: "Nhập kho",
+    href: ROUTES.ADMIN.STOCK_RECEIPTS,
+    icon: PackagePlus,
   },
   {
     id: "categories",
