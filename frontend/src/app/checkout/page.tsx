@@ -185,12 +185,27 @@ function CheckoutPageContent() {
     const [isAddressFormOpen, setIsAddressFormOpen] = useState(false);
     const [editingAddress, setEditingAddress] = useState<ShippingAddressResponse | null>(null);
     const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
+    const [createdOrderId, setCreatedOrderId] = useState<string | null>(null);
     const [isFetchingPreview, setIsFetchingPreview] = useState(true);
     const [sepayOrderId, setSepayOrderId] = useState("");
     const [sepayQrData, setSepayQrData] = useState<SepayQrData | null>(null);
     const [isSepayModalOpen, setIsSepayModalOpen] = useState(false);
     const submitRequestLockRef = useRef(false);
     const hasPaidSepayRef = useRef(false);
+    const idempotencyKeyRef = useRef<string>(
+        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+            ? crypto.randomUUID()
+            : `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+    );
+
+    useEffect(() => {
+        if (!createdOrderId) {
+            idempotencyKeyRef.current =
+                typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+                    ? crypto.randomUUID()
+                    : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        }
+    }, [payloadKey, createdOrderId]);
 
     useEffect(() => {
         fetchUserAddresses();
@@ -244,7 +259,14 @@ function CheckoutPageContent() {
     const total = subtotal + shippingFee;
 
     const submitOrder = async () => {
-        if (submitRequestLockRef.current) {
+        if (submitRequestLockRef.current || isSubmittingOrder) {
+            return;
+        }
+
+        if (createdOrderId) {
+            if (paymentMethod === PAYMENT_METHOD.BANK_TRANSFER && sepayQrData) {
+                setIsSepayModalOpen(true);
+            }
             return;
         }
 
@@ -273,24 +295,29 @@ function CheckoutPageContent() {
                 previewData.allow_cod === false && paymentMethod === PAYMENT_METHOD.COD
                     ? PAYMENT_METHOD.VNPAY
                     : paymentMethod;
-            const result = await createOrder({
-                items: previewData.items.map((item) => ({
-                    product_id: item.product_id,
-                    quantity: item.quantity,
-                    price: item.price,
-                })),
-                expected_subtotal: previewData.subtotal,
-                checkout_type: checkoutType,
-                cart_item_ids: checkoutType === "CART" ? cartItemIds : undefined,
-                address_id: currentSelectedAddress.id,
-                payment_method: effectivePaymentMethod,
-                note: note.trim() || null,
-            });
+            const result = await createOrder(
+                {
+                    items: previewData.items.map((item) => ({
+                        product_id: item.product_id,
+                        quantity: item.quantity,
+                        price: item.price,
+                    })),
+                    expected_subtotal: previewData.subtotal,
+                    checkout_type: checkoutType,
+                    cart_item_ids: checkoutType === "CART" ? cartItemIds : undefined,
+                    address_id: currentSelectedAddress.id,
+                    payment_method: effectivePaymentMethod,
+                    note: note.trim() || null,
+                },
+                idempotencyKeyRef.current,
+            );
 
             if (!result) {
                 toast.error("Đặt hàng thất bại, vui lòng thử lại.");
                 return;
             }
+
+            setCreatedOrderId(result.order_id);
 
             if (paymentMethod === PAYMENT_METHOD.BANK_TRANSFER) {
                 try {
@@ -304,7 +331,7 @@ function CheckoutPageContent() {
                     }
                 } catch {
                     toast.error("Không thể khởi tạo mã QR ngay lúc này. Bạn có thể thanh toán lại trong Lịch sử đơn hàng.");
-                    router.push("/user/orders");
+                    router.replace("/user/orders");
                     return;
                 }
             }
@@ -318,12 +345,12 @@ function CheckoutPageContent() {
                     }
                 } catch {
                     toast.error("Không thể chuyển hướng tới VNPAY. Bạn có thể thanh toán lại trong Lịch sử đơn hàng.");
-                    router.push("/user/orders");
+                    router.replace("/user/orders");
                     return;
                 }
             }
 
-            router.push(`/checkout/success?order_id=${encodeURIComponent(result.order_id)}`);
+            router.replace(`/checkout/success?order_id=${encodeURIComponent(result.order_id)}`);
         } catch {
             toast.error("Có lỗi xảy ra trong quá trình đặt hàng.");
         } finally {
@@ -574,7 +601,7 @@ function CheckoutPageContent() {
 
                             <button
                                 type="button"
-                                disabled={!currentSelectedAddress || !previewData || previewData.items.length === 0 || isSubmittingOrder || orderLoading}
+                                disabled={!currentSelectedAddress || !previewData || previewData.items.length === 0 || isSubmittingOrder || orderLoading || Boolean(createdOrderId)}
                                 onClick={submitOrder}
                                 className="mt-5 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-primary hover:bg-primary-hover px-4 py-2.5 text-sm font-semibold text-primary-contrast shadow-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50"
                             >
@@ -582,6 +609,11 @@ function CheckoutPageContent() {
                                     <>
                                         <Loader2 className="h-4 w-4 animate-spin" />
                                         <span>Đang xử lý đơn...</span>
+                                    </>
+                                ) : createdOrderId ? (
+                                    <>
+                                        <Loader2 className="h-4 w-4 animate-spin" />
+                                        <span>Đang chuyển đến đơn hàng...</span>
                                     </>
                                 ) : (
                                     <>
@@ -605,7 +637,7 @@ function CheckoutPageContent() {
 
                     <button
                         type="button"
-                        disabled={!currentSelectedAddress || !previewData || previewData.items.length === 0 || isSubmittingOrder || orderLoading}
+                        disabled={!currentSelectedAddress || !previewData || previewData.items.length === 0 || isSubmittingOrder || orderLoading || Boolean(createdOrderId)}
                         onClick={submitOrder}
                         className="inline-flex items-center justify-center rounded-lg bg-primary hover:bg-primary-hover px-5 py-2 text-xs sm:text-sm font-semibold text-primary-contrast shadow-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50"
                     >
@@ -613,6 +645,11 @@ function CheckoutPageContent() {
                             <>
                                 <Loader2 className="h-4 w-4 animate-spin mr-1" />
                                 <span>Đang đặt...</span>
+                            </>
+                        ) : createdOrderId ? (
+                            <>
+                                <Loader2 className="h-4 w-4 animate-spin mr-1" />
+                                <span>Đang chuyển...</span>
                             </>
                         ) : (
                             <span>Đặt hàng</span>
@@ -716,7 +753,7 @@ function CheckoutPageContent() {
                     setIsSepayModalOpen(false);
                     if (!hasPaidSepayRef.current && sepayOrderId) {
                         toast.info("Đơn hàng đang chờ thanh toán. Bạn có thể quét lại mã QR trong Lịch sử đơn hàng.");
-                        router.push("/user/orders");
+                        router.replace("/user/orders");
                     }
                 }}
                 onRefreshQr={async () => {
@@ -730,7 +767,7 @@ function CheckoutPageContent() {
                     hasPaidSepayRef.current = true;
                     setSelectedOrder(updatedOrder);
                     setIsSepayModalOpen(false);
-                    router.push(`/checkout/success?order_id=${encodeURIComponent(sepayOrderId)}`);
+                    router.replace(`/checkout/success?order_id=${encodeURIComponent(sepayOrderId)}`);
                 }}
             />
         </main>

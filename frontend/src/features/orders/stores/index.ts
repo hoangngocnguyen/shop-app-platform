@@ -21,7 +21,7 @@ interface OrderState {
     fetchCancellationReasons: () => Promise<CustomerCancellationReasonCatalog | null>;
     fetchAdminCancellationReasons: () => Promise<AdminCancellationReasonCatalog | null>;
     previewCheckout: (payload: CheckoutPreviewRequest) => Promise<CheckoutPreviewResponse | null>;
-    createOrder: (payload: CreateOrderRequest) => Promise<OrderCreateResponse | null>;
+    createOrder: (payload: CreateOrderRequest, idempotencyKey: string) => Promise<OrderCreateResponse | null>;
     fetchOrders: (params?: OrderListParams) => Promise<OrderListResponse | null>;
     fetchOrderById: (orderId: string) => Promise<OrderDetailResponse | null>;
     completeOrder: (orderId: string) => Promise<OrderActionResponse | null>;
@@ -81,10 +81,10 @@ export const useOrderStore = create<OrderState>((set, get) => ({
             return null;
         }
     },
-    createOrder: async (payload) => {
+    createOrder: async (payload, idempotencyKey) => {
         set({ isLoading: true, error: null });
         try {
-            const createdOrder = await orderApi.createOrder(payload);
+            const createdOrder = await orderApi.createOrder(payload, idempotencyKey);
             set({ createdOrder, isLoading: false });
             return createdOrder;
         } catch (err: unknown) {

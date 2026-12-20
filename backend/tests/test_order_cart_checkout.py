@@ -286,3 +286,139 @@ def test_repository_deletes_only_owned_cart_rows_and_supports_rollback():
         assert remaining_ids == {unselected_item.cart_item_id, other_item.cart_item_id}
 
     engine.dispose()
+
+
+class FakeIdempotencyRedis:
+    def __init__(self):
+        self.store: dict[str, str] = {}
+
+    def set(self, key: str, value: str, nx: bool = False, ex: int | None = None):
+        if nx and key in self.store:
+            return False
+        self.store[key] = value
+        return True
+
+    def get(self, key: str):
+        return self.store.get(key)
+
+    def delete(self, key: str):
+        self.store.pop(key, None)
+
+
+def test_create_order_router_idempotency_returns_cached_order(monkeypatch):
+    from unittest.mock import MagicMock
+    from fastapi import BackgroundTasks
+    from src.app.modules.orders.enums.order_enums import OrderStatus, PaymentMethod
+    from src.app.modules.orders.routers import order_router
+    from src.app.modules.orders.schemas.order_responses import OrderCreateResponse
+
+    fake_redis = FakeIdempotencyRedis()
+    monkeypatch.setattr(order_router, "get_redis_client", lambda: fake_redis)
+
+    user_id = uuid4()
+    service = MagicMock()
+    service.create_order.return_value = OrderCreateResponse(
+        order_id="OD261220130000ABC123",
+        payment_method=PaymentMethod.BANK_TRANSFER,
+        total=Decimal("200000.00"),
+        status=OrderStatus.PENDING,
+    )
+    db = MagicMock()
+    db.query.return_value.filter.return_value.first.return_value = None
+    email_sender = MagicMock()
+
+    payload = make_order_request(checkout_type="BUY_NOW", cart_item_ids=None)
+    res1 = order_router.create_order(
+        payload=payload,
+        background_tasks=BackgroundTasks(),
+        idempotency_key="idem-key-1",
+        current_user_id=user_id,
+        db=db,
+        service=service,
+        email_sender=email_sender,
+    )
+    res2 = order_router.create_order(
+        payload=payload,
+        background_tasks=BackgroundTasks(),
+        idempotency_key="idem-key-1",
+        current_user_id=user_id,
+        db=db,
+        service=service,
+        email_sender=email_sender,
+    )
+
+    assert service.create_order.call_count == 1
+    assert res1.data.order_id == "OD261220130000ABC123"
+    assert res2.data.order_id == "OD261220130000ABC123"
+
+
+def test_create_order_router_idempotency_rejects_in_progress(monkeypatch):
+    from unittest.mock import MagicMock
+    from fastapi import BackgroundTasks
+    from src.app.modules.orders.enums.order_enums import OrderStatus, PaymentMethod
+    from src.app.modules.orders.routers import order_router
+
+    fake_redis = FakeIdempotencyRedis()
+    user_id = uuid4()
+    fake_redis.store[f"order:idem:{user_id}:idem-key-2"] = "PROCESSING"
+    monkeypatch.setattr(order_router, "get_redis_client", lambda: fake_redis)
+
+    with pytest.raises(AppException) as err:
+        order_router.create_order(
+            payload=make_order_request(checkout_type="BUY_NOW", cart_item_ids=None),
+            background_tasks=BackgroundTasks(),
+            idempotency_key="idem-key-2",
+            current_user_id=user_id,
+            db=MagicMock(),
+            service=MagicMock(),
+            email_sender=MagicMock(),
+        )
+
+    assert err.value.status_code == 409
+    assert err.value.error_code == "ORDER_IN_PROGRESS"
+
+
+def test_create_order_router_idempotency_clears_lock_on_error(monkeypatch):
+    from unittest.mock import MagicMock
+    from fastapi import BackgroundTasks
+    from src.app.modules.orders.enums.order_enums import OrderStatus, PaymentMethod
+    from src.app.modules.orders.routers import order_router
+
+    fake_redis = FakeIdempotencyRedis()
+    monkeypatch.setattr(order_router, "get_redis_client", lambda: fake_redis)
+
+    user_id = uuid4()
+    service = MagicMock()
+    service.create_order.side_effect = RuntimeError("DB failure")
+
+    with pytest.raises(RuntimeError):
+        order_router.create_order(
+            payload=make_order_request(checkout_type="BUY_NOW", cart_item_ids=None),
+            background_tasks=BackgroundTasks(),
+            idempotency_key="idem-key-3",
+            current_user_id=user_id,
+            db=MagicMock(),
+            service=service,
+            email_sender=MagicMock(),
+        )
+
+    assert f"order:idem:{user_id}:idem-key-3" not in fake_redis.store
+
+
+def test_create_order_cors_preflight_allows_idempotency_key():
+    from fastapi.testclient import TestClient
+    from src.app.main import app
+
+    client = TestClient(app)
+    res = client.options(
+        "/api/v1/orders",
+        headers={
+            "Origin": "http://localhost:3000",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "authorization, content-type, idempotency-key",
+        },
+    )
+
+    assert res.status_code == 200
+    allowed_headers = res.headers.get("access-control-allow-headers", "").lower()
+    assert "idempotency-key" in allowed_headers

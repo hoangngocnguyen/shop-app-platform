@@ -123,10 +123,11 @@ function OrderSuccessContent() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const orderId = searchParams.get("order_id") ?? "";
-    const { createdOrder, selectedOrder, setSelectedOrder, fetchOrderById, isLoading } = useOrderStore();
+    const { selectedOrder, setSelectedOrder, fetchOrderById } = useOrderStore();
     const [detail, setDetail] = useState<OrderDetailResponse | null>(() =>
         selectedOrder?.order_id === orderId ? selectedOrder : null
     );
+    const [isFetching, setIsFetching] = useState(true);
     const [isPaying, setIsPaying] = useState(false);
     const [isCopiedOrderId, setIsCopiedOrderId] = useState(false);
     const [sepayQrData, setSepayQrData] = useState<SepayQrData | null>(null);
@@ -140,19 +141,27 @@ function OrderSuccessContent() {
 
         let isMounted = true;
         const loadOrder = async () => {
-            // Luôn gọi API lấy thông tin mới nhất từ Backend để đảm bảo payment_status & order_details chính xác
-            const freshOrder = await fetchOrderById(orderId);
-            if (!isMounted) return;
+            setIsFetching(true);
+            try {
+                // Luôn gọi API lấy thông tin mới nhất từ Backend để đảm bảo payment_status & order_details chính xác
+                const freshOrder = await fetchOrderById(orderId);
+                if (!isMounted) return;
 
-            if (freshOrder) {
-                setDetail(freshOrder);
-                setSelectedOrder(freshOrder);
-            } else if (selectedOrder?.order_id === orderId) {
-                setDetail(selectedOrder);
-            } else if (createdOrder?.order_id === orderId) {
-                setDetail(buildFallbackOrderDetail(orderId, createdOrder));
-            } else {
-                setDetail(buildFallbackOrderDetail(orderId));
+                const storeState = useOrderStore.getState();
+                if (freshOrder) {
+                    setDetail(freshOrder);
+                    setSelectedOrder(freshOrder);
+                } else if (storeState.selectedOrder?.order_id === orderId) {
+                    setDetail(storeState.selectedOrder);
+                } else if (storeState.createdOrder?.order_id === orderId) {
+                    setDetail(buildFallbackOrderDetail(orderId, storeState.createdOrder));
+                } else {
+                    setDetail(buildFallbackOrderDetail(orderId));
+                }
+            } finally {
+                if (isMounted) {
+                    setIsFetching(false);
+                }
             }
         };
 
@@ -160,7 +169,7 @@ function OrderSuccessContent() {
         return () => {
             isMounted = false;
         };
-    }, [createdOrder, fetchOrderById, orderId, router, selectedOrder, setSelectedOrder]);
+    }, [orderId, router]);
 
     const renderState = detail ?? buildFallbackOrderDetail(orderId);
 
@@ -224,7 +233,7 @@ function OrderSuccessContent() {
         }
     };
 
-    if (isLoading && !detail) {
+    if (isFetching && !detail) {
         return (
             <main className="flex min-h-[80vh] items-center justify-center bg-surface-bg px-4">
                 <div className="flex items-center gap-2.5 rounded-xl border border-surface-border bg-surface-card px-4 py-3 text-xs sm:text-sm font-medium text-text-sub shadow-xs">

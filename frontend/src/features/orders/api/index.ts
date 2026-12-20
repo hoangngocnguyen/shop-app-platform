@@ -26,8 +26,12 @@ export const orderApi = {
         const response = await api.post<CheckoutPreviewResponse>("/checkout/preview", payload);
         return response.data;
     },
-    createOrder: async (payload: CreateOrderRequest): Promise<OrderCreateResponse> => {
-        const response = await api.post<OrderCreateResponse>("/orders", payload);
+    createOrder: async (payload: CreateOrderRequest, idempotencyKey: string): Promise<OrderCreateResponse> => {
+        const response = await api.post<OrderCreateResponse>("/orders", payload, {
+            headers: {
+                "Idempotency-Key": idempotencyKey,
+            },
+        });
         return response.data;
     },
     getOrders: async (params: OrderListParams = {}): Promise<OrderListResponse> => {
