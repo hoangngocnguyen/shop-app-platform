@@ -12,12 +12,15 @@ Cung cấp các Endpoint bọc ApiResponse chuẩn hóa toàn dự án:
 from decimal import Decimal
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Path, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, Path, Query, status
+from redis.exceptions import RedisError
 from sqlalchemy.orm import Session, joinedload
 
 from src.app.core.config import settings
 from src.app.core.database import get_db
 from src.app.core.deps import get_current_user_id
+from src.app.core.exceptions import AppException
+from src.app.core.redis import get_redis_client
 from src.app.core.response import ApiResponse, success_response
 from src.app.modules.emails.dependencies import get_email_sender
 from src.app.modules.emails.protocol import IEmailSender
@@ -93,16 +96,62 @@ def get_customer_cancellation_reasons() -> (
 def create_order(
     payload: CreateOrderRequest,
     background_tasks: BackgroundTasks,
+    idempotency_key: str = Header(
+        ...,
+        alias="Idempotency-Key",
+        min_length=1,
+        max_length=128,
+        description="Khóa định danh duy nhất cho mỗi lần tạo đơn nhằm chống gửi trùng lặp",
+    ),
     current_user_id: UUID = Depends(get_current_user_id),
     db: Session = Depends(get_db),
     service: OrderService = Depends(get_order_service),
     email_sender: IEmailSender = Depends(get_email_sender),
 ) -> ApiResponse[OrderCreateResponse]:
-    """Endpoint tạo đơn hàng mới."""
-    result = service.create_order(
-        user_id=current_user_id,
-        request=payload,
-    )
+    """Endpoint tạo đơn hàng mới (có bảo vệ Idempotency-Key qua Redis)."""
+    redis_client = get_redis_client()
+    idem_redis_key = f"order:idem:{current_user_id}:{idempotency_key}"
+    acquired_lock = False
+
+    if redis_client is not None:
+        try:
+            acquired_lock = bool(
+                redis_client.set(idem_redis_key, "PROCESSING", nx=True, ex=30)
+            )
+            if not acquired_lock:
+                cached = redis_client.get(idem_redis_key)
+                if cached is None or cached == "PROCESSING":
+                    raise AppException(
+                        status_code=status.HTTP_409_CONFLICT,
+                        error_code="ORDER_IN_PROGRESS",
+                        message="Đơn hàng đang được xử lý, vui lòng không thao tác trùng lặp.",
+                    )
+                cached_order = OrderCreateResponse.model_validate_json(cached)
+                return success_response(
+                    data=cached_order,
+                    message="Đơn hàng đã được tạo trước đó",
+                )
+        except RedisError:
+            acquired_lock = False
+
+    try:
+        result = service.create_order(
+            user_id=current_user_id,
+            request=payload,
+        )
+    except Exception:
+        if redis_client is not None and acquired_lock:
+            try:
+                redis_client.delete(idem_redis_key)
+            except RedisError:
+                pass
+        raise
+
+    if redis_client is not None:
+        try:
+            redis_client.set(idem_redis_key, result.model_dump_json(), ex=900)
+        except RedisError:
+            pass
 
     # Gửi email xác nhận đặt hàng thành công tới khách hàng
     user = db.query(User).filter(User.user_id == current_user_id).first()

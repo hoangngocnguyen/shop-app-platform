@@ -16,6 +16,7 @@ import {
   Truck,
 } from "lucide-react";
 import { ROUTES } from "@/constants/routes";
+import { SHIPPING_POLICY_FEE } from "@/constants/shippingPolicy";
 
 const DELIVERY_STEPS = [
   {
@@ -141,11 +142,7 @@ export default function ShippingPolicyPage() {
                       <strong className="font-semibold text-text-main">
                         Khu vực nội thành:
                       </strong>{" "}
-                      Miễn phí vận chuyển cho đơn hàng từ{" "}
-                      <strong className="font-semibold text-text-main">
-                        1.000.000đ
-                      </strong>
-                      .
+                      {SHIPPING_POLICY_FEE.innerCitySummary}
                     </span>
                   </li>
                   <li className="flex items-start gap-2.5 rounded-xl bg-surface-bg/70 px-4 py-3">
@@ -157,11 +154,7 @@ export default function ShippingPolicyPage() {
                       <strong className="font-semibold text-text-main">
                         Khu vực ngoại thành:
                       </strong>{" "}
-                      Phí vận chuyển đồng giá{" "}
-                      <strong className="font-semibold text-text-main">
-                        30.000đ
-                      </strong>
-                      .
+                      {SHIPPING_POLICY_FEE.outerCitySummary}
                     </span>
                   </li>
                   <li className="flex items-start gap-2.5 rounded-xl bg-surface-bg/70 px-4 py-3">

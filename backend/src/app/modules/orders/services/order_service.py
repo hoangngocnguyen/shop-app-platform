@@ -85,7 +85,6 @@ class OrderService:
         self,
         user_id: UUID,
         request: CreateOrderRequest,
-        shipping_fee: Decimal = Decimal("30000.00"),
     ) -> OrderCreateResponse:
         """
         Tạo đơn hàng chính thức từ snapshot checkout:
@@ -307,6 +306,7 @@ class OrderService:
                 if has_flash_sale and request.payment_method != PaymentMethod.COD
                 else None
             )
+            shipping_fee = Decimal("0.00")
             total_amount = subtotal + shipping_fee
             new_order_id = self._generate_order_id()
             new_order = Order(
@@ -557,7 +557,7 @@ class OrderService:
                 )
             )
 
-        shipping_fee = max(Decimal("0.00"), Decimal(str(order.total)) - subtotal)
+        shipping_fee = Decimal("0.00")
 
         payment_status_enum = PaymentStatus.PENDING
         if (
