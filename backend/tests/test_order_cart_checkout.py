@@ -170,6 +170,7 @@ def test_create_order_removes_selected_cart_rows_before_commit():
     response = OrderService(repo).create_order(user_id, make_order_request())
 
     assert response.order_id == repo.order.order_id
+    assert response.total == Decimal("200000.00")
     assert repo.deleted_ids == [31]
     assert repo.committed is True
     assert repo.rolled_back is False

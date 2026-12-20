@@ -240,7 +240,7 @@ function CheckoutPageContent() {
     const currentSelectedAddress = selectedAddress ?? defaultAddress;
 
     const subtotal = useMemo(() => Number(previewData?.subtotal ?? 0), [previewData]);
-    const shippingFee: number = 30000;
+    const shippingFee: number = 0;
     const total = subtotal + shippingFee;
 
     const submitOrder = async () => {

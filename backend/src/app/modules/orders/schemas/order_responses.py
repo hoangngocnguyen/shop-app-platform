@@ -50,7 +50,7 @@ class OrderCreateResponse(BaseModel):
             "example": {
                 "order_id": "OD261013050123AB12CD",
                 "payment_method": "COD",
-                "total": "530000.00",
+                "total": "500000.00",
                 "status": "PENDING",
             }
         },
@@ -230,8 +230,8 @@ class OrderDetailResponse(BaseModel):
                 "cancelled_by_id": "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11",
                 "cancelled_at": "2026-10-13T06:15:00Z",
                 "subtotal": "500000.00",
-                "shipping_fee": "30000.00",
-                "total_amount": "530000.00",
+                "shipping_fee": "0.00",
+                "total_amount": "500000.00",
                 "created_at": "2026-10-13T05:00:00Z",
             }
         },
