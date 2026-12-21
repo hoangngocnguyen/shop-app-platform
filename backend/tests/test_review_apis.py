@@ -10,6 +10,7 @@ from fastapi import FastAPI, UploadFile
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import StaticPool
 
 from src.app.core.database import Base, get_db
 from src.app.core.deps import get_current_user, get_current_user_id, get_optional_current_user
@@ -45,6 +46,7 @@ def db_session():
     engine = create_engine(
         "sqlite:///:memory:",
         connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
     )
 
     Base.metadata.create_all(bind=engine)

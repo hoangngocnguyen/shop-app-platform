@@ -255,8 +255,7 @@ def admin_client(db_session):
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_current_user] = override_get_current_user
 
-    with TestClient(app) as test_client:
-        yield test_client
+    yield TestClient(app)
 
     app.dependency_overrides.clear()
 
@@ -276,8 +275,7 @@ def customer_client(db_session):
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_current_user] = override_get_current_user
 
-    with TestClient(app) as test_client:
-        yield test_client
+    yield TestClient(app)
 
     app.dependency_overrides.clear()
 
