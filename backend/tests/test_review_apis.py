@@ -10,9 +10,14 @@ from fastapi import FastAPI, UploadFile
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import StaticPool
 
 from src.app.core.database import Base, get_db
-from src.app.core.deps import get_current_user, get_current_user_id, get_optional_current_user
+from src.app.core.deps import (
+    get_current_user,
+    get_current_user_id,
+    get_optional_current_user,
+)
 from src.app.core.exceptions import (
     BadRequestException,
     DuplicateException,
@@ -26,13 +31,13 @@ from src.app.modules.orders.model import Order, OrderDetail
 from src.app.modules.orders.routers.admin_order_router import admin_order_router
 from src.app.modules.products.model import Product
 from src.app.modules.reviews.model import Review
+from src.app.modules.reviews.my_order_item_service import MyOrderItemReviewService
 from src.app.modules.reviews.router import router as reviews_router
 from src.app.modules.reviews.schema import (
     CreateReviewRequest,
-    ReviewQueryParams,
+    MyOrderItemReviewState,
     ReviewStatus,
     UpdateReviewRequest,
-    UpdateReviewStatusRequest,
 )
 from src.app.modules.reviews.service import ReviewService
 from src.app.modules.roles.model import Role
@@ -45,6 +50,7 @@ def db_session():
     engine = create_engine(
         "sqlite:///:memory:",
         connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
     )
 
     Base.metadata.create_all(bind=engine)
@@ -158,8 +164,14 @@ def _seed_base_data(db: Session):
     )
 
 
-def _make_upload_file(filename: str = "photo.jpg", content: bytes = b"fake-image-bytes", content_type: str = "image/jpeg"):
-    return UploadFile(filename=filename, file=BytesIO(content), headers={"content-type": content_type})
+def _make_upload_file(
+    filename: str = "photo.jpg",
+    content: bytes = b"fake-image-bytes",
+    content_type: str = "image/jpeg",
+):
+    return UploadFile(
+        filename=filename, file=BytesIO(content), headers={"content-type": content_type}
+    )
 
 
 def test_create_review_success_and_recalculate_rating(db_session: Session):
@@ -167,7 +179,11 @@ def test_create_review_success_and_recalculate_rating(db_session: Session):
 
     with patch(
         "src.app.modules.reviews.service.MediaService.upload_image",
-        new=AsyncMock(return_value={"url": "https://res.cloudinary.com/demo/image/upload/v1/shop-app-platform/reviews/test.jpg"}),
+        new=AsyncMock(
+            return_value={
+                "url": "https://res.cloudinary.com/demo/image/upload/v1/shop-app-platform/reviews/test.jpg"
+            }
+        ),
     ):
         review = asyncio.run(
             ReviewService.create_review(
@@ -201,7 +217,9 @@ def test_create_review_validations(db_session: Session):
             ReviewService.create_review(
                 db=db_session,
                 user_id=data.customer.user_id,
-                payload=CreateReviewRequest(order_item_id=data.pending_item.order_detail_id, rating=4),
+                payload=CreateReviewRequest(
+                    order_item_id=data.pending_item.order_detail_id, rating=4
+                ),
             )
         )
 
@@ -211,7 +229,9 @@ def test_create_review_validations(db_session: Session):
             ReviewService.create_review(
                 db=db_session,
                 user_id=data.other_user.user_id,
-                payload=CreateReviewRequest(order_item_id=data.completed_item.order_detail_id, rating=4),
+                payload=CreateReviewRequest(
+                    order_item_id=data.completed_item.order_detail_id, rating=4
+                ),
             )
         )
 
@@ -234,7 +254,9 @@ def test_create_review_validations(db_session: Session):
         ReviewService.create_review(
             db=db_session,
             user_id=data.customer.user_id,
-            payload=CreateReviewRequest(order_item_id=data.completed_item.order_detail_id, rating=5),
+            payload=CreateReviewRequest(
+                order_item_id=data.completed_item.order_detail_id, rating=5
+            ),
         )
     )
     with pytest.raises(DuplicateException):
@@ -242,7 +264,9 @@ def test_create_review_validations(db_session: Session):
             ReviewService.create_review(
                 db=db_session,
                 user_id=data.customer.user_id,
-                payload=CreateReviewRequest(order_item_id=data.completed_item.order_detail_id, rating=3),
+                payload=CreateReviewRequest(
+                    order_item_id=data.completed_item.order_detail_id, rating=3
+                ),
             )
         )
 
@@ -260,22 +284,31 @@ def test_update_review_once_and_cleanup_old_images(db_session: Session):
             ReviewService.create_review(
                 db=db_session,
                 user_id=data.customer.user_id,
-                payload=CreateReviewRequest(order_item_id=data.completed_item.order_detail_id, rating=4),
+                payload=CreateReviewRequest(
+                    order_item_id=data.completed_item.order_detail_id, rating=4
+                ),
                 images=[_make_upload_file("old.jpg")],
             )
         )
 
     mock_delete = AsyncMock(return_value={"message": "Xóa thành công"})
     with (
-        patch("src.app.modules.reviews.service.MediaService.upload_image", new=AsyncMock(return_value={"url": new_url})),
-        patch("src.app.modules.reviews.service.MediaService.delete_image", new=mock_delete),
+        patch(
+            "src.app.modules.reviews.service.MediaService.upload_image",
+            new=AsyncMock(return_value={"url": new_url}),
+        ),
+        patch(
+            "src.app.modules.reviews.service.MediaService.delete_image", new=mock_delete
+        ),
     ):
         updated = asyncio.run(
             ReviewService.update_review(
                 db=db_session,
                 review_id=review.review_id,
                 user_id=data.customer.user_id,
-                payload=UpdateReviewRequest(rating=5, comment="Đã sửa lại", keep_image_urls=[]),
+                payload=UpdateReviewRequest(
+                    rating=5, comment="Đã sửa lại", keep_image_urls=[]
+                ),
                 new_images=[_make_upload_file("new.jpg")],
             )
         )
@@ -353,7 +386,9 @@ def test_rbac_product_reviews_and_admin_order_reviews_endpoints(db_session: Sess
     assert items[0]["status"] == "HIDDEN"
 
     # 3. Admin xem đánh giá gắn trong đơn hàng
-    resp_order = client.get(f"/api/v1/admin/orders/{data.completed_order.order_id}/reviews")
+    resp_order = client.get(
+        f"/api/v1/admin/orders/{data.completed_order.order_id}/reviews"
+    )
     assert resp_order.status_code == 200
     order_items = resp_order.json()["data"]["items"]
     assert len(order_items) == 1
@@ -374,3 +409,82 @@ def test_rbac_product_reviews_and_admin_order_reviews_endpoints(db_session: Sess
     assert resp_del.status_code == 204
     db_session.refresh(data.product)
     assert data.product.rating == Decimal("0.00")
+
+
+def test_my_order_item_review_service_list_items(db_session: Session):
+    data = _seed_base_data(db_session)
+
+    # Thêm 1 item đã mua (COMPLETED) với sản phẩm không tồn tại để kiểm tra fallback tên & ảnh
+    pending_deleted_product_item = OrderDetail(
+        order_detail_id=103,
+        order_id=data.completed_order.order_id,
+        product_id=9999,
+        quantity=2,
+        price=Decimal("250000.00"),
+    )
+    db_session.add(pending_deleted_product_item)
+
+    # Đánh giá completed_item (101) để có đủ cả PENDING lẫn REVIEWED
+    review = Review(
+        order_item_id=data.completed_item.order_detail_id,
+        product_id=data.product.product_id,
+        user_id=data.customer.user_id,
+        rating=5,
+        comment="Rất đáng tiền",
+        images=[],
+        status=ReviewStatus.VISIBLE.value,
+    )
+    db_session.add(review)
+    db_session.commit()
+
+    # 1. Tab PENDING: chỉ thấy item 103 (không thấy item 102 thuộc đơn PENDING và item 101 đã đánh giá)
+    res_pending = MyOrderItemReviewService.list_items(
+        db=db_session,
+        user_id=data.customer.user_id,
+        state=MyOrderItemReviewState.PENDING,
+        page=1,
+        page_size=10,
+    )
+    assert res_pending.state == MyOrderItemReviewState.PENDING
+    assert res_pending.pending_count == 1
+    assert res_pending.reviewed_count == 1
+    assert res_pending.my_review_count == 1
+    assert res_pending.total_elements == 1
+    assert res_pending.total_pages == 1
+    assert len(res_pending.items) == 1
+    assert res_pending.items[0].order_item_id == 103
+    assert res_pending.items[0].product_name == "Sản phẩm #9999"
+    assert res_pending.items[0].product_image is None
+    assert res_pending.items[0].unit_price == Decimal("250000.00")
+    assert res_pending.items[0].review is None
+
+    # 2. Tab REVIEWED: chỉ thấy item 101 kèm thông tin review
+    res_reviewed = MyOrderItemReviewService.list_items(
+        db=db_session,
+        user_id=data.customer.user_id,
+        state=MyOrderItemReviewState.REVIEWED,
+        page=1,
+        page_size=10,
+    )
+    assert res_reviewed.state == MyOrderItemReviewState.REVIEWED
+    assert res_reviewed.total_elements == 1
+    assert len(res_reviewed.items) == 1
+    assert res_reviewed.items[0].order_item_id == 101
+    assert res_reviewed.items[0].product_name == "Tai nghe Bluetooth"
+    assert res_reviewed.items[0].review is not None
+    assert res_reviewed.items[0].review.review_id == review.review_id
+
+    # 3. User khác không có đơn COMPLETED nào -> danh sách rỗng, total_pages tối thiểu bằng 1
+    res_other = MyOrderItemReviewService.list_items(
+        db=db_session,
+        user_id=data.other_user.user_id,
+        state=MyOrderItemReviewState.PENDING,
+        page=1,
+        page_size=10,
+    )
+    assert res_other.pending_count == 0
+    assert res_other.reviewed_count == 0
+    assert res_other.my_review_count == 0
+    assert res_other.total_elements == 0
+    assert res_other.total_pages == 1
+    assert res_other.items == []
