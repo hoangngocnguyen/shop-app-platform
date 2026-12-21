@@ -14,8 +14,9 @@ Bao gồm:
 import os
 import sys
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from unittest.mock import MagicMock
 
 import pytest
 from fastapi.testclient import TestClient
@@ -30,8 +31,13 @@ if sys.platform == "win32":
 from src.app.core.database import Base, get_db
 from src.app.core.deps import get_current_user
 from src.app.main import app
-from src.app.modules.orders.model import Order
+from src.app.modules.categories.model import Category
+from src.app.modules.emails.dependencies import get_email_sender
+from src.app.modules.locations.model import Province, Ward
+from src.app.modules.orders.model import Order, OrderDetail
+from src.app.modules.products.model import Product
 from src.app.modules.roles.model import Role
+from src.app.modules.shipping_addresses.model import ShippingAddress
 from src.app.modules.users.model import User
 
 TEST_DATABASE_URL = "sqlite:///:memory:"
@@ -315,3 +321,277 @@ def test_09_rbac_protection(customer_client):
     """Kiểm tra bảo mật RBAC: Khách hàng thông thường gọi API Admin bị từ chối 403."""
     res = customer_client.get("/api/v1/admin/users")
     assert res.status_code == 403
+
+
+def test_10_admin_users_unauthenticated_and_full_rbac(db_session):
+    """Chưa đăng nhập -> 401; CUSTOMER / SHIPPER gọi mọi route Admin Users -> 403."""
+    def override_get_db():
+        yield db_session
+
+    cust = db_session.query(User).filter(User.username == "cust_free").first()
+    shipper = db_session.query(User).filter(User.username == "shipper_test").first()
+
+    app.dependency_overrides.clear()
+    app.dependency_overrides[get_db] = override_get_db
+    with TestClient(app) as unauth_client:
+        assert unauth_client.get("/api/v1/admin/users").status_code == 401
+        assert unauth_client.get("/api/v1/admin/users/stats").status_code == 401
+        assert unauth_client.get(f"/api/v1/admin/users/{cust.user_id}").status_code == 401
+        assert unauth_client.get(f"/api/v1/admin/users/{cust.user_id}/statistics").status_code == 401
+        assert (
+            unauth_client.patch(
+                f"/api/v1/admin/users/{cust.user_id}/block",
+                json={"isBlocked": True, "reason": "Test"},
+            ).status_code
+            == 401
+        )
+        assert (
+            unauth_client.patch(
+                f"/api/v1/admin/users/{cust.user_id}/role",
+                json={"role": "STAFF"},
+            ).status_code
+            == 401
+        )
+        assert unauth_client.delete(f"/api/v1/admin/users/{cust.user_id}").status_code == 401
+
+    for non_admin in (cust, shipper):
+        app.dependency_overrides[get_current_user] = (lambda u: (lambda: u))(non_admin)
+        with TestClient(app) as client:
+            assert client.get("/api/v1/admin/users/stats").status_code == 403
+            assert client.get(f"/api/v1/admin/users/{cust.user_id}").status_code == 403
+            assert client.get(f"/api/v1/admin/users/{cust.user_id}/statistics").status_code == 403
+            assert (
+                client.patch(
+                    f"/api/v1/admin/users/{cust.user_id}/block",
+                    json={"isBlocked": True, "reason": "Test"},
+                ).status_code
+                == 403
+            )
+            assert (
+                client.patch(
+                    f"/api/v1/admin/users/{cust.user_id}/role",
+                    json={"role": "STAFF"},
+                ).status_code
+                == 403
+            )
+            assert client.delete(f"/api/v1/admin/users/{cust.user_id}").status_code == 403
+
+    app.dependency_overrides.clear()
+
+
+def test_11_get_users_sorting_pagination_and_validation(admin_client, db_session):
+    """Kiểm tra tìm kiếm theo SĐT/userId, lọc ACTIVE/CUSTOMER, sắp xếp, phân trang & 422."""
+    cust = db_session.query(User).filter(User.username == "cust_free").first()
+
+    # Tìm theo số điện thoại & userId (SQLite lưu UUID dạng hex không dấu gạch ngang)
+    res_phone = admin_client.get("/api/v1/admin/users", params={"search": "0911222333"})
+    assert res_phone.status_code == 200
+    assert len(res_phone.json()["data"]["content"]) == 1
+
+    res_uid = admin_client.get("/api/v1/admin/users", params={"search": cust.user_id.hex})
+    assert res_uid.status_code == 200
+    assert len(res_uid.json()["data"]["content"]) == 1
+
+    # Lọc status=ACTIVE & role=SHIPPER (và kiểm tra status=ACTIVE chung)
+    res_active_shipper = admin_client.get(
+        "/api/v1/admin/users", params={"status": "ACTIVE", "role": "SHIPPER"}
+    )
+    assert res_active_shipper.status_code == 200
+    items = res_active_shipper.json()["data"]["content"]
+    assert len(items) == 1
+    assert items[0]["status"] == "ACTIVE"
+    assert items[0]["role"] == "SHIPPER"
+
+    res_active_all = admin_client.get("/api/v1/admin/users", params={"status": "ACTIVE"})
+    assert res_active_all.status_code == 200
+    assert len(res_active_all.json()["data"]["content"]) == 4
+
+    # Sắp xếp fullName asc
+    res_sort = admin_client.get(
+        "/api/v1/admin/users", params={"sortBy": "fullName", "sortDir": "asc"}
+    )
+    assert res_sort.status_code == 200
+    names = [u["fullName"] for u in res_sort.json()["data"]["content"]]
+    assert names == sorted(names)
+
+    # Phân trang page=1, page_size=2
+    res_p1 = admin_client.get("/api/v1/admin/users", params={"page": 1, "page_size": 2})
+    assert res_p1.status_code == 200
+    assert res_p1.json()["data"]["total"] == 5
+    assert res_p1.json()["data"]["total_pages"] == 3
+    assert len(res_p1.json()["data"]["content"]) == 2
+
+    # Validation lỗi -> 422
+    assert admin_client.get("/api/v1/admin/users", params={"page": -1}).status_code == 422
+    assert admin_client.get("/api/v1/admin/users", params={"page_size": 101}).status_code == 422
+    assert admin_client.get("/api/v1/admin/users", params={"role": "UNKNOWN"}).status_code == 422
+
+
+def test_12_get_user_statistics_and_shipping_addresses(admin_client, db_session):
+    """GET /api/v1/admin/users/{userId}/statistics & chi tiết địa chỉ giao hàng."""
+    user = db_session.query(User).filter(User.username == "cust_order").first()
+
+    # Seed địa chỉ giao hàng + đơn CANCELLED + sản phẩm cho đơn hàng
+    province = Province(code="79", name="TP. Hồ Chí Minh", full_name="Thành phố Hồ Chí Minh")
+    ward = Ward(code="001", name="Bến Nghé", full_name="Phường Bến Nghé", province_code="79")
+    db_session.add_all([province, ward])
+    db_session.commit()
+
+    addr = ShippingAddress(
+        user_id=user.user_id,
+        recipient_name="Customer Order",
+        phone="0988777666",
+        province_code="79",
+        ward_code="001",
+        address_line="123 Lê Lợi",
+        is_default=True,
+    )
+    cat = Category(category_id=10, category_name="Phụ kiện", slug="phu-kien")
+    db_session.add_all([addr, cat])
+    db_session.commit()
+
+    prod = Product(
+        product_id=10,
+        product_name="Bàn phím cơ K2",
+        price=Decimal("500000.00"),
+        quantity=5,
+        sold=1,
+        category_id=10,
+    )
+    cancelled_order = Order(
+        order_id="OD_TEST_CANCEL_02",
+        user_id=user.user_id,
+        order_date=datetime.now(UTC) - timedelta(hours=1),
+        status="CANCELLED",
+        total=Decimal("999000.00"),
+        shipping_recipient_name="Người Nhận Hủy",
+        shipping_phone="0988000111",
+        shipping_province_code="79",
+        shipping_province_name="TP. Hồ Chí Minh",
+        shipping_ward_code="001",
+        shipping_ward_name="Bến Nghé",
+        shipping_address_line="99 Hai Bà Trưng",
+        payment_method="COD",
+        payment_status="PENDING",
+    )
+    db_session.add_all([prod, cancelled_order])
+    db_session.commit()
+
+    db_session.add(
+        OrderDetail(
+            order_id="OD_TEST_USER_ORDER_01",
+            product_id=10,
+            quantity=1,
+            price=Decimal("500000.00"),
+        )
+    )
+    db_session.commit()
+
+    # Kiểm tra chi tiết user có shippingAddresses & invalid UUID -> 404
+    res_detail = admin_client.get(f"/api/v1/admin/users/{user.user_id}")
+    assert res_detail.status_code == 200
+    assert len(res_detail.json()["data"]["shippingAddresses"]) == 1
+    assert admin_client.get("/api/v1/admin/users/not-a-valid-uuid").status_code == 404
+
+    # Statistics: total_orders = 2 nhưng total_spent chỉ tính đơn không CANCELLED (500000.0)
+    res_stats = admin_client.get(f"/api/v1/admin/users/{user.user_id}/statistics")
+    assert res_stats.status_code == 200
+    stats = res_stats.json()["data"]
+    assert stats["total_orders"] == 2
+    assert stats["total_spent"] == 500000.0
+    assert "123 Lê Lợi" in stats["address"]
+    assert stats["orders"]["total"] == 2
+
+    # Lọc theo status & tìm theo tên sản phẩm
+    res_by_prod = admin_client.get(
+        f"/api/v1/admin/users/{user.user_id}/statistics",
+        params={"status": "COMPLETED", "search": "Bàn phím cơ"},
+    )
+    assert res_by_prod.status_code == 200
+    assert res_by_prod.json()["data"]["orders"]["total"] == 1
+    assert res_by_prod.json()["data"]["orders"]["items"][0]["order_id"] == "OD_TEST_USER_ORDER_01"
+
+    # 404 & 422
+    assert admin_client.get(f"/api/v1/admin/users/{uuid.uuid4()}/statistics").status_code == 404
+    assert admin_client.get("/api/v1/admin/users/bad-uuid/statistics").status_code == 404
+    assert (
+        admin_client.get(f"/api/v1/admin/users/{user.user_id}/statistics", params={"page": 0}).status_code
+        == 422
+    )
+
+
+def test_13_block_role_and_delete_edge_cases(admin_client, db_session):
+    """Kiểm tra email notification khi khóa/mở khóa, đổi role STAFF/CUSTOMER, 404 & 422."""
+    user = db_session.query(User).filter(User.username == "cust_free").first()
+    mock_email = MagicMock()
+    app.dependency_overrides[get_email_sender] = lambda: mock_email
+
+    # Khóa với reason chỉ có khoảng trắng -> 422
+    assert (
+        admin_client.patch(
+            f"/api/v1/admin/users/{user.user_id}/block",
+            json={"isBlocked": True, "reason": "   "},
+        ).status_code
+        == 422
+    )
+
+    # Khóa thành công -> gọi send_account_status_changed(is_locked=True)
+    res_block = admin_client.patch(
+        f"/api/v1/admin/users/{user.user_id}/block",
+        json={"isBlocked": True, "reason": "Vi phạm chính sách"},
+    )
+    assert res_block.status_code == 200
+    assert res_block.json()["data"]["reason"] == "Vi phạm chính sách"
+    mock_email.send_account_status_changed.assert_called_once()
+    assert mock_email.send_account_status_changed.call_args.kwargs["is_locked"] is True
+
+    # Mở khóa -> gọi send_account_status_changed(is_locked=False)
+    res_unblock = admin_client.patch(
+        f"/api/v1/admin/users/{user.user_id}/block",
+        json={"isBlocked": False},
+    )
+    assert res_unblock.status_code == 200
+    assert res_unblock.json()["data"]["reason"] is None
+    assert mock_email.send_account_status_changed.call_count == 2
+
+    # 404 khi block / role / delete user không tồn tại
+    missing_id = str(uuid.uuid4())
+    assert (
+        admin_client.patch(
+            f"/api/v1/admin/users/{missing_id}/block",
+            json={"isBlocked": False},
+        ).status_code
+        == 404
+    )
+    assert (
+        admin_client.patch(
+            f"/api/v1/admin/users/{missing_id}/role",
+            json={"role": "STAFF"},
+        ).status_code
+        == 404
+    )
+    assert admin_client.delete(f"/api/v1/admin/users/{missing_id}").status_code == 404
+    assert admin_client.delete("/api/v1/admin/users/bad-uuid").status_code == 404
+
+    # Đổi role sang STAFF -> 200, sang INVALID -> 422, và nếu Role không tồn tại trong DB -> 404
+    res_staff = admin_client.patch(
+        f"/api/v1/admin/users/{user.user_id}/role",
+        json={"role": "STAFF"},
+    )
+    assert res_staff.status_code == 200
+    assert res_staff.json()["data"]["role"] == "STAFF"
+
+    assert (
+        admin_client.patch(
+            f"/api/v1/admin/users/{user.user_id}/role",
+            json={"role": "SUPERADMIN"},
+        ).status_code
+        == 422
+    )
+
+    # Đổi role sang CUSTOMER map về Role.code == 'USER' -> nếu DB có code='CUSTOMER' (không có 'USER') sẽ trả 404
+    res_cust_404 = admin_client.patch(
+        f"/api/v1/admin/users/{user.user_id}/role",
+        json={"role": "CUSTOMER"},
+    )
+    assert res_cust_404.status_code == 404
