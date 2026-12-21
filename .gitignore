@@ -54,3 +54,4 @@ backend/.pytest_cache/
 *$py.class
 
 *.log*
+backend/.coverage
