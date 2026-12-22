@@ -25,6 +25,7 @@ from sqlalchemy.pool import StaticPool
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
+from src.app.core.auth import get_current_auth_id
 from src.app.core.config import settings
 from src.app.core.database import Base, get_db
 from src.app.core.deps import get_current_user
@@ -669,5 +670,311 @@ def test_fail_delivery_flow_requeue_and_return_on_third_attempt(db_session):
         assert fail_logs[0].extra_data["failure_proof_url"] == "https://res.cloudinary.com/demo/fail-1.jpg"
         assert fail_logs[0].extra_data["attempt"] == 1
         assert fail_logs[2].extra_data["returned"] is True
+
+    app.dependency_overrides.clear()
+
+
+def test_delivery_requires_authentication_and_blocks_staff_or_blocked_shipper(db_session):
+    """Chưa đăng nhập -> 401; role STAFF hoặc shipper bị khóa -> 403."""
+    def override_get_db():
+        yield db_session
+
+    app.dependency_overrides.clear()
+    app.dependency_overrides[get_db] = override_get_db
+    with TestClient(app) as unauth_client:
+        assert unauth_client.get("/api/v1/shipper/orders/stats").status_code == 401
+        assert unauth_client.get("/api/v1/shipper/orders/available").status_code == 401
+        assert unauth_client.get("/api/v1/shipper/orders/my").status_code == 401
+        assert unauth_client.post("/api/v1/shipper/orders/OD2612050001PROC/pickup").status_code == 401
+        assert (
+            unauth_client.post(
+                "/api/v1/shipper/orders/OD2612050001PROC/deliver",
+                files={"proof_image": ("p.jpg", io.BytesIO(b"img"), "image/jpeg")},
+            ).status_code
+            == 401
+        )
+        assert (
+            unauth_client.post(
+                "/api/v1/shipper/orders/OD2612050001PROC/fail",
+                data={"reason_code": "CUSTOMER_UNREACHABLE"},
+            ).status_code
+            == 401
+        )
+
+    staff_role = Role(id=3, code="STAFF", name="Nhân viên")
+    db_session.add(staff_role)
+    db_session.commit()
+
+    staff_user = User(
+        user_id=uuid.uuid4(),
+        auth_user_id=uuid.uuid4(),
+        username="staff_1",
+        email="staff1@shopapp.vn",
+        name="Nhân viên",
+        role_id=3,
+        is_blocked=False,
+    )
+    blocked_shipper = User(
+        user_id=uuid.uuid4(),
+        auth_user_id=uuid.uuid4(),
+        username="shipper_blocked",
+        email="blocked_shipper@shopapp.vn",
+        name="Shipper Bị Khóa",
+        role_id=4,
+        is_blocked=True,
+    )
+    db_session.add_all([staff_user, blocked_shipper])
+    db_session.commit()
+
+    with _client_for_username(db_session, "staff_1") as client:
+        resp = client.get("/api/v1/shipper/orders/available")
+        assert resp.status_code == 403
+        assert resp.json()["error_code"] == "FORBIDDEN_ROLE"
+
+    # Kiểm tra qua get_current_user thật (chỉ override get_current_auth_id) để xác nhận shipper bị khóa nhận 403
+    app.dependency_overrides.clear()
+    app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_current_auth_id] = lambda: blocked_shipper.auth_user_id
+    with TestClient(app) as blocked_client:
+        resp = blocked_client.get("/api/v1/shipper/orders/stats")
+        assert resp.status_code == 403
+        assert resp.json()["error_code"] == "ACCOUNT_LOCKED"
+
+    app.dependency_overrides.clear()
+
+
+def test_delivery_pagination_query_validation_and_my_orders_filters(db_session):
+    """Kiểm tra phân trang available/my, validate page/limit và lọc status DELIVERED/RETURNED/all."""
+    shipper1 = db_session.query(User).filter(User.username == "shipper_1").first()
+    customer = db_session.query(User).filter(User.username == "customer_1").first()
+    now = datetime.now(UTC)
+
+    completed_order = Order(
+        order_id="OD2612060101COMP",
+        user_id=customer.user_id,
+        order_date=now - timedelta(hours=2),
+        status="COMPLETED",
+        shipper_id=shipper1.user_id,
+        shipping_at=now - timedelta(hours=2),
+        delivered_at=now - timedelta(hours=1),
+        total=Decimal("150000.00"),
+        shipping_recipient_name="Khách Hoàn Tất",
+        shipping_phone="0902223331",
+        shipping_province_code="79",
+        shipping_province_name="TP. Hồ Chí Minh",
+        shipping_ward_code="26740",
+        shipping_ward_name="Bến Nghé",
+        shipping_address_line="10 Đồng Khởi",
+        payment_method="COD",
+        payment_status="PAID",
+    )
+    returned_order = Order(
+        order_id="OD2612060102RET",
+        user_id=customer.user_id,
+        order_date=now - timedelta(hours=3),
+        status="RETURNED",
+        shipper_id=shipper1.user_id,
+        shipping_at=now - timedelta(hours=3),
+        failed_delivery_count=3,
+        total=Decimal("220000.00"),
+        shipping_recipient_name="Khách Hoàn Trả",
+        shipping_phone="0902223332",
+        shipping_province_code="79",
+        shipping_province_name="TP. Hồ Chí Minh",
+        shipping_ward_code="26740",
+        shipping_ward_name="Bến Nghé",
+        shipping_address_line="20 Đồng Khởi",
+        payment_method="COD",
+        payment_status="PENDING",
+    )
+    cancelled_order = Order(
+        order_id="OD2612060103CANC",
+        user_id=customer.user_id,
+        order_date=now - timedelta(hours=4),
+        status="CANCELLED",
+        shipper_id=shipper1.user_id,
+        total=Decimal("120000.00"),
+        shipping_recipient_name="Khách Hủy",
+        shipping_phone="0902223333",
+        shipping_province_code="79",
+        shipping_province_name="TP. Hồ Chí Minh",
+        shipping_ward_code="26740",
+        shipping_ward_name="Bến Nghé",
+        shipping_address_line="30 Đồng Khởi",
+        payment_method="COD",
+        payment_status="PENDING",
+    )
+    db_session.add_all([completed_order, returned_order, cancelled_order])
+    db_session.commit()
+
+    with _client_for_username(db_session, "shipper_1") as client:
+        # Available pagination
+        avail_p1 = client.get("/api/v1/shipper/orders/available", params={"page": 1, "limit": 1})
+        assert avail_p1.status_code == 200
+        assert avail_p1.json()["data"]["total"] == 2
+        assert len(avail_p1.json()["data"]["items"]) == 1
+
+        avail_p2 = client.get("/api/v1/shipper/orders/available", params={"page": 2, "limit": 1})
+        assert avail_p2.status_code == 200
+        assert len(avail_p2.json()["data"]["items"]) == 1
+        assert avail_p2.json()["data"]["items"][0]["id"] != avail_p1.json()["data"]["items"][0]["id"]
+
+        # Query validation
+        assert client.get("/api/v1/shipper/orders/available", params={"page": 0}).status_code == 422
+        assert client.get("/api/v1/shipper/orders/available", params={"limit": 51}).status_code == 422
+        assert client.get("/api/v1/shipper/orders/my", params={"page": 0}).status_code == 422
+        assert client.get("/api/v1/shipper/orders/my", params={"limit": 51}).status_code == 422
+
+        # Filter DELIVERED includes COMPLETED
+        deliv_resp = client.get("/api/v1/shipper/orders/my", params={"status": "DELIVERED"})
+        assert deliv_resp.status_code == 200
+        assert deliv_resp.json()["data"]["total"] == 1
+        assert deliv_resp.json()["data"]["items"][0]["id"] == "OD2612060101COMP"
+
+        # Filter RETURNED
+        ret_resp = client.get("/api/v1/shipper/orders/my", params={"status": "RETURNED"})
+        assert ret_resp.status_code == 200
+        assert ret_resp.json()["data"]["total"] == 1
+        assert ret_resp.json()["data"]["items"][0]["id"] == "OD2612060102RET"
+
+        # Omit status -> includes SHIPPING, DELIVERED, COMPLETED, RETURNED (excludes CANCELLED)
+        all_resp = client.get("/api/v1/shipper/orders/my")
+        assert all_resp.status_code == 200
+        ids = {item["id"] for item in all_resp.json()["data"]["items"]}
+        assert ids == {"OD2612060101COMP", "OD2612060102RET"}
+
+    app.dependency_overrides.clear()
+
+
+def test_pickup_conflict_on_finished_order_and_deliver_edge_cases(db_session):
+    """Kiểm tra pickup đơn đã giao -> 409, và các edge cases của /deliver."""
+    shipper1 = db_session.query(User).filter(User.username == "shipper_1").first()
+    customer = db_session.query(User).filter(User.username == "customer_1").first()
+    now = datetime.now(UTC)
+
+    delivered_order = Order(
+        order_id="OD2612060201DONE",
+        user_id=customer.user_id,
+        order_date=now,
+        status="DELIVERED",
+        shipper_id=shipper1.user_id,
+        shipping_at=now,
+        delivered_at=now,
+        total=Decimal("100000.00"),
+        shipping_recipient_name="Khách Xong",
+        shipping_phone="0903334441",
+        shipping_province_code="79",
+        shipping_province_name="TP. Hồ Chí Minh",
+        shipping_ward_code="26740",
+        shipping_ward_name="Bến Nghé",
+        shipping_address_line="50 Lê Lợi",
+        payment_method="COD",
+        payment_status="PAID",
+    )
+    db_session.add(delivered_order)
+    db_session.commit()
+
+    with _client_for_username(db_session, "shipper_1") as client:
+        # Pickup đơn đã DELIVERED -> 409 ORDER_ALREADY_CLAIMED
+        conflict_done = client.post("/api/v1/shipper/orders/OD2612060201DONE/pickup")
+        assert conflict_done.status_code == 409
+        assert conflict_done.json()["error_code"] == "ORDER_ALREADY_CLAIMED"
+
+        # Deliver đơn không tồn tại -> 404
+        resp_404 = client.post(
+            "/api/v1/shipper/orders/NONEXISTENT/deliver",
+            files={"proof_image": ("proof.png", io.BytesIO(b"fakepng"), "image/png")},
+        )
+        assert resp_404.status_code == 404
+
+        # Deliver thiếu file ảnh -> 422
+        resp_422 = client.post("/api/v1/shipper/orders/OD2612050001PROC/deliver")
+        assert resp_422.status_code == 422
+
+        # Deliver đơn thuộc shipper nhưng đang DELIVERED (không phải SHIPPING) -> 400
+        resp_bad_state = client.post(
+            "/api/v1/shipper/orders/OD2612060201DONE/deliver",
+            files={"proof_image": ("proof.webp", io.BytesIO(b"fakewebp"), "image/webp")},
+        )
+        assert resp_bad_state.status_code == 400
+
+        # Nhận đơn để test validate file
+        assert client.post("/api/v1/shipper/orders/OD2612050001PROC/pickup").status_code == 200
+
+        # File rỗng 0 byte -> 400
+        resp_empty = client.post(
+            "/api/v1/shipper/orders/OD2612050001PROC/deliver",
+            files={"proof_image": ("empty.jpg", io.BytesIO(b""), "image/jpeg")},
+        )
+        assert resp_empty.status_code == 400
+
+        # File vượt quá 5MB -> 400
+        oversized_bytes = b"a" * (5 * 1024 * 1024 + 1)
+        resp_large = client.post(
+            "/api/v1/shipper/orders/OD2612050001PROC/deliver",
+            files={"proof_image": ("big.jpg", io.BytesIO(oversized_bytes), "image/jpeg")},
+        )
+        assert resp_large.status_code == 400
+
+        # MediaService trả về thiếu url -> 500 MEDIA_UPLOAD_FAILED
+        with patch(
+            "src.app.modules.delivery.service.MediaService.upload_image",
+            new=AsyncMock(return_value={"public_id": "missing-url"}),
+        ):
+            resp_no_url = client.post(
+                "/api/v1/shipper/orders/OD2612050001PROC/deliver",
+                files={"proof_image": ("proof.png", io.BytesIO(b"fakepng"), "image/png")},
+            )
+        assert resp_no_url.status_code == 500
+        assert resp_no_url.json()["error_code"] == "MEDIA_UPLOAD_FAILED"
+
+        # Giao thành công với PNG + note có khoảng trắng
+        with patch(
+            "src.app.modules.delivery.service.MediaService.upload_image",
+            new=AsyncMock(return_value={"url": "https://res.cloudinary.com/demo/png.png", "public_id": "p2"}),
+        ):
+            resp_ok = client.post(
+                "/api/v1/shipper/orders/OD2612050001PROC/deliver",
+                data={"note": "  Giao tận tay khách  "},
+                files={"proof_image": ("proof.png", io.BytesIO(b"fakepng"), "image/png")},
+            )
+        assert resp_ok.status_code == 200
+        assert resp_ok.json()["data"]["delivery_note"] == "Giao tận tay khách"
+
+    app.dependency_overrides.clear()
+
+
+def test_fail_delivery_edge_cases(db_session):
+    """Kiểm tra /fail với 404, thiếu reason_code (422), ảnh quá 5MB (400), và không truyền note."""
+    with _client_for_username(db_session, "shipper_1") as client:
+        # 404 khi đơn không tồn tại
+        resp_404 = client.post(
+            "/api/v1/shipper/orders/NONEXISTENT/fail",
+            data={"reason_code": "INVALID_ADDRESS_OR_PHONE"},
+        )
+        assert resp_404.status_code == 404
+
+        # 422 khi thiếu reason_code
+        resp_422 = client.post("/api/v1/shipper/orders/OD2612050001PROC/fail")
+        assert resp_422.status_code == 422
+
+        assert client.post("/api/v1/shipper/orders/OD2612050001PROC/pickup").status_code == 200
+
+        # Ảnh vượt quá 5MB -> 400
+        oversized_bytes = b"x" * (5 * 1024 * 1024 + 1)
+        resp_large = client.post(
+            "/api/v1/shipper/orders/OD2612050001PROC/fail",
+            data={"reason_code": "INVALID_ADDRESS_OR_PHONE"},
+            files={"proof_image": ("big.webp", io.BytesIO(oversized_bytes), "image/webp")},
+        )
+        assert resp_large.status_code == 400
+
+        # Báo thất bại không kèm note -> delivery_note là nhãn chuẩn của reason_code
+        resp_ok = client.post(
+            "/api/v1/shipper/orders/OD2612050001PROC/fail",
+            data={"reason_code": "INVALID_ADDRESS_OR_PHONE"},
+        )
+        assert resp_ok.status_code == 200
+        assert resp_ok.json()["data"]["delivery_note"] == "Sai địa chỉ hoặc sai số điện thoại"
 
     app.dependency_overrides.clear()
