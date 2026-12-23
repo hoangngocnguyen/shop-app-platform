@@ -1,4 +1,5 @@
 import asyncio
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -18,17 +19,20 @@ async def lifespan(app: FastAPI):
     # Chạy tất cả các cấu hình 3rd-party dịch vụ ở đây
     setup_cloudinary()
     print("🚀 Cloudinary initialized successfully!")
-    expiry_task = asyncio.create_task(flash_sale_expiry_loop(interval_seconds=60))
+    expiry_task = None
+    if os.getenv("DISABLE_SCHEDULER") != "1":
+        expiry_task = asyncio.create_task(flash_sale_expiry_loop(interval_seconds=60))
 
     yield  # Ứng dụng bắt đầu nhận request từ Client tại đây
 
     # --- SHUTDOWN LOGIC ---
     # Dọn dẹp tài nguyên (kết nối DB, HTTP pool, Redis, background tasks...) khi app tắt
-    expiry_task.cancel()
-    try:
-        await expiry_task
-    except asyncio.CancelledError:
-        pass
+    if expiry_task is not None:
+        expiry_task.cancel()
+        try:
+            await expiry_task
+        except asyncio.CancelledError:
+            pass
     reset_redis_client()
     await close_shared_http_client()
     print("🛑 Application shutdown")

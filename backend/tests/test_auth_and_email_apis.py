@@ -1,7 +1,10 @@
-from types import SimpleNamespace
-from unittest.mock import MagicMock
 import uuid
+from decimal import Decimal
+from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
+from uuid import uuid4
 
+import httpx
 import pytest
 from fastapi import BackgroundTasks
 from fastapi.testclient import TestClient
@@ -232,7 +235,9 @@ def test_email_test_endpoint_and_smtp_sender(monkeypatch):
         background_tasks=bg,
     )
     assert len(bg.tasks) == 1
-    assert sender._send_smtp_raw("customer@example.com", "Sub", "<p>OK</p>", "OK") is True
+    assert (
+        sender._send_smtp_raw("customer@example.com", "Sub", "<p>OK</p>", "OK") is True
+    )
     fake_smtp.starttls.assert_called_once()
     fake_smtp.login.assert_called_once_with("shop@gmail.com", "app-pass")
     fake_smtp.sendmail.assert_called_once()
@@ -256,17 +261,44 @@ def test_email_all_template_helpers_and_smtp_failure(monkeypatch):
         EmailItemSummary(
             product_name="iPhone 16",
             quantity=1,
-            unit_price="25000000",
-            subtotal="25000000",
+            unit_price=Decimal(25000000),
+            subtotal=Decimal(25000000),
+            variant_info=None,
         )
     ]
-    assert sender.send_reset_password("u@e.com", "Khách", "https://fe/reset", 15) is True
+
+    assert (
+        sender.send_reset_password("u@e.com", "Khách", "https://fe/reset", 15) is True
+    )
     assert sender.send_password_changed("u@e.com", "Khách", "22/12/2026") is True
-    assert sender.send_order_placed("u@e.com", "Khách", "OD01", items, "25,000,000", "COD") is True
-    assert sender.send_order_shipping("u@e.com", "Khách", "OD01", "TRK01", "Hà Nội", "25,000,000", items) is True
-    assert sender.send_order_delivered("u@e.com", "Khách", "OD01", "22/12/2026", "25,000,000", items) is True
-    assert sender.send_order_cancelled("u@e.com", "Khách", "OD01", "Đổi ý", "25,000,000", items) is True
-    assert sender.send_account_status_changed("u@e.com", "Khách", is_locked=True, reason="Vi phạm") is True
+    assert (
+        sender.send_order_placed("u@e.com", "Khách", "OD01", items, "25,000,000", "COD")
+        is True
+    )
+    assert (
+        sender.send_order_shipping(
+            "u@e.com", "Khách", "OD01", "TRK01", "Hà Nội", "25,000,000", items
+        )
+        is True
+    )
+    assert (
+        sender.send_order_delivered(
+            "u@e.com", "Khách", "OD01", "22/12/2026", "25,000,000", items
+        )
+        is True
+    )
+    assert (
+        sender.send_order_cancelled(
+            "u@e.com", "Khách", "OD01", "Đổi ý", "25,000,000", items
+        )
+        is True
+    )
+    assert (
+        sender.send_account_status_changed(
+            "u@e.com", "Khách", is_locked=True, reason="Vi phạm"
+        )
+        is True
+    )
     assert fake_smtp.sendmail.call_count == 7
 
     # Khi SMTP ném lỗi -> trả False an toàn, không crash app
@@ -335,3 +367,224 @@ def test_auth_forgot_password_supabase_branches(auth_db, monkeypatch):
             email_sender=mock_sender,
             background_tasks=BackgroundTasks(),
         )
+
+
+def _make_user(
+    email: str | None = "test@shopapp.vn",
+    auth_user_id=None,
+    name="Test User",
+):
+    user = MagicMock()
+    user.email = email
+    user.auth_user_id = auth_user_id or uuid4()
+    user.name = name
+    return user
+
+
+def _make_mock_httpx_client(post_resp=None, put_resp=None, post_side_effect=None):
+    mock_client = MagicMock()
+    mock_client.__enter__.return_value = mock_client
+    mock_client.__exit__.return_value = False
+    if post_side_effect is not None:
+        mock_client.post.side_effect = post_side_effect
+    else:
+        mock_client.post.return_value = post_resp
+    if put_resp is not None:
+        mock_client.put.return_value = put_resp
+    return mock_client
+
+
+def test_change_password_success_and_sends_email(monkeypatch):
+    user = _make_user()
+    email_sender = MagicMock()
+    bg_tasks = MagicMock()
+
+    monkeypatch.setattr(
+        "src.app.modules.auth.service.settings.SUPABASE_URL", "https://demo.supabase.co"
+    )
+    monkeypatch.setattr(
+        "src.app.modules.auth.service.settings.SUPABASE_SERVICE_ROLE_KEY", "service-key"
+    )
+
+    post_resp = httpx.Response(
+        200,
+        json={"access_token": "tok-123", "user": {"id": str(user.auth_user_id)}},
+    )
+    put_resp = httpx.Response(200, json={"id": str(user.auth_user_id)})
+    mock_client = _make_mock_httpx_client(post_resp=post_resp, put_resp=put_resp)
+
+    with patch("src.app.modules.auth.service.httpx.Client", return_value=mock_client):
+        res = AuthService.change_password(
+            user=user,
+            auth_providers=["email"],
+            current_password="old-password",
+            new_password="new-password-123",
+            email_sender=email_sender,
+            background_tasks=bg_tasks,
+        )
+
+    assert res is not None
+    email_sender.send_password_changed.assert_called_once()
+
+
+def test_change_password_wrong_current_password(monkeypatch):
+    user = _make_user()
+    monkeypatch.setattr(
+        "src.app.modules.auth.service.settings.SUPABASE_URL", "https://demo.supabase.co"
+    )
+    monkeypatch.setattr(
+        "src.app.modules.auth.service.settings.SUPABASE_SERVICE_ROLE_KEY", "service-key"
+    )
+
+    mock_client = _make_mock_httpx_client(
+        post_resp=httpx.Response(400, json={"error": "invalid_grant"})
+    )
+    with (
+        patch("src.app.modules.auth.service.httpx.Client", return_value=mock_client),
+        pytest.raises(BadRequestException) as exc,
+    ):
+        AuthService.change_password(
+            user=user,
+            auth_providers=["email"],
+            current_password="wrong",
+            new_password="new-pass",
+            email_sender=MagicMock(),
+            background_tasks=MagicMock(),
+        )
+    assert "không chính xác" in str(exc.value.message)
+
+
+def test_change_password_user_mismatch(monkeypatch):
+    user = _make_user()
+    monkeypatch.setattr(
+        "src.app.modules.auth.service.settings.SUPABASE_URL", "https://demo.supabase.co"
+    )
+    monkeypatch.setattr(
+        "src.app.modules.auth.service.settings.SUPABASE_SERVICE_ROLE_KEY", "service-key"
+    )
+
+    post_resp = httpx.Response(
+        200, json={"access_token": "tok-123", "user": {"id": str(uuid4())}}
+    )
+    mock_client = _make_mock_httpx_client(post_resp=post_resp)
+    with (
+        patch("src.app.modules.auth.service.httpx.Client", return_value=mock_client),
+        pytest.raises(BadRequestException) as exc,
+    ):
+        AuthService.change_password(
+            user=user,
+            auth_providers=["email"],
+            current_password="old",
+            new_password="new-pass",
+            email_sender=MagicMock(),
+            background_tasks=MagicMock(),
+        )
+    assert "Không thể xác minh" in str(exc.value.message)
+
+
+def test_change_password_supabase_put_failed(monkeypatch):
+    user = _make_user()
+    monkeypatch.setattr(
+        "src.app.modules.auth.service.settings.SUPABASE_URL", "https://demo.supabase.co"
+    )
+    monkeypatch.setattr(
+        "src.app.modules.auth.service.settings.SUPABASE_SERVICE_ROLE_KEY", "service-key"
+    )
+
+    post_resp = httpx.Response(
+        200, json={"access_token": "tok-123", "user": {"id": str(user.auth_user_id)}}
+    )
+    put_resp = httpx.Response(422, json={"msg": "Password too weak"})
+    mock_client = _make_mock_httpx_client(post_resp=post_resp, put_resp=put_resp)
+    with (
+        patch("src.app.modules.auth.service.httpx.Client", return_value=mock_client),
+        pytest.raises(BadRequestException) as exc,
+    ):
+        AuthService.change_password(
+            user=user,
+            auth_providers=["email"],
+            current_password="old",
+            new_password="weak",
+            email_sender=MagicMock(),
+            background_tasks=MagicMock(),
+        )
+    assert "Không thể cập nhật mật khẩu mới" in str(exc.value.message)
+
+
+def test_change_password_network_exception(monkeypatch):
+    user = _make_user()
+    monkeypatch.setattr(
+        "src.app.modules.auth.service.settings.SUPABASE_URL", "https://demo.supabase.co"
+    )
+    monkeypatch.setattr(
+        "src.app.modules.auth.service.settings.SUPABASE_SERVICE_ROLE_KEY", "service-key"
+    )
+
+    mock_client = _make_mock_httpx_client(post_side_effect=httpx.ConnectError("down"))
+    with (
+        patch("src.app.modules.auth.service.httpx.Client", return_value=mock_client),
+        pytest.raises(BadRequestException) as exc,
+    ):
+        AuthService.change_password(
+            user=user,
+            auth_providers=["email"],
+            current_password="old",
+            new_password="new-pass",
+            email_sender=MagicMock(),
+            background_tasks=MagicMock(),
+        )
+    assert "Đã xảy ra lỗi" in str(exc.value.message)
+
+
+def test_change_password_validation_and_email_failure_ignored(monkeypatch):
+    # Thiếu email
+    with pytest.raises(BadRequestException):
+        AuthService.change_password(
+            user=_make_user(email=None),
+            auth_providers=["email"],
+            current_password="old",
+            new_password="new",
+            email_sender=MagicMock(),
+            background_tasks=MagicMock(),
+        )
+
+    # Thiếu cấu hình Supabase
+    monkeypatch.setattr("src.app.modules.auth.service.settings.SUPABASE_URL", "")
+    monkeypatch.setattr(
+        "src.app.modules.auth.service.settings.SUPABASE_SERVICE_ROLE_KEY", ""
+    )
+    with pytest.raises(BadRequestException):
+        AuthService.change_password(
+            user=_make_user(),
+            auth_providers=["email"],
+            current_password="old",
+            new_password="new",
+            email_sender=MagicMock(),
+            background_tasks=MagicMock(),
+        )
+
+    # Lỗi gửi email cảnh báo không làm fail đổi mật khẩu
+    user = _make_user()
+    email_sender = MagicMock()
+    email_sender.send_password_changed.side_effect = RuntimeError("SMTP down")
+    monkeypatch.setattr(
+        "src.app.modules.auth.service.settings.SUPABASE_URL", "https://demo.supabase.co"
+    )
+    monkeypatch.setattr(
+        "src.app.modules.auth.service.settings.SUPABASE_SERVICE_ROLE_KEY", "service-key"
+    )
+    post_resp = httpx.Response(
+        200, json={"access_token": "tok-123", "user": {"id": str(user.auth_user_id)}}
+    )
+    put_resp = httpx.Response(200, json={"id": str(user.auth_user_id)})
+    mock_client = _make_mock_httpx_client(post_resp=post_resp, put_resp=put_resp)
+    with patch("src.app.modules.auth.service.httpx.Client", return_value=mock_client):
+        res = AuthService.change_password(
+            user=user,
+            auth_providers=["email"],
+            current_password="old",
+            new_password="new",
+            email_sender=email_sender,
+            background_tasks=MagicMock(),
+        )
+    assert res is not None

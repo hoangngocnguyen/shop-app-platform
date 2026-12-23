@@ -11,8 +11,8 @@ from decimal import Decimal
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
 from pydantic import HttpUrl
+from sqlalchemy import select
 
 from src.app.core.config import settings
 from src.app.core.exceptions import AppException, BadRequestException, NotFoundException
@@ -31,8 +31,6 @@ from src.app.modules.orders.enums.order_enums import (
 )
 from src.app.modules.orders.model import Order, OrderDetail
 from src.app.modules.orders.repositories.repository import OrderRepository
-from src.app.modules.reviews.model import Review
-from src.app.modules.reviews.schema import ReviewResponse
 from src.app.modules.orders.schemas.checkout_schema import CheckoutItemResponse
 from src.app.modules.orders.schemas.order_requests import (
     CancelOrderRequest,
@@ -49,6 +47,8 @@ from src.app.modules.orders.schemas.order_responses import (
     OrderSummaryResponse,
 )
 from src.app.modules.products.model import Product
+from src.app.modules.reviews.model import Review
+from src.app.modules.reviews.schema import ReviewResponse
 
 
 class OrderService:
@@ -296,8 +296,16 @@ class OrderService:
                 )
 
             # 4. Trừ kho
-            for product_id, (qty, _) in requested.items():
-                self.repository.deduct_inventory(product_id=product_id, quantity=qty)
+            for product_id in sorted_product_ids:
+                qty, _ = requested[product_id]
+                if not self.repository.deduct_inventory(
+                    product_id=product_id, quantity=qty
+                ):
+                    raise AppException(
+                        status_code=409,
+                        message="Sản phẩm không còn đủ số lượng tồn kho tại thời điểm xác nhận tạo đơn hàng.",
+                        error_code="INSUFFICIENT_STOCK",
+                    )
 
             # 5. Tạo Order chính thức
             now_utc = datetime.now(UTC)
@@ -503,10 +511,7 @@ class OrderService:
             raise NotFoundException("Đơn hàng", order_id)
 
         reviews_by_item: dict[int, ReviewResponse] = {}
-        if (
-            order.status == OrderStatus.COMPLETED.value
-            and order.order_details
-        ):
+        if order.status == OrderStatus.COMPLETED.value and order.order_details:
             detail_ids = [d.order_detail_id for d in order.order_details]
             reviews = self.repository.db.scalars(
                 select(Review).where(Review.order_item_id.in_(detail_ids))
