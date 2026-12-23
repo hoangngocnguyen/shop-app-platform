@@ -55,3 +55,5 @@ backend/.pytest_cache/
 
 *.log*
 backend/.coverage
+frontend/AGENTS.md
+frontend/CLAUDE.md

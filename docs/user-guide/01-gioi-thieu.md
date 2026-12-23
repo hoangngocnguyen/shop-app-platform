@@ -3,7 +3,7 @@
 | Thông tin | Chi tiết |
 | :--- | :--- |
 | **Tên hệ thống** | Website thương mại điện tử Shop4U |
-| **Địa chỉ truy cập** | `[Điền URL website Shop4U]` |
+| **Địa chỉ chạy local** | `http://localhost:3000` (khi máy phát triển đang chạy frontend) |
 | **Phiên bản tài liệu** | 1.0 |
 | **Ngày cập nhật** | 23/12/2026 |
 | **Đối tượng sử dụng** | Khách hàng, Quản trị viên, Shipper |
@@ -16,7 +16,7 @@
 Tài liệu này cung cấp hướng dẫn chi tiết từng bước để sử dụng các chức năng trên website thương mại điện tử **Shop4U**, được phân chia theo 03 nhóm vai trò chính:
 - **Khách hàng:** Tìm kiếm, xem sản phẩm, tham gia Flash Sale, quản lý giỏ hàng, đặt hàng, thanh toán, theo dõi đơn hàng và gửi đánh giá.
 - **Quản trị viên (Admin):** Theo dõi thống kê kinh doanh, quản lý đơn hàng, sản phẩm, danh mục, phiếu nhập kho, tài khoản người dùng, nội dung hiển thị và chiến dịch Flash Sale.
-- **Shipper:** Tiếp nhận đơn giao hàng, cập nhật trạng thái giao và theo dõi đối soát thu hộ (COD).
+- **Shipper:** Tiếp nhận đơn giao hàng, cập nhật trạng thái giao và kiểm tra số tiền thu hộ (COD) theo đơn.
 
 ## 1.2. Quy ước trình bày trong tài liệu
 Để giúp người đọc thao tác chính xác, tài liệu sử dụng các quy ước sau:
@@ -51,5 +51,14 @@ Sau khi truy cập website Shop4U, mỗi vai trò sẽ thao tác trên khu vực
 - **Khu vực Shipper (`Shipper`):**
   - Màn hình quản lý tại `Shipper → Đơn hàng`, gồm danh sách đơn chờ nhận, đơn đang giao và thông tin thống kê COD.
 
-<!-- Ảnh cần thêm: ./images/01-gioi-thieu/2.2_1_tong_quan_khach_hang.png — Giao diện Trang chủ đánh số: (1) Thanh tìm kiếm, (2) Menu chính, (3) Giỏ hàng, (4) Tài khoản, (5) Chat hỗ trợ -->
+<!-- Ảnh cần thêm: ./images/01-gioi-thieu/2.2_1_tong_quan_khach_hang.png — Giao diện Trang chủ: thanh tìm kiếm, menu chính, giỏ hàng, tài khoản và chat hỗ trợ -->
 <!-- Ảnh cần thêm: ./images/01-gioi-thieu/2.2_2_tong_quan_quan_tri.png — Giao diện trang Quản trị đánh số thanh menu bên trái -->
+<!-- Ảnh cần thêm: ./images/01-gioi-thieu/2.2_3_tong_quan_shipper.png — Giao diện khu vực Shipper và các tab đơn hàng -->
+
+## 2.3. Bắt đầu sử dụng
+
+1. Mở địa chỉ website Shop4U do đơn vị quản lý cung cấp. Bản chạy thử local dùng `http://localhost:3000`.
+2. Chọn chức năng cần dùng trên thanh điều hướng. Người mua có thể xem cửa hàng trước khi đăng nhập.
+3. Để đặt hàng, mở **Tài khoản** và đăng nhập. Tài khoản quản trị viên và shipper phải được cấp đúng vai trò.
+
+> **Lưu ý:** Cấu hình local hiện chưa cung cấp thông tin đăng nhập demo. Tính năng đăng nhập cần cấu hình Supabase và tài khoản hợp lệ.

@@ -3,6 +3,7 @@
 | Thông tin | Chi tiết |
 | :--- | :--- |
 | **Tên hệ thống** | Website thương mại điện tử Shop4U |
+| **Địa chỉ chạy local** | `http://localhost:3000` khi frontend đang chạy |
 | **Phiên bản tài liệu** | 1.0 |
 | **Ngày cập nhật** | 23/12/2026 |
 | **Đối tượng sử dụng** | Khách hàng, Quản trị viên, Shipper |
@@ -15,7 +16,7 @@
 Tài liệu hướng dẫn chi tiết thao tác sử dụng các chức năng trên website **Shop4U** theo từng vai trò:
 - **Khách hàng:** Tìm kiếm, mua sắm, thanh toán, theo dõi đơn hàng và đánh giá sản phẩm.
 - **Quản trị viên:** Quản lý sản phẩm, kho, đơn hàng, nội dung hiển thị, người dùng và chương trình Flash Sale.
-- **Shipper:** Tiếp nhận đơn, cập nhật trạng thái giao hàng và đối soát COD.
+- **Shipper:** Tiếp nhận đơn, cập nhật trạng thái giao hàng và kiểm tra tiền COD theo đơn.
 
 ### 1.2. Quy ước trong tài liệu
 | Ký hiệu | Ý nghĩa |
@@ -39,7 +40,7 @@ Tài liệu hướng dẫn chi tiết thao tác sử dụng các chức năng tr
 - **Quản trị viên:** Thanh menu quản trị bên trái (`Tổng quan`, `Thống kê`, `Đơn hàng`, `Sản phẩm`, `Danh mục`, `Nhập kho`, `Người dùng`, `Banner`, `Bài viết`, `Flash Sale`).
 - **Shipper:** Khu vực `Shipper → Đơn hàng` (đơn chờ nhận, đơn đang giao, thống kê COD).
 
-<!-- Ảnh: 2.2_tong_quan_giao_dien.png — Giao diện trang chủ website đánh số các khu vực điều hướng chính -->
+<!-- Ảnh: ./images/01-gioi-thieu/2.2_1_tong_quan_khach_hang.png — Giao diện trang chủ website và các khu vực điều hướng chính -->
 
 ---
 
@@ -47,10 +48,10 @@ Tài liệu hướng dẫn chi tiết thao tác sử dụng các chức năng tr
 
 | Mã mục | Chức năng | Phạm vi thao tác |
 | :--- | :--- | :--- |
-| **3.1** | Tài khoản | Đăng ký, đăng nhập, quên mật khẩu, cập nhật hồ sơ, đổi mật khẩu |
+| **3.1** | Tài khoản | Đăng nhập, cập nhật hồ sơ và ảnh đại diện |
 | **3.2** | Khám phá cửa hàng | Xem trang chủ, duyệt danh mục, tìm kiếm/lọc sản phẩm, xem bài viết và Flash Sale |
 | **3.3** | Giỏ hàng | Thêm sản phẩm, đổi số lượng, xóa sản phẩm, chọn sản phẩm cần mua |
-| **3.4** | Đặt hàng và Thanh toán | Chọn địa chỉ giao nhận, chọn phương thức thanh toán, xác nhận đơn và xem kết quả |
+| **3.4** | Đặt hàng và Thanh toán | Chọn địa chỉ, thanh toán COD/VNPAY, xác nhận đơn và xem kết quả |
 | **3.5** | Đơn hàng | Xem lịch sử đơn, lọc theo trạng thái, xem chi tiết đơn, hủy đơn *(nếu đủ điều kiện)* |
 | **3.6** | Địa chỉ giao hàng | Thêm mới, chỉnh sửa, xóa và đặt địa chỉ giao hàng mặc định |
 | **3.7** | Đánh giá sản phẩm | Xem danh sách sản phẩm đủ điều kiện đánh giá, gửi sao/nhận xét |
@@ -69,7 +70,7 @@ Tài liệu hướng dẫn chi tiết thao tác sử dụng các chức năng tr
 | **4.6** | Quản lý nội dung hiển thị | `Quản trị → Banner`; `Bài viết` |
 | **4.7** | Quản lý Flash Sale | `Quản trị → Flash Sale` |
 
-*(Mỗi mục 4.1 – 4.7 viết theo đúng cấu trúc 5 phần của mục mẫu 3.4)*
+Mỗi mục hướng dẫn mô tả điều kiện sử dụng, đường dẫn truy cập, các thao tác, kết quả và cách xử lý tình huống thường gặp.
 
 ---
 
@@ -78,13 +79,13 @@ Tài liệu hướng dẫn chi tiết thao tác sử dụng các chức năng tr
 | Mã mục | Chức năng | Đường dẫn |
 | :--- | :--- | :--- |
 | **5.1** | Tiếp nhận và xử lý giao hàng | `Shipper → Đơn hàng` |
-| **5.2** | Theo dõi giao hàng và đối soát COD | `Shipper → Đơn hàng` |
+| **5.2** | Theo dõi giao hàng và tiền COD | `Shipper → Đơn hàng` |
 
-*(Mỗi mục 5.1 – 5.2 viết theo đúng cấu trúc 5 phần của mục mẫu 3.4)*
+Hướng dẫn shipper bao gồm nhận đơn, cập nhật kết quả giao và kiểm tra tiền COD theo đơn.
 
 ---
 
 ## 6. Câu hỏi thường gặp (FAQ) và Hỗ trợ kỹ thuật
-- Tổng hợp các lỗi chung toàn hệ thống (không đăng nhập được, quên mật khẩu, lỗi hiển thị).
-- **Kênh hỗ trợ:** Email / Hotline / Chat trực tiếp trên website Shop4U.
-- **Lịch sử phiên bản tài liệu:** Bảng theo dõi ngày cập nhật và nội dung thay đổi.
+- Xem cách xử lý lỗi đăng nhập, đơn hàng, dữ liệu quản trị và giao hàng tại mục FAQ cuối tài liệu.
+- Dùng **Chat** trên website hoặc liên hệ kênh hỗ trợ chính thức do đơn vị vận hành cung cấp. Không gửi mật khẩu hoặc mã xác minh khi báo lỗi.
+- Lịch sử phiên bản được ghi ở cuối mục FAQ.
