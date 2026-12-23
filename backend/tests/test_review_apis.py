@@ -488,3 +488,178 @@ def test_my_order_item_review_service_list_items(db_session: Session):
     assert res_other.total_elements == 0
     assert res_other.total_pages == 1
     assert res_other.items == []
+
+
+def test_review_query_service_and_router_edge_cases(db_session):
+    from src.app.core.exceptions import NotFoundException
+    from src.app.modules.reviews.query_service import ReviewQueryService
+    from src.app.modules.reviews.router import _is_privileged_user
+    from src.app.modules.reviews.schema import ReviewQueryParams
+
+    data = _seed_base_data(db_session)
+
+    # _is_privileged_user branches
+    assert _is_privileged_user(None) is False
+    assert _is_privileged_user(SimpleNamespace(role=None)) is False
+    assert _is_privileged_user(data.customer) is False
+    assert _is_privileged_user(data.admin_user) is True
+
+    # get_product_reviews: 404 & empty reviews
+    with pytest.raises(NotFoundException):
+        ReviewQueryService.get_product_reviews(db_session, 99999, ReviewQueryParams())
+
+    empty_res = ReviewQueryService.get_product_reviews(
+        db_session, data.product.product_id, ReviewQueryParams()
+    )
+    assert empty_res.total_reviews == 0
+    assert empty_res.average_rating == 0.0
+
+    # Seed 1 HIDDEN review with images and 1 VISIBLE review
+    r_vis = Review(
+        product_id=data.product.product_id,
+        user_id=data.customer.user_id,
+        order_item_id=data.completed_item.order_detail_id,
+        rating=5,
+        comment="Tuyệt vời",
+        images=["https://cdn.example.com/1.jpg"],
+        status=ReviewStatus.VISIBLE.value,
+        edit_count=0,
+    )
+    extra_detail = OrderDetail(
+        order_detail_id=202,
+        order_id=data.completed_order.order_id,
+        product_id=data.product.product_id,
+        quantity=1,
+        price=Decimal("500000.00"),
+    )
+    db_session.add(extra_detail)
+    db_session.flush()
+    r_hid = Review(
+        product_id=data.product.product_id,
+        user_id=data.customer.user_id,
+        order_item_id=202,
+        rating=2,
+        comment="Ẩn",
+        images=[],
+        status=ReviewStatus.HIDDEN.value,
+        edit_count=1,
+    )
+    db_session.add_all([r_vis, r_hid])
+    db_session.commit()
+
+    # Privileged filter by status=HIDDEN, rating=2
+    priv_res = ReviewQueryService.get_product_reviews(
+        db_session,
+        data.product.product_id,
+        ReviewQueryParams(status=ReviewStatus.HIDDEN, rating=2),
+        is_privileged=True,
+        current_user_id=data.admin_user.user_id,
+    )
+    assert priv_res.total_elements == 1
+    assert priv_res.items[0].status == ReviewStatus.HIDDEN
+
+    # Non-privileged filter by has_images=True
+    img_res = ReviewQueryService.get_product_reviews(
+        db_session,
+        data.product.product_id,
+        ReviewQueryParams(has_images=True),
+        is_privileged=False,
+        current_user_id=data.customer.user_id,
+    )
+    assert img_res.total_elements == 1
+    assert img_res.items[0].is_owner is True
+    assert img_res.items[0].can_edit is True
+
+    # get_order_item_review: 404, Forbidden, None
+    with pytest.raises(NotFoundException):
+        ReviewQueryService.get_order_item_review(db_session, data.customer.user_id, 99999)
+
+    with pytest.raises(ForbiddenException):
+        ReviewQueryService.get_order_item_review(
+            db_session, data.other_user.user_id, data.completed_item.order_detail_id
+        )
+
+    unreviewed_detail = OrderDetail(
+        order_detail_id=203,
+        order_id=data.completed_order.order_id,
+        product_id=data.product.product_id,
+        quantity=1,
+        price=Decimal("500000.00"),
+    )
+    db_session.add(unreviewed_detail)
+    db_session.commit()
+    assert (
+        ReviewQueryService.get_order_item_review(
+            db_session, data.customer.user_id, 203
+        )
+        is None
+    )
+
+    # get_order_reviews: 404 & valid order
+    with pytest.raises(NotFoundException):
+        ReviewQueryService.get_order_reviews(db_session, "NON-EXISTENT")
+
+    order_reviews = ReviewQueryService.get_order_reviews(
+        db_session, data.completed_order.order_id
+    )
+    assert len(order_reviews.items) == 3
+
+    # check_product_review_eligibility: None, eligible, ineligible
+    assert (
+        ReviewQueryService.check_product_review_eligibility(
+            db_session, data.product.product_id, None
+        ).can_review
+        is False
+    )
+    elig = ReviewQueryService.check_product_review_eligibility(
+        db_session, data.product.product_id, data.customer.user_id
+    )
+    assert elig.can_review is True
+    assert elig.order_item_id == 203
+
+    assert (
+        ReviewQueryService.check_product_review_eligibility(
+            db_session, data.product.product_id, data.other_user.user_id
+        ).can_review
+        is False
+    )
+
+    # Router endpoints via TestClient
+    mini_app = FastAPI()
+    mini_app.include_router(reviews_router, prefix="/api/v1")
+    register_exception_handlers(mini_app)
+
+    mini_app.dependency_overrides[get_db] = lambda: db_session
+    mini_app.dependency_overrides[get_current_user] = lambda: data.customer
+    mini_app.dependency_overrides[get_current_user_id] = lambda: data.customer.user_id
+    mini_app.dependency_overrides[get_optional_current_user] = lambda: data.customer
+
+    client = TestClient(mini_app)
+
+    assert client.get("/api/v1/reviews/my-order-items").status_code == 200
+    assert (
+        client.get(
+            f"/api/v1/products/{data.product.product_id}/review-eligibility"
+        ).status_code
+        == 200
+    )
+    assert (
+        client.get(
+            f"/api/v1/order-items/{data.completed_item.order_detail_id}/review"
+        ).status_code
+        == 200
+    )
+
+    with (
+        patch("src.app.modules.reviews.service.MediaService.upload_image", new=AsyncMock()),
+        patch("src.app.modules.reviews.service.MediaService.delete_image", new=AsyncMock()),
+    ):
+        patch_res = client.patch(
+            f"/api/v1/reviews/{r_vis.review_id}",
+            data={"rating": "4", "comment": "Đã sửa"},
+        )
+        assert patch_res.status_code == 200
+        assert patch_res.json()["data"]["rating"] == 4
+
+        del_res = client.delete(f"/api/v1/reviews/{r_vis.review_id}")
+        assert del_res.status_code == 204

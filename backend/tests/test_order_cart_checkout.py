@@ -431,3 +431,48 @@ def test_create_order_cors_preflight_allows_idempotency_key():
     assert res.status_code == 200
     allowed_headers = res.headers.get("access-control-allow-headers", "").lower()
     assert "idempotency-key" in allowed_headers
+
+
+def test_checkout_preview_router_endpoint():
+    from unittest.mock import MagicMock
+
+    from fastapi.testclient import TestClient
+
+    from src.app.core.database import get_db
+    from src.app.core.deps import get_current_user_id
+    from src.app.main import app
+    from src.app.modules.products.model import Product
+
+    user_id = uuid4()
+    mock_db = MagicMock()
+    product = Product(
+        product_id=101,
+        product_name="Sản phẩm thử",
+        image_src=None,
+        quantity=8,
+        sold=2,
+        price=Decimal("100000.00"),
+        sale_price=None,
+        category_id=1,
+    )
+    mock_db.get.return_value = product
+    mock_db.scalar.return_value = product
+
+    app.dependency_overrides[get_db] = lambda: mock_db
+    app.dependency_overrides[get_current_user_id] = lambda: user_id
+
+    try:
+        client = TestClient(app)
+        res = client.post(
+            "/api/v1/checkout/preview",
+            json={
+                "checkout_type": "BUY_NOW",
+                "buy_now_item": {"product_id": 101, "quantity": 2},
+            },
+        )
+        assert res.status_code == 200
+        body = res.json()
+        assert body["data"]["subtotal"] == "200000.00"
+        assert len(body["data"]["items"]) == 1
+    finally:
+        app.dependency_overrides.clear()
