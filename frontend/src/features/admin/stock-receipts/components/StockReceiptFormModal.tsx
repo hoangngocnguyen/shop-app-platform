@@ -1,42 +1,24 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
-  X,
-  Search,
-  Plus,
-  Trash2,
+  AlertCircle,
+  CheckCircle2,
   Loader2,
   PackagePlus,
-  CheckCircle2,
   Save,
-  AlertCircle,
-  Package,
+  X,
 } from "lucide-react";
-import { adminProductApi } from "@/features/admin/product/api";
-import type { CategoryResponse, ProductResponse } from "@/features/admin/product/types";
+import type { CategoryResponse } from "@/features/admin/product/types";
 import type {
   StockReceiptCreate,
-  StockReceiptCreateStatus,
   StockReceiptDetailResponse,
   StockReceiptPatch,
 } from "../types";
+import { useStockReceiptForm } from "../hooks/useStockReceiptForm";
 import { QuickCreateProductModal } from "./QuickCreateProductModal";
-import {
-  formatPrice,
-  formatDotCurrency,
-  parseDotCurrency,
-} from "@/common/utils/formatPrice";
-import { useDebounce } from "@/hooks/useDebounce";
-
-interface DraftReceiptItem {
-  product_id: number;
-  product_name: string;
-  image_src?: string | null;
-  current_quantity?: number;
-  quantity: number;
-  import_price: number;
-}
+import { ReceiptItemsTable } from "./ReceiptItemsTable";
+import { ReceiptProductSearchPanel } from "./ReceiptProductSearchPanel";
 
 interface StockReceiptFormModalProps {
   isOpen: boolean;
@@ -86,175 +68,23 @@ const StockReceiptFormBody: React.FC<FormBodyProps> = ({
   onCreate,
   onPatch,
 }) => {
-  const isEditMode = Boolean(receiptToEdit);
-
-  const [supplierName, setSupplierName] = useState(
-    receiptToEdit?.supplier_name ?? ""
-  );
-  const [note, setNote] = useState(receiptToEdit?.note ?? "");
-  const [items, setItems] = useState<DraftReceiptItem[]>(() =>
-    receiptToEdit
-      ? receiptToEdit.items.map((item) => ({
-          product_id: item.product_id,
-          product_name: item.product_name,
-          image_src: item.image_src,
-          quantity: item.quantity,
-          import_price: Number(item.import_price),
-        }))
-      : []
-  );
-  const [formError, setFormError] = useState<string | null>(null);
-
-  // Product Search State
-  const [productSearch, setProductSearch] = useState("");
-  const debouncedSearch = useDebounce(productSearch, 300);
-  const [searchResults, setSearchResults] = useState<ProductResponse[]>([]);
-  const [isSearching, setIsSearching] = useState(false);
-
-  // Quick Create Product Modal
   const [isQuickCreateOpen, setIsQuickCreateOpen] = useState(false);
 
-  useEffect(() => {
-    let active = true;
-    const loadProducts = async () => {
-      setIsSearching(true);
-      try {
-        const res = await adminProductApi.getAdminProducts({
-          search: debouncedSearch.trim() || undefined,
-          page: 1,
-          page_size: 8,
-          sort_by: "id_desc",
-        });
-        if (active) {
-          setSearchResults(res.items ?? []);
-        }
-      } catch {
-        if (active) setSearchResults([]);
-      } finally {
-        if (active) setIsSearching(false);
-      }
-    };
-    loadProducts();
-    return () => {
-      active = false;
-    };
-  }, [debouncedSearch]);
+  const form = useStockReceiptForm({
+    receiptToEdit,
+    onCreate,
+    onPatch,
+  });
 
-  const addProductToReceipt = (product: ProductResponse) => {
-    setFormError(null);
-    setItems((prev) => {
-      const exists = prev.some((i) => i.product_id === product.product_id);
-      if (exists) {
-        return prev.map((i) =>
-          i.product_id === product.product_id
-            ? { ...i, quantity: i.quantity + 1 }
-            : i
-        );
-      }
-      return [
-        ...prev,
-        {
-          product_id: product.product_id,
-          product_name: product.product_name,
-          image_src: product.image_src,
-          current_quantity: product.quantity,
-          quantity: 1,
-          import_price: Number(product.price) || 0,
-        },
-      ];
-    });
-  };
-
-  const updateItemField = (
-    productId: number,
-    field: "quantity" | "import_price",
-    value: number
-  ) => {
-    setItems((prev) =>
-      prev.map((item) =>
-        item.product_id === productId ? { ...item, [field]: value } : item
-      )
-    );
-  };
-
-  const removeItem = (productId: number) => {
-    setItems((prev) => prev.filter((item) => item.product_id !== productId));
-  };
-
-  const totalItems = items.length;
-  const totalQuantity = items.reduce(
-    (sum, item) => sum + (Number.isFinite(item.quantity) ? item.quantity : 0),
-    0
+  const selectedProductIds = useMemo(
+    () => new Set(form.items.map((item) => item.product_id)),
+    [form.items]
   );
-  const totalAmount = items.reduce(
-    (sum, item) =>
-      sum +
-      (Number.isFinite(item.quantity) ? item.quantity : 0) *
-        (Number.isFinite(item.import_price) ? item.import_price : 0),
-    0
-  );
-
-  const validateAndBuildItems = () => {
-    if (!supplierName.trim()) {
-      setFormError("Vui lòng nhập tên nhà cung cấp");
-      return null;
-    }
-    if (items.length === 0) {
-      setFormError("Phiếu nhập kho phải có ít nhất 1 sản phẩm");
-      return null;
-    }
-    for (const item of items) {
-      if (!Number.isInteger(item.quantity) || item.quantity <= 0) {
-        setFormError(
-          `Số lượng nhập của "${item.product_name}" phải là số nguyên lớn hơn 0`
-        );
-        return null;
-      }
-      if (!Number.isFinite(item.import_price) || item.import_price < 0) {
-        setFormError(
-          `Đơn giá nhập của "${item.product_name}" phải lớn hơn hoặc bằng 0`
-        );
-        return null;
-      }
-    }
-    return items.map((item) => ({
-      product_id: item.product_id,
-      quantity: item.quantity,
-      import_price: item.import_price,
-    }));
-  };
-
-  const handleSubmitCreate = async (targetStatus: StockReceiptCreateStatus) => {
-    setFormError(null);
-    const validItems = validateAndBuildItems();
-    if (!validItems) return;
-
-    await onCreate({
-      receipt_code: null,
-      supplier_name: supplierName.trim(),
-      status: targetStatus,
-      note: note.trim() || null,
-      items: validItems,
-    });
-  };
-
-  const handleSubmitPatch = async () => {
-    if (!receiptToEdit) return;
-    setFormError(null);
-    const validItems = validateAndBuildItems();
-    if (!validItems) return;
-
-    await onPatch(receiptToEdit.receipt_id, {
-      supplier_name: supplierName.trim(),
-      note: note.trim() || null,
-      items: validItems,
-    });
-  };
 
   return (
     <>
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-5 bg-black/50 backdrop-blur-xs overflow-y-auto"
+        className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-5 bg-black/50 backdrop-blur-xs"
         onClick={onClose}
       >
         <div
@@ -267,13 +97,11 @@ const StockReceiptFormBody: React.FC<FormBodyProps> = ({
               <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
                 <PackagePlus className="w-5 h-5" />
               </div>
-              <div>
-                <h2 className="text-base font-bold text-text-main">
-                  {isEditMode
-                    ? `Chỉnh sửa phiếu nhập ${receiptToEdit?.receipt_code}`
-                    : "Tạo phiếu nhập kho mới"}
-                </h2>
-              </div>
+              <h2 className="text-base font-bold text-text-main">
+                {form.isEditMode
+                  ? `Chỉnh sửa phiếu nhập ${receiptToEdit?.receipt_code}`
+                  : "Tạo phiếu nhập kho mới"}
+              </h2>
             </div>
             <button
               type="button"
@@ -286,10 +114,10 @@ const StockReceiptFormBody: React.FC<FormBodyProps> = ({
 
           {/* Body */}
           <div className="p-4 sm:p-6 overflow-y-auto space-y-5 flex-1">
-            {formError && (
+            {form.formError && (
               <div className="p-3.5 rounded-xl bg-status-error/10 border border-status-error/25 text-xs font-medium text-status-error flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>{formError}</span>
+                <span>{form.formError}</span>
               </div>
             )}
 
@@ -303,15 +131,15 @@ const StockReceiptFormBody: React.FC<FormBodyProps> = ({
                 <div className="relative">
                   <input
                     type="text"
-                    value={supplierName}
-                    onChange={(e) => setSupplierName(e.target.value)}
+                    value={form.supplierName}
+                    onChange={(e) => form.setSupplierName(e.target.value)}
                     placeholder="VD: Công ty TNHH Phân Phối ABC"
                     className="w-full pl-3.5 pr-9 py-2 text-sm bg-surface-bg border border-surface-border rounded-xl text-text-main outline-none focus:border-primary"
                   />
-                  {supplierName && (
+                  {form.supplierName && (
                     <button
                       type="button"
-                      onClick={() => setSupplierName("")}
+                      onClick={() => form.setSupplierName("")}
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-main cursor-pointer"
                     >
                       <X className="w-4 h-4" />
@@ -326,238 +154,36 @@ const StockReceiptFormBody: React.FC<FormBodyProps> = ({
                 </label>
                 <input
                   type="text"
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
+                  value={form.note}
+                  onChange={(e) => form.setNote(e.target.value)}
                   placeholder="Ghi chú thêm về đợt nhập hàng..."
                   className="w-full px-3.5 py-2 text-sm bg-surface-bg border border-surface-border rounded-xl text-text-main outline-none focus:border-primary"
                 />
               </div>
             </div>
 
-            {/* Split 2-Column Workspace: Left = Product Catalog, Right = Receipt Items */}
+            {/* Split 2-Column Workspace */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-              {/* Left Panel: Product Search & Quick Add */}
-              <div className="lg:col-span-5 bg-surface-bg/60 border border-surface-border rounded-2xl p-3.5 flex flex-col gap-3">
-                <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
-                  <span className="text-xs font-bold text-text-main uppercase tracking-wider">
-                    Danh sách sản phẩm
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setIsQuickCreateOpen(true)}
-                    className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-primary/10 text-primary hover:bg-primary/15 border border-primary/20 transition-colors cursor-pointer shrink-0"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Thêm sản phẩm</span>
-                  </button>
-                </div>
+              <ReceiptProductSearchPanel
+                searchQuery={form.productSearch}
+                onSearchChange={form.setProductSearch}
+                results={form.searchResults}
+                isSearching={form.isSearching}
+                selectedProductIds={selectedProductIds}
+                onAddProduct={form.addProductToReceipt}
+                onOpenQuickCreate={() => setIsQuickCreateOpen(true)}
+              />
 
-                <div className="relative">
-                  <Search className="w-4 h-4 text-text-sub absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    value={productSearch}
-                    onChange={(e) => setProductSearch(e.target.value)}
-                    placeholder="Tìm theo tên sản phẩm..."
-                    className="w-full pl-9 pr-3 py-2 text-xs bg-surface-card border border-surface-border rounded-xl text-text-main outline-none focus:border-primary"
-                  />
-                </div>
-
-                {/* Search Results */}
-                <div className="h-72 overflow-y-auto divide-y divide-surface-border rounded-xl border border-surface-border bg-surface-card">
-                  {isSearching ? (
-                    <div className="p-6 text-center text-xs text-text-sub flex items-center justify-center gap-2">
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Đang tìm sản phẩm...</span>
-                    </div>
-                  ) : searchResults.length === 0 ? (
-                    <div className="p-6 text-center text-xs text-text-sub">
-                      Không tìm thấy sản phẩm phù hợp. Bạn có thể bấm &quot;Thêm SP nhanh&quot;.
-                    </div>
-                  ) : (
-                    searchResults.map((product) => {
-                      const alreadyAdded = items.some(
-                        (i) => i.product_id === product.product_id
-                      );
-                      return (
-                        <div
-                          key={product.product_id}
-                          className="flex items-center justify-between gap-2.5 px-3 py-2.5 hover:bg-surface-bg/60 transition-colors"
-                        >
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            {product.image_src ? (
-                              <img
-                                src={product.image_src}
-                                alt={product.product_name}
-                                className="w-9 h-9 rounded-lg object-cover border border-surface-border shrink-0"
-                              />
-                            ) : (
-                              <div className="w-9 h-9 rounded-lg bg-surface-bg border border-surface-border flex items-center justify-center text-text-sub shrink-0">
-                                <Package className="w-4 h-4" />
-                              </div>
-                            )}
-                            <div className="min-w-0">
-                              <p className="text-xs font-semibold text-text-main truncate">
-                                {product.product_name}
-                              </p>
-                              <p className="text-[11px] text-text-sub mt-0.5">
-                                Tồn kho:{" "}
-                                <strong className="text-text-main font-semibold">
-                                  {product.quantity}
-                                </strong>{" "}
-                                · Giá:{" "}
-                                <span className="font-semibold text-price">
-                                  {formatPrice(Number(product.price))}
-                                </span>
-                              </p>
-                            </div>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => addProductToReceipt(product)}
-                            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer shrink-0 ${
-                              alreadyAdded
-                                ? "bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/15"
-                                : "bg-primary text-primary-contrast hover:bg-primary-hover"
-                            }`}
-                          >
-                            <Plus className="w-3.5 h-3.5" />
-                            <span>{alreadyAdded ? "Tăng SL" : "Chọn"}</span>
-                          </button>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-              </div>
-
-              {/* Right Panel: Selected Items Table */}
-              <div className="lg:col-span-7 border border-surface-border rounded-2xl overflow-hidden flex flex-col bg-surface-card">
-                <div className="px-4 py-3 bg-surface-bg/70 border-b border-surface-border flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
-                  <span className="text-xs font-bold text-text-main uppercase tracking-wider whitespace-nowrap">
-                    Sản phẩm trong phiếu ({totalItems})
-                  </span>
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-sub">
-                    <span className="whitespace-nowrap">
-                      Tổng SL:{" "}
-                      <strong className="text-text-main">{totalQuantity}</strong>
-                    </span>
-                    <span className="text-text-muted">·</span>
-                    <span className="whitespace-nowrap">
-                      Tổng tiền:{" "}
-                      <strong className="text-price font-mono">
-                        {formatPrice(totalAmount)}
-                      </strong>
-                    </span>
-                  </div>
-                </div>
-
-                {items.length === 0 ? (
-                  <div className="flex-1 flex items-center justify-center p-8 text-center text-xs text-text-sub">
-                    Chưa có sản phẩm nào. Hãy chọn sản phẩm để thêm.
-                  </div>
-                ) : (
-                  <>
-                  <div className="sm:hidden flex-1 max-h-80 overflow-y-auto divide-y divide-surface-border">
-                    {items.map((item) => {
-                      const subtotal = (Number(item.quantity) || 0) * (Number(item.import_price) || 0);
-                      return (
-                        <article key={item.product_id} className="p-3.5 space-y-3">
-                          <div className="flex items-start justify-between gap-3">
-                            <p className="min-w-0 text-sm font-semibold text-text-main break-words">{item.product_name}</p>
-                            <button type="button" aria-label={`Xóa ${item.product_name}`} onClick={() => removeItem(item.product_id)} className="p-1.5 rounded-lg text-text-sub hover:text-status-error hover:bg-status-error/10 transition-colors cursor-pointer shrink-0"><Trash2 className="w-4 h-4" /></button>
-                          </div>
-                          <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
-                            <label className="text-text-muted self-center">Số lượng</label>
-                            <input type="number" min={1} value={item.quantity} onChange={(e) => updateItemField(item.product_id, "quantity", Math.max(1, parseInt(e.target.value || "1", 10)))} className="w-full min-w-0 px-2 py-1.5 rounded-lg border border-surface-border bg-surface-bg text-text-main font-mono outline-none focus:border-primary" />
-                            <label className="text-text-muted self-center">Đơn giá nhập</label>
-                            <input type="text" inputMode="numeric" value={item.import_price > 0 ? formatDotCurrency(item.import_price) : ""} onChange={(e) => updateItemField(item.product_id, "import_price", parseDotCurrency(e.target.value))} placeholder="0" className="w-full min-w-0 px-2 py-1.5 rounded-lg border border-surface-border bg-surface-bg text-text-main font-mono outline-none focus:border-primary" />
-                            <span className="text-text-muted self-center">Thành tiền</span>
-                            <span className="text-right font-mono font-bold text-price self-center">{formatPrice(subtotal)}</span>
-                          </div>
-                        </article>
-                      );
-                    })}
-                  </div>
-                  <div className="hidden sm:block flex-1 max-h-80 overflow-y-auto overflow-x-auto">
-                    <table className="w-full text-left border-collapse text-xs">
-                      <thead>
-                        <tr className="border-b border-surface-border bg-surface-bg/50 text-text-main font-semibold sticky top-0">
-                          <th className="py-2.5 px-3">Sản phẩm</th>
-                          <th className="py-2.5 px-2.5 w-20">Số lượng</th>
-                          <th className="py-2.5 px-2.5 w-32">Đơn giá nhập</th>
-                          <th className="py-2.5 px-3 text-right whitespace-nowrap">
-                            Thành tiền
-                          </th>
-                          <th className="py-2.5 px-2 w-10 text-center">Xóa</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-surface-border">
-                        {items.map((item) => {
-                          const subtotal =
-                            (Number(item.quantity) || 0) *
-                            (Number(item.import_price) || 0);
-                          return (
-                            <tr key={item.product_id}>
-                              <td className="py-2.5 px-3 font-medium text-text-main max-w-[180px] truncate">
-                                {item.product_name}
-                              </td>
-                              <td className="py-2.5 px-2.5">
-                                <input
-                                  type="number"
-                                  min={1}
-                                  value={item.quantity}
-                                  onChange={(e) =>
-                                    updateItemField(
-                                      item.product_id,
-                                      "quantity",
-                                      Math.max(1, parseInt(e.target.value || "1", 10))
-                                    )
-                                  }
-                                  className="w-full px-2 py-1.5 rounded-lg border border-surface-border bg-surface-bg text-text-main font-mono outline-none focus:border-primary"
-                                />
-                              </td>
-                              <td className="py-2.5 px-2.5">
-                                <input
-                                  type="text"
-                                  inputMode="numeric"
-                                  value={
-                                    item.import_price > 0
-                                      ? formatDotCurrency(item.import_price)
-                                      : ""
-                                  }
-                                  onChange={(e) =>
-                                    updateItemField(
-                                      item.product_id,
-                                      "import_price",
-                                      parseDotCurrency(e.target.value)
-                                    )
-                                  }
-                                  placeholder="0"
-                                  className="w-full px-2 py-1.5 rounded-lg border border-surface-border bg-surface-bg text-text-main font-mono outline-none focus:border-primary"
-                                />
-                              </td>
-                              <td className="py-2.5 px-3 text-right font-mono font-bold text-price whitespace-nowrap">
-                                {formatPrice(subtotal)}
-                              </td>
-                              <td className="py-2.5 px-2 text-center">
-                                <button
-                                  type="button"
-                                  onClick={() => removeItem(item.product_id)}
-                                  className="p-1.5 rounded-lg text-text-sub hover:text-status-error hover:bg-status-error/10 transition-colors cursor-pointer"
-                                >
-                                  <Trash2 className="w-4 h-4" />
-                                </button>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                  </>
-                )}
-              </div>
+              <ReceiptItemsTable
+                items={form.items}
+                totalItems={form.totalItems}
+                totalQuantity={form.totalQuantity}
+                totalAmount={form.totalAmount}
+                onQuantityChange={form.handleQuantityChange}
+                onQuantityBlur={form.handleQuantityBlur}
+                onImportPriceChange={form.handleImportPriceChange}
+                onRemoveItem={form.removeItem}
+              />
             </div>
           </div>
 
@@ -572,11 +198,11 @@ const StockReceiptFormBody: React.FC<FormBodyProps> = ({
               Đóng
             </button>
 
-            {isEditMode ? (
+            {form.isEditMode ? (
               <button
                 type="button"
                 disabled={isSubmitting}
-                onClick={handleSubmitPatch}
+                onClick={form.submitPatch}
                 className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl bg-primary text-primary-contrast hover:bg-primary-hover disabled:opacity-60 transition-colors cursor-pointer"
               >
                 {isSubmitting ? (
@@ -591,7 +217,7 @@ const StockReceiptFormBody: React.FC<FormBodyProps> = ({
                 <button
                   type="button"
                   disabled={isSubmitting}
-                  onClick={() => handleSubmitCreate("DRAFT")}
+                  onClick={() => form.submitCreate("DRAFT")}
                   className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20 disabled:opacity-60 transition-colors cursor-pointer"
                 >
                   {isSubmitting ? (
@@ -604,7 +230,7 @@ const StockReceiptFormBody: React.FC<FormBodyProps> = ({
                 <button
                   type="button"
                   disabled={isSubmitting}
-                  onClick={() => handleSubmitCreate("COMPLETED")}
+                  onClick={() => form.submitCreate("COMPLETED")}
                   className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-60 transition-colors cursor-pointer"
                 >
                   {isSubmitting ? (
@@ -625,8 +251,8 @@ const StockReceiptFormBody: React.FC<FormBodyProps> = ({
         categories={categories}
         onClose={() => setIsQuickCreateOpen(false)}
         onCreated={(createdProduct) => {
-          addProductToReceipt(createdProduct);
-          setSearchResults((prev) => [createdProduct, ...prev]);
+          form.addProductToReceipt(createdProduct);
+          form.prependSearchResult(createdProduct);
         }}
       />
     </>
