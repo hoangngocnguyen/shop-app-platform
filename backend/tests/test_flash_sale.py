@@ -1,7 +1,9 @@
+import asyncio
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from unittest.mock import patch
+from typing import Any, cast
+from unittest.mock import MagicMock, patch
 from uuid import uuid4
 
 import pytest
@@ -18,8 +20,10 @@ from src.app.modules.flash_sales.model import (
     FlashSaleItem,
     FlashSaleSlot,
 )
-from src.app.modules.flash_sales.repository import FlashSaleRepository
-from src.app.modules.flash_sales.scheduler import cancel_expired_flash_sale_orders
+from src.app.modules.flash_sales.scheduler import (
+    cancel_expired_flash_sale_orders,
+    flash_sale_expiry_loop,
+)
 from src.app.modules.flash_sales.schema import (
     FlashSaleCampaignCreate,
     FlashSaleItemBulkCreate,
@@ -28,10 +32,7 @@ from src.app.modules.flash_sales.schema import (
 )
 from src.app.modules.flash_sales.service import FlashSaleService
 from src.app.modules.orders.enums.order_enums import (
-    CancelledByType,
     CheckoutType,
-    CustomerCancelReason,
-    OrderStatus,
     PaymentMethod,
 )
 from src.app.modules.orders.repositories.repository import OrderRepository
@@ -40,7 +41,6 @@ from src.app.modules.orders.schemas.checkout_schema import (
     CheckoutPreviewRequest,
 )
 from src.app.modules.orders.schemas.order_requests import (
-    CancelOrderRequest,
     CreateOrderRequest,
     OrderItemPreviewRequest,
 )
@@ -169,7 +169,7 @@ def _seed_base_data(db):
 
 
 def test_redis_lua_reserve_and_release():
-    fake_redis = InMemoryFakeRedis()
+    fake_redis: Any = cast(Any, InMemoryFakeRedis())
     end_at = datetime.now(UTC) + timedelta(hours=1)
     assert FlashSaleRedisService.warmup_item(
         flash_sale_item_id=10,
@@ -317,6 +317,7 @@ def test_flash_sale_full_flow_allow_cod_limit_and_auto_cancel():
 
             db.refresh(product)
             fs_row = db.get(FlashSaleItem, fs_item.flash_sale_item_id)
+            assert fs_row is not None
             assert product.quantity == 20
             assert fs_row.flash_sold == 0
 
@@ -454,14 +455,18 @@ def test_concurrency_anti_oversell_postgres_fallback(tmp_path):
             except AppException:
                 return False
 
-    with patch("src.app.core.redis.get_redis_client", return_value=None):
-        with ThreadPoolExecutor(max_workers=10) as pool:
-            results = list(pool.map(attempt_buy, buyers))
+    with (
+        patch("src.app.core.redis.get_redis_client", return_value=None),
+        ThreadPoolExecutor(max_workers=10) as pool,
+    ):
+        results = list(pool.map(attempt_buy, buyers))
 
     assert sum(1 for r in results if r) == 5
     with SessionLocal() as db:
         fs_row = db.get(FlashSaleItem, fs_item_id)
         prod_row = db.get(Product, product_id)
+        assert fs_row is not None
+        assert prod_row is not None
         assert fs_row.flash_sold == 5
         assert prod_row.quantity == 45
 
@@ -481,6 +486,7 @@ def test_create_campaign_invalid_date_range_returns_422_with_cors():
 
     # Override require_role("ADMIN") dependency attached on admin_flash_sale_router
     admin_dep = admin_flash_sale_router.dependencies[0].dependency
+    assert admin_dep is not None
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[admin_dep] = lambda: None
 
@@ -498,7 +504,10 @@ def test_create_campaign_invalid_date_range_returns_422_with_cors():
             },
         )
         assert response.status_code == 422
-        assert response.headers.get("access-control-allow-origin") == "http://localhost:3000"
+        assert (
+            response.headers.get("access-control-allow-origin")
+            == "http://localhost:3000"
+        )
         body = response.json()
         assert body["success"] is False
         assert body["error_code"] == "VALIDATION_ERROR"
@@ -509,3 +518,65 @@ def test_create_campaign_invalid_date_range_returns_422_with_cors():
         )
     finally:
         app.dependency_overrides.clear()
+
+
+def _fake_session_local():
+    mock_cm = MagicMock()
+    mock_cm.__enter__.return_value = MagicMock()
+    mock_cm.__exit__.return_value = False
+    return mock_cm
+
+
+def test_flash_sale_expiry_loop_cancels_orders_and_stops_on_cancel():
+    with (
+        patch(
+            "src.app.modules.flash_sales.scheduler.SessionLocal",
+            return_value=_fake_session_local(),
+        ),
+        patch(
+            "src.app.modules.flash_sales.scheduler.cancel_expired_flash_sale_orders",
+            return_value=2,
+        ) as mock_cancel,
+        patch(
+            "src.app.modules.flash_sales.scheduler.asyncio.sleep",
+            side_effect=asyncio.CancelledError(),
+        ),
+        pytest.raises(asyncio.CancelledError),
+    ):
+        asyncio.run(flash_sale_expiry_loop(interval_seconds=1))
+
+    mock_cancel.assert_called_once()
+
+
+def test_flash_sale_expiry_loop_handles_general_exception():
+    with (
+        patch(
+            "src.app.modules.flash_sales.scheduler.SessionLocal",
+            return_value=_fake_session_local(),
+        ),
+        patch(
+            "src.app.modules.flash_sales.scheduler.cancel_expired_flash_sale_orders",
+            side_effect=RuntimeError("DB temporarily unavailable"),
+        ),
+        patch(
+            "src.app.modules.flash_sales.scheduler.asyncio.sleep",
+            side_effect=asyncio.CancelledError(),
+        ),
+        pytest.raises(asyncio.CancelledError),
+    ):
+        asyncio.run(flash_sale_expiry_loop(interval_seconds=1))
+
+
+def test_flash_sale_expiry_loop_reraises_cancelled_error():
+    with (
+        patch(
+            "src.app.modules.flash_sales.scheduler.SessionLocal",
+            return_value=_fake_session_local(),
+        ),
+        patch(
+            "src.app.modules.flash_sales.scheduler.cancel_expired_flash_sale_orders",
+            side_effect=asyncio.CancelledError(),
+        ),
+        pytest.raises(asyncio.CancelledError),
+    ):
+        asyncio.run(flash_sale_expiry_loop(interval_seconds=1))

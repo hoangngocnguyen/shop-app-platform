@@ -11,12 +11,14 @@ from src.app.core.database import Base
 from src.app.core.exceptions import AppException, NotFoundException
 from src.app.modules.carts.model import Cart, CartItem
 from src.app.modules.orders.enums.order_enums import CheckoutType
+from src.app.modules.orders.repositories.repository import OrderRepository
 from src.app.modules.orders.schemas.checkout_schema import CheckoutPreviewRequest
 from src.app.modules.orders.schemas.order_requests import CreateOrderRequest
-from src.app.modules.orders.repositories.repository import OrderRepository
 from src.app.modules.orders.services.checkout_service import CheckoutService
 from src.app.modules.orders.services.order_service import OrderService
-from src.app.modules.users.model import User  # noqa: F401 - registers Order relationship
+from src.app.modules.users.model import (
+    User,
+)  # noqa: F401 - registers Order relationship
 
 
 class CheckoutRepository:
@@ -28,11 +30,7 @@ class CheckoutRepository:
         return self.product if self.product.product_id == product_id else None
 
     def get_cart_items_for_user(self, user_id, cart_item_ids):
-        return [
-            item
-            for item in self.cart_items
-            if item.cart_item_id in cart_item_ids
-        ]
+        return [item for item in self.cart_items if item.cart_item_id in cart_item_ids]
 
 
 class FakeOrderRepository:
@@ -72,9 +70,12 @@ class FakeOrderRepository:
         assert for_update is True
         return self.product if self.product.product_id == product_id else None
 
-    def deduct_inventory(self, product_id, quantity):
+    def deduct_inventory(self, product_id: int, quantity: int) -> bool:
+        if self.product.product_id != product_id or self.product.quantity < quantity:
+            return False
         self.product.quantity -= quantity
         self.product.sold += quantity
+        return True
 
     def exists_by_id(self, order_id):
         return False
@@ -214,10 +215,13 @@ def test_create_order_request_requires_unique_cart_item_ids_for_cart():
     with pytest.raises(ValidationError):
         make_order_request(cart_item_ids=[31, 31])
 
-    assert make_order_request(
-        checkout_type="BUY_NOW",
-        cart_item_ids=None,
-    ).checkout_type == CheckoutType.BUY_NOW
+    assert (
+        make_order_request(
+            checkout_type="BUY_NOW",
+            cart_item_ids=None,
+        ).checkout_type
+        == CheckoutType.BUY_NOW
+    )
 
 
 def test_create_order_rejects_cart_item_owned_by_another_user():
@@ -307,7 +311,9 @@ class FakeIdempotencyRedis:
 
 def test_create_order_router_idempotency_returns_cached_order(monkeypatch):
     from unittest.mock import MagicMock
+
     from fastapi import BackgroundTasks
+
     from src.app.modules.orders.enums.order_enums import OrderStatus, PaymentMethod
     from src.app.modules.orders.routers import order_router
     from src.app.modules.orders.schemas.order_responses import OrderCreateResponse
@@ -354,8 +360,9 @@ def test_create_order_router_idempotency_returns_cached_order(monkeypatch):
 
 def test_create_order_router_idempotency_rejects_in_progress(monkeypatch):
     from unittest.mock import MagicMock
+
     from fastapi import BackgroundTasks
-    from src.app.modules.orders.enums.order_enums import OrderStatus, PaymentMethod
+
     from src.app.modules.orders.routers import order_router
 
     fake_redis = FakeIdempotencyRedis()
@@ -380,8 +387,9 @@ def test_create_order_router_idempotency_rejects_in_progress(monkeypatch):
 
 def test_create_order_router_idempotency_clears_lock_on_error(monkeypatch):
     from unittest.mock import MagicMock
+
     from fastapi import BackgroundTasks
-    from src.app.modules.orders.enums.order_enums import OrderStatus, PaymentMethod
+
     from src.app.modules.orders.routers import order_router
 
     fake_redis = FakeIdempotencyRedis()
@@ -407,6 +415,7 @@ def test_create_order_router_idempotency_clears_lock_on_error(monkeypatch):
 
 def test_create_order_cors_preflight_allows_idempotency_key():
     from fastapi.testclient import TestClient
+
     from src.app.main import app
 
     client = TestClient(app)

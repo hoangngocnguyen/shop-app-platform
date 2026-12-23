@@ -1,16 +1,16 @@
 import math
 from collections.abc import Sequence
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, cast
 from uuid import UUID
 
-from sqlalchemy import delete, desc, func, or_, select
+from sqlalchemy import CursorResult, case, delete, desc, func, or_, select, update
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from src.app.modules.carts.model import Cart, CartItem
 from src.app.modules.orders.model import Order, OrderDetail, OrderLog
-from src.app.modules.reviews.model import Review
 from src.app.modules.products.model import Product
+from src.app.modules.reviews.model import Review
 from src.app.modules.shipping_addresses.model import ShippingAddress
 
 
@@ -344,17 +344,25 @@ class OrderRepository:
         rows = self.db.execute(stmt).all()
         return {str(row[0]): int(row[1]) for row in rows}
 
-    def count_unreviewed_items_by_order(self, order_ids: Sequence[str]) -> dict[str, int]:
+    def count_unreviewed_items_by_order(
+        self, order_ids: Sequence[str]
+    ) -> dict[str, int]:
         if not order_ids:
             return {}
         stmt = (
             select(OrderDetail.order_id, func.count(OrderDetail.order_detail_id))
             .join(Order, Order.order_id == OrderDetail.order_id)
             .outerjoin(Review, Review.order_item_id == OrderDetail.order_detail_id)
-            .where(OrderDetail.order_id.in_(order_ids), Order.status == "COMPLETED", Review.review_id.is_(None))
+            .where(
+                OrderDetail.order_id.in_(order_ids),
+                Order.status == "COMPLETED",
+                Review.review_id.is_(None),
+            )
             .group_by(OrderDetail.order_id)
         )
-        return {str(order_id): int(count) for order_id, count in self.db.execute(stmt).all()}
+        return {
+            str(order_id): int(count) for order_id, count in self.db.execute(stmt).all()
+        }
 
     def get_admin_order_by_id(
         self,
@@ -456,12 +464,21 @@ class OrderRepository:
         self.db.refresh(order)
         return order
 
-    def deduct_inventory(self, product_id: int, quantity: int) -> None:
-        """Trừ tồn kho và tăng số lượng đã bán khi đặt hàng thành công."""
-        product = self.get_product_by_id(product_id)
-        if product:
-            product.quantity -= quantity
-            product.sold += quantity
+    def deduct_inventory(self, product_id: int, quantity: int) -> bool:
+        """Trừ tồn kho nguyên tử và tăng số lượng đã bán."""
+        stmt = (
+            update(Product)
+            .where(
+                Product.product_id == product_id,
+                Product.quantity >= quantity,
+            )
+            .values(
+                quantity=Product.quantity - quantity,
+                sold=Product.sold + quantity,
+            )
+        )
+        result = cast(CursorResult, self.db.execute(stmt))
+        return result.rowcount == 1
 
     def restore_inventory(self, order: Order) -> None:
         """Hoàn trả tồn kho, số lượng bán và suất Flash Sale (nếu có) khi đơn hàng bị hủy."""
@@ -472,10 +489,19 @@ class OrderRepository:
         decrement_user = order.cancelled_by_type in ("ADMIN", "SHOP_OWNER")
 
         for item in order.order_details:
-            product = self.get_product_by_id(item.product_id)
-            if product:
-                product.quantity += item.quantity
-                product.sold = max(0, product.sold - item.quantity)
+            stmt = (
+                update(Product)
+                .where(Product.product_id == item.product_id)
+                .values(
+                    quantity=Product.quantity + item.quantity,
+                    sold=case(
+                        (Product.sold >= item.quantity, Product.sold - item.quantity),
+                        else_=0,
+                    ),
+                )
+            )
+            self.db.execute(stmt)
+
             if item.flash_sale_item_id:
                 fs_repo.restore_flash_sold(item.flash_sale_item_id, item.quantity)
                 FlashSaleRedisService.release_item(
