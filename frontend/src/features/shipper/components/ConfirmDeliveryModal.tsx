@@ -69,7 +69,7 @@ export function ConfirmDeliveryModal({ order, submitting, onClose, onConfirm }: 
           </button>
         </div>
 
-        <div className="flex-1 space-y-4 overflow-y-auto p-5 sm:p-6">
+        <div className="flex-1 space-y-3 overflow-y-auto p-4 sm:p-5">
           <CodCollectionBadge order={order} />
 
           <div className="rounded-2xl bg-surface-bg p-3.5 text-sm">
@@ -83,7 +83,7 @@ export function ConfirmDeliveryModal({ order, submitting, onClose, onConfirm }: 
             required
             emptyTitle="Chụp hoặc chọn ảnh giao hàng"
             disabled={submitting}
-            previewHeightClass="h-52"
+            previewHeightClass="h-40"
             onFileChange={setFile}
             onValidationError={setError}
           />
@@ -116,7 +116,7 @@ export function ConfirmDeliveryModal({ order, submitting, onClose, onConfirm }: 
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className="h-12 rounded-xl border border-surface-border bg-white px-5 text-sm font-semibold text-text-sub transition hover:bg-surface-hover disabled:opacity-50 sm:h-11"
+            className="h-10 rounded-lg border border-surface-border bg-white px-4 text-sm font-semibold text-text-sub transition hover:bg-surface-hover disabled:opacity-50"
           >
             Hủy
           </button>
@@ -124,7 +124,7 @@ export function ConfirmDeliveryModal({ order, submitting, onClose, onConfirm }: 
             type="button"
             onClick={() => void handleSubmit()}
             disabled={!file || submitting}
-            className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-contrast shadow-brand-sm transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50 sm:h-11"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-contrast shadow-brand-sm transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             <CheckCircle2 aria-hidden="true" className="size-4" />
             {submitting ? 'Đang tải ảnh & xác nhận...' : 'Hoàn tất giao hàng'}

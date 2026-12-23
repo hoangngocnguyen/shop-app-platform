@@ -76,7 +76,7 @@ export const FeaturedPostsSection: React.FC = () => {
                     />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center bg-linear-to-br from-[#002b49]/5 to-[#002b49]/15 text-xs font-bold text-[#002b49]/40">
-                      HOANGSHOP
+                      Shop4U
                     </div>
                   )}
                 </div>

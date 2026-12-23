@@ -10,7 +10,7 @@ const INITIAL_WELCOME_MESSAGE: ChatMessage = {
   id: "welcome-msg",
   role: "assistant",
   content:
-    "Xin chào! Mình là **Trợ lý AI của HoangShop**. Bạn cần tư vấn sản phẩm hay hỏi về chính sách giao hàng, đổi trả 7 ngày cứ nhắn cho mình nhé!",
+    "Xin chào! Mình là **Trợ lý AI của Shop4U**. Bạn cần tư vấn sản phẩm hay hỏi về chính sách giao hàng, đổi trả 7 ngày cứ nhắn cho mình nhé!",
   createdAt: 0,
 };
 

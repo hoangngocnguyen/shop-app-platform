@@ -44,13 +44,13 @@ export function MyDeliveryCard({
 
   return (
     <>
-      <article className="space-y-4 overflow-hidden rounded-2xl border border-surface-border bg-white p-4 shadow-xs transition hover:border-primary/25 hover:shadow-brand-sm sm:p-5">
-        <header className="flex flex-wrap items-start justify-between gap-3">
+      <article className="space-y-3 overflow-hidden rounded-xl border border-surface-border bg-white p-3.5 shadow-xs transition hover:border-primary/25 hover:shadow-brand-sm sm:p-4">
+        <header className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-wide text-text-muted">
               Mã đơn hàng
             </p>
-            <h3 className="mt-1 break-words text-xl font-black tracking-tight text-text-main sm:text-2xl">
+            <h3 className="mt-1 break-words text-lg font-black tracking-tight text-text-main sm:text-xl">
               #{order.order_code}
             </h3>
           </div>
@@ -64,10 +64,10 @@ export function MyDeliveryCard({
 
         <CodCollectionBadge order={order} />
 
-        <div className="grid gap-2.5 sm:grid-cols-2">
-          <div className="flex min-w-0 items-start gap-3 rounded-xl bg-surface-bg/80 p-3.5">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white text-primary shadow-xs">
-              <Phone aria-hidden="true" className="size-4" />
+        <div className="grid gap-2 sm:grid-cols-2">
+          <div className="flex min-w-0 items-start gap-2.5 rounded-lg bg-surface-bg/80 p-2.5">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white text-primary shadow-xs">
+              <Phone aria-hidden="true" className="size-3.5" />
             </span>
             <div className="min-w-0">
               <p className="text-[11px] font-medium text-text-muted">Người nhận</p>
@@ -79,9 +79,9 @@ export function MyDeliveryCard({
               </p>
             </div>
           </div>
-          <div className="flex min-w-0 items-start gap-3 rounded-xl bg-surface-bg/80 p-3.5">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white text-primary shadow-xs">
-              <MapPin aria-hidden="true" className="size-4" />
+          <div className="flex min-w-0 items-start gap-2.5 rounded-lg bg-surface-bg/80 p-2.5">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white text-primary shadow-xs">
+              <MapPin aria-hidden="true" className="size-3.5" />
             </span>
             <div className="min-w-0">
               <p className="text-[11px] font-medium text-text-muted">Địa chỉ giao hàng</p>
@@ -91,7 +91,7 @@ export function MyDeliveryCard({
         </div>
 
         {order.customer_note && (
-          <div className="flex items-start gap-2.5 rounded-xl border border-blue-200/70 bg-blue-50/70 px-3.5 py-3 text-xs leading-5 text-blue-900">
+          <div className="flex items-start gap-2 rounded-lg border border-blue-200/70 bg-blue-50/70 px-3 py-2 text-xs leading-5 text-blue-900">
             <FileText aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-blue-600" />
             <p>
               <strong>Khách nhắn:</strong> {order.customer_note}
@@ -100,7 +100,7 @@ export function MyDeliveryCard({
         )}
 
         {order.delivery_note && (
-          <div className="flex items-start gap-2.5 rounded-xl border border-amber-200/70 bg-amber-50/70 px-3.5 py-3 text-xs leading-5 text-amber-900">
+          <div className="flex items-start gap-2 rounded-lg border border-amber-200/70 bg-amber-50/70 px-3 py-2 text-xs leading-5 text-amber-900">
             <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-amber-600" />
             <p>
               <strong>Ghi chú giao hàng:</strong> {order.delivery_note}
@@ -111,7 +111,7 @@ export function MyDeliveryCard({
         <div className="grid grid-cols-2 gap-2 border-t border-surface-border pt-3.5">
           <a
             href={`tel:${order.recipient_phone}`}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-surface-border bg-white px-2 text-xs font-semibold text-text-main transition hover:border-primary/40 hover:bg-primary-light/50 hover:text-primary sm:text-sm"
+            className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-surface-border bg-white px-2 text-xs font-semibold text-text-main transition hover:border-primary/40 hover:bg-primary-light/50 hover:text-primary"
           >
             <Phone aria-hidden="true" className="size-4 shrink-0 text-primary" />
             <span>Gọi khách</span>
@@ -119,7 +119,7 @@ export function MyDeliveryCard({
           <button
             type="button"
             onClick={() => onInspect(order)}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-surface-border bg-white px-2 text-xs font-semibold text-text-main transition hover:border-primary/40 hover:bg-primary-light/50 hover:text-primary sm:text-sm"
+            className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-surface-border bg-white px-2 text-xs font-semibold text-text-main transition hover:border-primary/40 hover:bg-primary-light/50 hover:text-primary"
           >
             <Package aria-hidden="true" className="size-4 shrink-0 text-primary" />
             <span className="truncate">Kiện ({itemCountLabel})</span>
@@ -151,7 +151,7 @@ export function MyDeliveryCard({
               type="button"
               disabled={isAnySubmitting}
               onClick={() => onFail(order)}
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50/70 px-4 text-sm font-semibold text-rose-700 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-rose-200 bg-rose-50/70 px-3 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <XCircle aria-hidden="true" className="size-4" />
               Báo giao thất bại
@@ -160,7 +160,7 @@ export function MyDeliveryCard({
               type="button"
               disabled={isAnySubmitting}
               onClick={() => onDeliver(order)}
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-primary-contrast shadow-brand-sm transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-primary px-3 text-xs font-bold text-primary-contrast shadow-brand-sm transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
               <CheckCircle2 aria-hidden="true" className="size-4" />
               Giao thành công

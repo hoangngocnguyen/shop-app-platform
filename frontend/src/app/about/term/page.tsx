@@ -66,7 +66,7 @@ export default function TermsPage() {
               Điều khoản &amp; Quy định
             </h1>
             <p className="text-xs leading-relaxed text-white/85 md:text-sm">
-              Quy định sử dụng dịch vụ tại HoangShop nhằm đảm bảo minh bạch, an
+              Quy định sử dụng dịch vụ tại Shop4U nhằm đảm bảo minh bạch, an
               toàn và bảo vệ quyền lợi tối đa cho quý khách hàng.
             </p>
           </div>
@@ -79,7 +79,7 @@ export default function TermsPage() {
             <div className="space-y-7 rounded-2xl border border-surface-border bg-surface-card p-5 sm:p-8">
               <p className="border-b border-surface-border pb-5 text-xs leading-relaxed text-text-sub sm:text-sm">
                 Chào mừng bạn đến với{" "}
-                <strong className="font-semibold text-primary">HoangShop</strong>.
+                <strong className="font-semibold text-primary">Shop4U</strong>.
                 Khi truy cập và sử dụng dịch vụ của chúng tôi, bạn đã đồng ý
                 tuân thủ các quy định dưới đây nhằm đảm bảo trải nghiệm mua sắm
                 an toàn và minh bạch nhất.
@@ -101,7 +101,7 @@ export default function TermsPage() {
                     />
                     <span>
                       Cung cấp chính xác thông tin cá nhân (Họ tên, Số điện
-                      thoại, Địa chỉ giao hàng). HoangShop không chịu trách
+                      thoại, Địa chỉ giao hàng). Shop4U không chịu trách
                       nhiệm đối với các đơn hàng thất lạc do thông tin sai lệch.
                     </span>
                   </li>
@@ -232,7 +232,7 @@ export default function TermsPage() {
                       <strong className="font-semibold text-text-main">
                         Thay đổi quy định:
                       </strong>{" "}
-                      HoangShop có quyền cập nhật bổ sung nội dung điều khoản để
+                      Shop4U có quyền cập nhật bổ sung nội dung điều khoản để
                       phù hợp với thực tế. Nội dung thay đổi sẽ có hiệu lực ngay
                       khi đăng tải công khai.
                     </span>
@@ -243,7 +243,7 @@ export default function TermsPage() {
               {/* Chân trang phiên bản */}
               <div className="flex flex-col items-center justify-between gap-2 border-t border-surface-border pt-5 text-xs text-text-muted sm:flex-row">
                 <p>Phiên bản: 2.0.26 (Cập nhật 2026)</p>
-                <p>Bản quyền thuộc về &copy; HoangShop</p>
+                <p>Bản quyền thuộc về &copy; Shop4U</p>
               </div>
             </div>
           </div>
@@ -251,10 +251,10 @@ export default function TermsPage() {
           {/* Cột phải: Sidebar */}
           <aside className="w-full lg:w-1/4">
             <div className="sticky top-6 space-y-4">
-              {/* Cam kết từ HoangShop */}
+              {/* Cam kết từ Shop4U */}
               <div className="space-y-4 rounded-2xl border border-surface-border bg-surface-card p-5">
                 <h3 className="border-b border-surface-border pb-2.5 text-xs font-bold uppercase tracking-wider text-primary">
-                  Cam kết từ HoangShop
+                  Cam kết từ Shop4U
                 </h3>
                 <ul className="space-y-3.5">
                   {COMMITMENTS.map((item) => {

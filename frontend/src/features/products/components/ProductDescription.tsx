@@ -155,11 +155,11 @@ export default function ProductDescription({ product }: ProductDescriptionProps)
                 )}
             </div>
 
-            {/* CAM KẾT HOANGSHOP */}
+            {/* CAM KẾT SHOP4U */}
             <div className="p-5 rounded-2xl bg-primary/5 border border-primary/20 space-y-3">
                 <h4 className="text-xs sm:text-sm font-bold text-primary flex items-center gap-1.5">
                     <Shield className="w-4 h-4" />
-                    <span>Cam kết bán hàng tại HOANGSHOP</span>
+                    <span>Cam kết bán hàng tại Shop4U</span>
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-text-main">
                     <div className="flex items-center gap-2">

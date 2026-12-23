@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import NextImage from "next/image";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
@@ -14,11 +15,11 @@ import {
   Store,
   ChevronLeft,
   ChevronRight,
-  Shield,
   Sparkles,
   ChartNoAxesCombined,
   Newspaper,
   Zap,
+  Truck,
 } from "lucide-react";
 import { AdminNavItem } from "../types";
 import { ROUTES } from "@/constants/routes";
@@ -48,6 +49,13 @@ const NAV_ITEMS: AdminNavItem[] = [
     label: "Đơn hàng",
     href: ROUTES.ADMIN.ORDERS,
     icon: ShoppingCart,
+  },
+  {
+    id: "delivery",
+    label: "Giao hàng",
+    href: ROUTES.SHIPPER.ORDERS,
+    icon: Truck,
+    openInNewTab: true,
   },
   {
     id: "flash-sales",
@@ -121,13 +129,20 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
           onClick={onCloseMobile}
           className="flex items-center gap-2.5 overflow-hidden group focus:outline-none"
         >
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-primary-hover flex items-center justify-center text-primary-contrast font-black text-lg shadow-brand-sm group-hover:scale-105 transition-transform shrink-0">
-            <Shield className="w-5 h-5 text-white" />
-          </div>
+          <NextImage
+            src="/logo.png"
+            alt="Shop4U"
+            width={220}
+            height={56}
+            priority
+            className={`shrink-0 object-contain transition-transform group-hover:scale-[1.03] ${
+              isCollapsed ? "h-3 w-12" : "h-9 w-auto max-w-[150px]"
+            }`}
+          />
           {!isCollapsed && (
             <div className="flex flex-col truncate">
               <span className="text-base font-black tracking-tight text-text-main flex items-center gap-1">
-                HOANGSHOP
+                Shop4U
               </span>
               <span className="text-[11px] font-semibold text-primary uppercase tracking-wider">
                 Quản trị hệ thống
@@ -182,6 +197,8 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
               key={item.id}
               href={item.href}
               onClick={onCloseMobile}
+              target={item.openInNewTab ? "_blank" : undefined}
+              rel={item.openInNewTab ? "noopener noreferrer" : undefined}
               title={isCollapsed ? item.label : undefined}
               className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/40 ${
                 isCollapsed ? "justify-center" : ""

@@ -23,9 +23,9 @@ export function ShipperPagination({
   return (
     <nav
       aria-label={ariaLabel}
-      className="flex flex-wrap items-center justify-between gap-3 border-t border-surface-border pt-4"
+      className="flex flex-wrap items-center justify-between gap-2 border-t border-surface-border pt-3"
     >
-      <p className="text-sm text-text-sub">
+      <p className="text-xs text-text-sub">
         Trang {page} / {totalPages} · {total} đơn
       </p>
       <div className="flex gap-2">
@@ -33,7 +33,7 @@ export function ShipperPagination({
           type="button"
           onClick={() => onPageChange(page - 1)}
           disabled={loading || page <= 1}
-          className="h-10 rounded-xl border border-surface-border px-3.5 text-sm font-semibold text-text-sub disabled:cursor-not-allowed disabled:opacity-50"
+          className="h-9 rounded-lg border border-surface-border px-3 text-xs font-semibold text-text-sub disabled:cursor-not-allowed disabled:opacity-50"
         >
           Trang trước
         </button>
@@ -41,7 +41,7 @@ export function ShipperPagination({
           type="button"
           onClick={() => onPageChange(page + 1)}
           disabled={loading || page >= totalPages}
-          className="h-10 rounded-xl border border-surface-border px-3.5 text-sm font-semibold text-text-sub disabled:cursor-not-allowed disabled:opacity-50"
+          className="h-9 rounded-lg border border-surface-border px-3 text-xs font-semibold text-text-sub disabled:cursor-not-allowed disabled:opacity-50"
         >
           Trang sau
         </button>

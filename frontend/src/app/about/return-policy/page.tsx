@@ -49,7 +49,7 @@ export default function ReturnPolicyPage() {
           <div className="max-w-2xl space-y-3">
             <span className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-3 py-1 text-xs font-semibold tracking-wide">
               <ShieldCheck className="size-3.5" aria-hidden="true" />
-              <span>An tâm mua sắm tại HoangShop</span>
+              <span>An tâm mua sắm tại Shop4U</span>
             </span>
             <h1 className="text-2xl font-bold tracking-tight md:text-4xl">
               Chính sách đổi trả &amp; Bảo hành
@@ -89,7 +89,7 @@ export default function ReturnPolicyPage() {
           <div className="w-full lg:w-3/4">
             <div className="space-y-7 rounded-2xl border border-surface-border bg-surface-card p-5 sm:p-8">
               <p className="border-b border-surface-border pb-5 text-xs leading-relaxed text-text-sub sm:text-sm">
-                Tại <strong className="font-semibold text-primary">HoangShop</strong>, sự an tâm của khách hàng luôn là ưu tiên hàng đầu. Với đội ngũ giao hàng nội bộ chuyên nghiệp, quý khách luôn có quyền kiểm tra kỹ lưỡng sản phẩm trước khi thanh toán và nhận hàng.
+                Tại <strong className="font-semibold text-primary">Shop4U</strong>, sự an tâm của khách hàng luôn là ưu tiên hàng đầu. Với đội ngũ giao hàng nội bộ chuyên nghiệp, quý khách luôn có quyền kiểm tra kỹ lưỡng sản phẩm trước khi thanh toán và nhận hàng.
               </p>
 
               {/* Mục 01 */}

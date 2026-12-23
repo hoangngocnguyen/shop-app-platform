@@ -73,7 +73,7 @@ export default function ShippingPolicyPage() {
             </h1>
             <p className="text-xs leading-relaxed text-white/85 md:text-sm">
               An toàn tuyệt đối – Giao hàng trực tiếp bởi đội ngũ chuyên nghiệp
-              của HoangShop. Khách hàng được kiểm tra &amp; thử sản phẩm trước
+              của Shop4U. Khách hàng được kiểm tra &amp; thử sản phẩm trước
               khi thanh toán.
             </p>
           </div>
@@ -117,7 +117,7 @@ export default function ShippingPolicyPage() {
             <div className="space-y-7 rounded-2xl border border-surface-border bg-surface-card p-5 sm:p-8">
               <p className="border-b border-surface-border pb-5 text-xs leading-relaxed text-text-sub sm:text-sm">
                 Tại{" "}
-                <strong className="font-semibold text-primary">HoangShop</strong>,
+                <strong className="font-semibold text-primary">Shop4U</strong>,
                 chúng tôi không sử dụng các đơn vị vận chuyển trung gian nhằm
                 đảm bảo mỗi sản phẩm đến tay bạn luôn được bảo quản trong điều
                 kiện tốt nhất và giao bởi chính đội ngũ nhân viên tận tâm của
