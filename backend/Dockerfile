@@ -25,5 +25,5 @@ RUN uv sync --frozen
 # Mở cổng API (Render/Railway truyền biến PORT động, mặc định 8000)
 EXPOSE 8000
 
-# Lệnh khởi chạy FastAPI với Uvicorn
-CMD ["sh", "-c", "uv run --no-sync uvicorn src.app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+# Lệnh khởi chạy: tự động chạy Alembic migration nếu RUN_MIGRATIONS=1 rồi bật Uvicorn
+CMD ["sh", "-c", "if [ \"$RUN_MIGRATIONS\" = \"1\" ]; then uv run --no-sync alembic upgrade head; fi && exec uv run --no-sync uvicorn src.app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
