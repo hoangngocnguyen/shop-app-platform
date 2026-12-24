@@ -12,18 +12,18 @@ Hệ thống quản lý trạng thái đơn hàng theo máy trạng thái hữu 
 stateDiagram-v2
     [*] --> PENDING: Khách đặt hàng (POST /orders)
 
-    PENDING --> PROCESSING: Đã thanh toán (VNPAY) / Shop xác nhận
-    PENDING --> CANCELLED: Khách hủy / Admin hủy / Quá hạn 24h
+    PENDING --> PROCESSING: Shop xác nhận đơn
+    PENDING --> CANCELLED: Khách hủy / Admin hủy / Hết hạn thanh toán
 
     PROCESSING --> SHIPPING: Bàn giao đơn vị vận chuyển
     PROCESSING --> CANCELLED: Khách hủy / Admin hủy (Hết hàng...)
 
     SHIPPING --> DELIVERED: Giao hàng thành công đến tay người nhận
     SHIPPING --> COMPLETED: Khách bấm xác nhận đã nhận hàng
-    SHIPPING --> RETURNED: Giao thất bại / Chuyển hoàn
+    SHIPPING --> PROCESSING: Giao thất bại lần 1 hoặc 2
+    SHIPPING --> RETURNED: Giao thất bại lần 3
 
     DELIVERED --> COMPLETED: Khách xác nhận nhận hàng (PATCH /complete)
-    DELIVERED --> RETURNED: Trả hàng / Hoàn tiền trong 7 ngày
 
     COMPLETED --> [*]
     CANCELLED --> [*]
@@ -31,11 +31,11 @@ stateDiagram-v2
 ```
 
 ### Chi tiết các trạng thái (`OrderStatus`):
-* `PENDING`: Đơn hàng mới tạo, đang chờ thanh toán (nếu là VNPAY) hoặc chờ shop duyệt.
+* `PENDING`: Đơn hàng mới tạo, chờ shop duyệt. Thanh toán VNPAY hoặc SePay thành công cập nhật `payment_status` thành `PAID`.
 * `PROCESSING`: Đang chuẩn bị hàng tại kho, đóng gói kiện hàng.
 * `SHIPPING`: Đã bàn giao cho đối tác vận chuyển, đang trên đường giao.
 * `DELIVERED`: Shipper đã phát hàng thành công đến địa chỉ người nhận.
-* `COMPLETED`: Khách hàng bấm xác nhận hoàn tất hoặc hệ thống tự động hoàn tất sau thời gian chờ.
+* `COMPLETED`: Khách hàng xác nhận đã nhận hàng.
 * `CANCELLED`: Đơn hàng bị hủy (bởi Khách hàng, Quản trị viên hoặc Hệ thống). Tồn kho bắt buộc được hoàn trả.
 * `RETURNED`: Đơn hàng trả lại do lỗi hoặc khiếu nại.
 
@@ -96,7 +96,7 @@ sequenceDiagram
 1. **Chống giả mạo giá (Tamper-proofing):** Server so sánh đơn giá client gửi lên với đơn giá thực tế đang có trong DB (`effective_price = sale_price or price`). Nếu có chênh lệch, trả về lỗi `409 Conflict` kèm thông tin chi tiết.
 2. **Khóa bản ghi chống Race Condition (`for_update=True`):** Khi nhiều người cùng đặt món hàng cuối cùng trong kho, câu lệnh khóa bản ghi đảm bảo chỉ người đến trước trừ được kho.
 3. **Snapshot địa chỉ giao hàng WMS:** Lưu bản sao cứng các trường: `shipping_recipient_name`, `shipping_phone`, `shipping_province_code`, `shipping_province_name`, `shipping_ward_code`, `shipping_ward_name`, `shipping_address_line`. Việc sửa địa chỉ trong sổ địa chỉ người dùng sau này sẽ không làm sai lệch đơn hàng đã chốt.
-4. **Quy tắc tính cước vận chuyển chuẩn:** Mặc định cước phí giao hàng cố định là `30,000 VND`. Tổng đơn hàng:
+4. **Quy tắc tính cước vận chuyển chuẩn:** Service hiện đặt phí vận chuyển là `0.00`. Tổng đơn hàng:
    $$\text{total} = \text{subtotal} + \text{shipping\_fee}$$
 5. **Mã đơn hàng độc nhất (`_generate_order_id`):** Kết hợp định dạng thời gian và chuỗi ngẫu nhiên hexadecimal, ví dụ `OD240326A1B2C3`.
 
@@ -171,9 +171,12 @@ sequenceDiagram
 
 ### 4.1. Tạo Đơn Hàng (`POST /api/v1/orders`)
 
+Gửi header `Idempotency-Key` cho mỗi lần xác nhận mua. Khi gửi lại cùng yêu cầu, dùng lại khóa. [Ví dụ checkout từ giỏ và xử lý yêu cầu trùng](../../api-integration.md).
+
 #### Request Body (`CreateOrderRequest`):
 ```json
 {
+  "checkout_type": "BUY_NOW",
   "items": [
     {
       "product_id": 101,
@@ -196,10 +199,9 @@ sequenceDiagram
   "data": {
     "order_id": "OD24102601AF98",
     "payment_method": "COD",
-    "total": "530000.00",
+    "total": "500000.00",
     "status": "PENDING"
-  },
-  "error": null
+  }
 }
 ```
 
@@ -225,7 +227,7 @@ sequenceDiagram
         "status": "PENDING",
         "payment_status": "PENDING",
         "payment_method": "COD",
-        "total": "530000.00",
+        "total": "500000.00",
         "total_items": 2,
         "created_at": "2026-10-26T14:30:00Z",
         "cancel_reason": null,
@@ -247,8 +249,7 @@ sequenceDiagram
     "page": 1,
     "page_size": 10,
     "total_pages": 1
-  },
-  "error": null
+  }
 }
 ```
 
@@ -283,8 +284,6 @@ sequenceDiagram
     "cancel_reason": "Lý do khác: Tôi đặt nhầm kích cỡ sản phẩm và muốn đặt lại",
     "cancelled_by_type": "CUSTOMER",
     "cancelled_at": "2026-10-26T14:35:10Z"
-  },
-  "error": null
+  }
 }
 ```
-

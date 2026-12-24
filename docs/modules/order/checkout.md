@@ -84,7 +84,6 @@ $$\text{effective\_price} = \begin{cases} \text{product.sale\_price} & \text{n�
 
 #### Request Body (`CheckoutPreviewRequest`):
 ```json
-// Trường hợp 1: Mua ngay (BUY_NOW)
 {
   "checkout_type": "BUY_NOW",
   "buy_now_item": {
@@ -94,7 +93,11 @@ $$\text{effective\_price} = \begin{cases} \text{product.sale\_price} & \text{n�
   "cart_item_ids": null
 }
 
-// Trường hợp 2: Thanh toán từ giỏ hàng (CART)
+```
+
+Với giỏ hàng:
+
+```json
 {
   "checkout_type": "CART",
   "buy_now_item": null,
@@ -108,6 +111,9 @@ $$\text{effective\_price} = \begin{cases} \text{product.sale\_price} & \text{n�
   "success": true,
   "message": "Tạo snapshot checkout thành công",
   "data": {
+    "checkout_type": "BUY_NOW",
+    "cart_item_ids": [],
+    "allow_cod": true,
     "items": [
       {
         "product_id": 101,
@@ -119,12 +125,13 @@ $$\text{effective\_price} = \begin{cases} \text{product.sale\_price} & \text{n�
       }
     ],
     "subtotal": "500000.00"
-  },
-  "error": null
+  }
 }
 ```
 
 ---
+
+Khi checkout từ giỏ, dùng `cart_item_ids` mà preview trả về khi gửi lệnh tạo đơn. [Ví dụ tích hợp đầy đủ](../../api-integration.md).
 
 ### 4.2. Khởi tạo Snapshot mua lại từ Đơn hàng cũ (Reorder)
 * **Method & Path:** `POST /api/v1/orders/{order_id}/reorder`
@@ -143,8 +150,6 @@ $$\text{effective\_price} = \begin{cases} \text{product.sale\_price} & \text{n�
 
 | HTTP Status | Error Code | Lý do xảy ra | Cách khắc phục từ Client |
 | :--- | :--- | :--- | :--- |
-| **400 Bad Request** | `BAD_REQUEST` | Thiếu `buy_now_item` khi `BUY_NOW` hoặc mảng `cart_item_ids` rỗng | Kiểm tra đúng payload theo `checkout_type` |
 | **404 Not Found** | `NOT_FOUND` | Sản phẩm hoặc `cart_item_id` không tồn tại hoặc không thuộc quyền sở hữu | Làm mới giỏ hàng hoặc chọn lại sản phẩm |
 | **409 Conflict** | `INSUFFICIENT_STOCK` | Số lượng tồn kho Database nhỏ hơn số lượng muốn đặt | Giảm số lượng mua hoặc chọn sản phẩm khác |
-| **422 Unprocessable** | `VALIDATION_ERROR` | Định dạng dữ liệu không khớp Pydantic schema | Truyền đúng schema, số nguyên dương cho id/qty |
-
+| **422 Unprocessable** | `VALIDATION_ERROR` | Thiếu `buy_now_item` khi mua ngay, danh sách `cart_item_ids` rỗng/trùng khi mua từ giỏ hoặc sai kiểu dữ liệu | Truyền đúng schema, số nguyên dương cho id/qty |

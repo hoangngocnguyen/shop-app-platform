@@ -68,6 +68,13 @@ Từ thư mục `backend/`, chạy migration và dữ liệu mẫu:
 
 ```bash
 uv run alembic upgrade head
+```
+
+Kiểm tra bằng `uv run alembic current`. Kết quả phải có `(head)`. Với database cũ đang ở trước revision `0fb7d499c830` và đã có đơn hàng, revision này dừng để bảo toàn dữ liệu. Cần lập phương án chuyển địa chỉ lịch sử sang các trường tỉnh và phường trước khi nâng cấp database đó.
+
+Chỉ nạp dữ liệu mẫu vào database local dành cho phát triển sau khi đã có schema tương thích:
+
+```bash
 uv run python -m scripts.seed
 ```
 

@@ -4,9 +4,16 @@
 
 ## Bắt đầu
 
-- [README dự án](../README.md) — giới thiệu, công nghệ và chạy nhanh local.
-- [Hướng dẫn setup đầy đủ](development/setup.md) — môi trường, biến cấu hình, migration, seed và xử lý lỗi.
+- [README dự án](../README.md) - giới thiệu, công nghệ và chạy nhanh local.
+- [Hướng dẫn setup đầy đủ](development/setup.md) - môi trường, biến cấu hình, migration, seed và xử lý lỗi.
 - [Đóng góp](../CONTRIBUTING.md) · [Quy tắc ứng xử](../CODE_OF_CONDUCT.md) · [Chính sách bảo mật](../SECURITY.md)
+
+## Kiến trúc và tích hợp
+
+- [Kiến trúc hệ thống](architecture.md) và [thiết kế cơ sở dữ liệu](backend/database.md).
+- [Hướng dẫn tích hợp API](api-integration.md) - từ giỏ hàng đến thanh toán và giao hàng.
+- [Swagger UI](http://localhost:8000/docs) và [OpenAPI JSON](http://localhost:8000/openapi.json) khi backend local đang chạy.
+- [Hướng dẫn sử dụng Shop4U](user-guide/README.md) cho khách hàng, quản trị viên và shipper.
 
 ## Tài liệu theo thành phần
 
@@ -23,13 +30,11 @@
 - [Hướng dẫn lệnh frontend](frontend/instruction.md)
 - [Quy chuẩn phát triển](frontend/standards.md)
 - [Kế hoạch giao diện thanh toán](frontend/order-payment/plan.md)
-- [Lịch sử đơn hàng](frontend/order-payment/order-history.md)
+- [Kế hoạch trang lịch sử đơn hàng](frontend/order-payment/order-history.md)
 - [README frontend](../frontend/README.md)
 
-### Nghiệp vụ và kế hoạch module
+### Tài liệu nghiệp vụ
 
-- **Đơn hàng:** [checkout](modules/order/checkout.md), [vòng đời đơn](modules/order/order.md), [thanh toán](modules/order/payment.md), [cập nhật đơn](modules/order/update-order.md), [cập nhật giỏ sau đặt hàng](modules/order/05-update-cart-after-order.md).
-- **Flash sale:** [phân tích](modules/flashsale/analyse.md), [kế hoạch sửa](modules/flashsale/01-fix-flashsale.md).
-- **Email:** [gửi email](modules/send-email/plan.md), [quên mật khẩu](modules/send-email-reset-password/plan.md), [phương án bổ sung](modules/send-email-reset-password/plan2.md).
-
-Các tài liệu có tên `plan` hoặc `analyse` là thiết kế/kế hoạch; hãy kiểm tra implementation hiện tại trước khi coi chúng là mô tả hành vi đã phát hành.
+- [Checkout và mua lại](modules/order/checkout.md)
+- [Vòng đời đơn hàng](modules/order/order.md)
+- [Thanh toán đơn hàng](modules/order/payment.md)
