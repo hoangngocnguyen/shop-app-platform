@@ -90,8 +90,31 @@ def get_customer_cancellation_reasons() -> (
         "Tạo đơn hàng chính thức từ snapshot checkout, địa chỉ nhận hàng và PTTT. "
         "Server kiểm tra chéo lại tồn kho và giá hiện tại trong Database một lần nữa "
         "để ngăn chặn thay đổi giá (409) hoặc hết hàng (409). Với checkout CART, "
-        "server xóa các dòng cart đã chọn trong cùng transaction tạo đơn và trừ kho."
+        "server xóa các dòng cart đã chọn trong cùng transaction tạo đơn và trừ kho. "
+        "Khi gửi lại cùng yêu cầu, dùng lại Idempotency-Key. Nếu Redis còn giữ "
+        "kết quả của người dùng này, API trả lại cùng mã đơn (201)."
     ),
+    responses={
+        409: {
+            "description": "Yêu cầu đang xử lý hoặc giỏ, giá, tồn kho đã thay đổi.",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "in_progress": {
+                            "summary": "Khóa tạo đơn đang được xử lý",
+                            "value": {
+                                "success": False,
+                                "error_code": "ORDER_IN_PROGRESS",
+                                "message": "Đơn hàng đang được xử lý, vui lòng không thao tác trùng lặp.",
+                                "data": None,
+                                "errors": {},
+                            },
+                        }
+                    }
+                }
+            },
+        }
+    },
 )
 def create_order(
     payload: CreateOrderRequest,

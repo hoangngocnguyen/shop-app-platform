@@ -33,7 +33,7 @@ function PostThumbnail({ post, className = "" }: { post: PublicPostListItem; cla
         />
       ) : (
         <div className="flex h-full w-full items-center justify-center bg-linear-to-br from-primary/5 to-primary/15 text-xs font-bold tracking-wider text-primary/40">
-          HOANGSHOP
+          Shop4U
         </div>
       )}
     </div>

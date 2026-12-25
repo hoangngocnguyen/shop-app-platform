@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowUpRight, LogOut, ShieldAlert, Store, Truck } from 'lucide-react';
 import { ROUTES } from '@/constants/routes';
 import { useAuthStore } from '@/features/auth/stores/useAuthStore';
+import { getUserRoleLabel } from '@/features/admin/user/types';
 
 const ALLOWED_SHIPPER_ROLES = new Set(['SHIPPER', 'ADMIN']);
 
@@ -33,40 +34,49 @@ export default function ShipperLayout({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-surface-bg">
       <header className="sticky top-0 z-30 border-b border-surface-border bg-surface-card/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+          {/* Trái: Icon + Tiêu đề phân khu */}
           <div className="flex min-w-0 items-center gap-3">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-contrast shadow-brand-sm sm:size-11">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-contrast shadow-brand-sm">
               <Truck aria-hidden="true" className="size-5" />
             </span>
-            <div className="min-w-0">
-              <h1 className="truncate text-base font-bold text-text-main sm:text-lg">
-                Quản lý giao hàng
-              </h1>
-            </div>
+            <h1 className="truncate text-base font-bold text-text-main sm:text-lg">
+              Quản lý giao hàng
+            </h1>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+
+          {/* Phải: Khối tên + role tách riêng, rồi mới tới các nút */}
+          <div className="flex shrink-0 items-center gap-3">
             {user && (
-              <span className="hidden shrink-0 items-center gap-2 rounded-full border border-primary/15 bg-primary-light px-3 py-1.5 text-xs font-semibold text-primary md:inline-flex">
-                <span className="size-1.5 rounded-full bg-primary" />
-                {user.name || user.username} ({roleCode || 'SHIPPER'})
-              </span>
+              <div className="hidden flex-col items-end leading-tight md:flex">
+                <span className="max-w-[180px] truncate text-xs font-semibold text-text-main">
+                  {user.name || user.username}
+                </span>
+                <span className="text-[11px] text-text-sub">
+                  {getUserRoleLabel(roleCode || 'SHIPPER')}
+                </span>
+              </div>
             )}
-            <Link
-              href={ROUTES.HOME}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-surface-border px-3 text-xs font-semibold text-text-sub transition hover:border-primary/30 hover:bg-primary-light hover:text-primary"
-            >
-              <Store aria-hidden="true" className="size-4" />
-              <span className="hidden sm:inline">Cửa hàng</span>
-              <ArrowUpRight aria-hidden="true" className="size-3.5 opacity-70" />
-            </Link>
-            <button
-              type="button"
-              onClick={() => void handleLogout()}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-surface-border px-3 text-xs font-semibold text-text-sub transition hover:border-status-error/30 hover:bg-status-error-bg hover:text-status-error"
-            >
-              <LogOut aria-hidden="true" className="size-4" />
-              <span className="hidden sm:inline">Đăng xuất</span>
-            </button>
+
+            <div className="flex items-center gap-2">
+              <Link
+                href={ROUTES.HOME}
+                className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-surface-border px-3 text-xs font-semibold text-text-sub transition hover:border-primary/30 hover:bg-primary-light hover:text-primary"
+              >
+                <Store aria-hidden="true" className="size-4" />
+                <span className="hidden sm:inline">Cửa hàng</span>
+                <ArrowUpRight aria-hidden="true" className="size-3.5 opacity-70" />
+              </Link>
+
+              <button
+                type="button"
+                onClick={() => void handleLogout()}
+                className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-surface-border px-3 text-xs font-semibold text-text-sub transition hover:border-status-error/30 hover:bg-status-error-bg hover:text-status-error"
+              >
+                <LogOut aria-hidden="true" className="size-4" />
+                <span className="hidden sm:inline">Đăng xuất</span>
+              </button>
+            </div>
           </div>
         </div>
       </header>

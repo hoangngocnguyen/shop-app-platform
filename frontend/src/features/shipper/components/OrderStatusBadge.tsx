@@ -22,12 +22,12 @@ export function OrderStatusBadge({ status, failedCount = 0 }: OrderStatusBadgePr
   };
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
-      <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${item.cls}`}>
+      <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${item.cls}`}>
         <span aria-hidden="true" className={`size-1.5 rounded-full ${item.dot}`} />
         {item.label}
       </span>
       {failedCount > 0 && status !== 'DELIVERED' && status !== 'COMPLETED' && (
-        <span className="inline-flex items-center rounded-full bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700">
+        <span className="inline-flex items-center rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700">
           Thất bại {failedCount}/3
         </span>
       )}

@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class KnowledgeChunk:
-    """Một đoạn kiến thức nhỏ (Chunk) trong kho dữ liệu của HoangShop."""
+    """Một đoạn kiến thức nhỏ trong kho dữ liệu cửa hàng."""
 
     chunk_id: str
     title: str
@@ -18,19 +18,19 @@ VIETNAMESE_STOPWORDS: frozenset[str] = frozenset(
         "các", "những", "một", "này", "kia", "đó", "nếu", "thì", "khi",
         "như", "thế", "nào", "sao", "vậy", "nhé", "ạ", "ơi", "về",
         "có", "không", "được", "bị", "phải", "cần", "muốn", "tôi", "mình",
-        "bạn", "em", "anh", "chị", "shop", "hoangshop", "sản", "phẩm",
+        "bạn", "em", "anh", "chị", "shop", "sản", "phẩm",
         "tính", "gì", "bao", "nhiêu", "làm", "hãy", "giúp", "nhất",
     }
 )
 
 
-# Kho tri thức tĩnh trích từ các trang Chính sách & FAQ của HoangShop (/about/*)
+# Kho tri thức tĩnh trích từ các trang chính sách và FAQ của cửa hàng.
 SHOP_KNOWLEDGE_CHUNKS: list[KnowledgeChunk] = [
     KnowledgeChunk(
         chunk_id="shop_overview",
-        title="Giới thiệu HoangShop & Kênh hỗ trợ",
+        title="Giới thiệu cửa hàng và kênh hỗ trợ",
         content=(
-            "HoangShop là cửa hàng thương mại điện tử cung cấp đa dạng sản phẩm chính hãng. "
+            "Cửa hàng thương mại điện tử cung cấp đa dạng sản phẩm chính hãng. "
             "Đội ngũ chăm sóc khách hàng hỗ trợ 24/7 và cam kết xử lý yêu cầu trong vòng 24 giờ."
         ),
     ),
@@ -39,7 +39,7 @@ SHOP_KNOWLEDGE_CHUNKS: list[KnowledgeChunk] = [
         title="Quy trình đặt hàng & Xác nhận đơn",
         content=(
             "Sau khi nhấn nút Đặt hàng trên website, hệ thống tự động gửi Email xác nhận đơn hàng. "
-            "Đồng thời, trong vòng 30 phút (giờ hành chính), nhân viên HoangShop sẽ gọi điện trực tiếp "
+            "Đồng thời, trong vòng 30 phút (giờ hành chính), nhân viên cửa hàng sẽ gọi điện trực tiếp "
             "để xác nhận thông tin giao hàng trước khi xuất kho."
         ),
     ),
@@ -47,7 +47,7 @@ SHOP_KNOWLEDGE_CHUNKS: list[KnowledgeChunk] = [
         chunk_id="shipping_policy",
         title="Chính sách vận chuyển nội bộ & Hẹn giờ giao",
         content=(
-            "HoangShop sử dụng đội ngũ giao hàng nội bộ chuyên nghiệp giao tận nơi (giao hàng, phí ship). "
+            "Cửa hàng sử dụng đội ngũ giao hàng nội bộ chuyên nghiệp giao tận nơi (giao hàng, phí ship). "
             "Nhân viên sẽ gọi điện báo trước khi giao từ 15 - 30 phút. "
             "Khách hàng hoàn toàn có thể yêu cầu hoặc thỏa thuận giờ giao hàng cụ thể với nhân viên xác nhận đơn."
         ),
@@ -57,7 +57,7 @@ SHOP_KNOWLEDGE_CHUNKS: list[KnowledgeChunk] = [
         title="Kiểm hàng tại chỗ & Chính sách đổi trả 7 ngày",
         content=(
             "Đặc quyền đồng kiểm: Khi nhận hàng, khách hàng được quyền mở hộp kiểm tra ngoại quan và thử sản phẩm tại chỗ. "
-            "HoangShop hỗ trợ đổi trả 1 đổi 1 trong vòng 7 ngày nếu phát sinh lỗi từ nhà sản xuất (NSX), "
+            "Cửa hàng hỗ trợ đổi trả 1 đổi 1 trong vòng 7 ngày nếu phát sinh lỗi từ nhà sản xuất (NSX), "
             "và miễn phí 100% phí vận chuyển (miễn phí ship) khi đổi trả sản phẩm bị lỗi."
         ),
     ),
@@ -65,7 +65,7 @@ SHOP_KNOWLEDGE_CHUNKS: list[KnowledgeChunk] = [
         chunk_id="warranty_policy",
         title="Chính sách bảo hành sản phẩm",
         content=(
-            "Tất cả sản phẩm chính hãng tại HoangShop đều tuân thủ chính sách bảo hành của nhà sản xuất. "
+            "Tất cả sản phẩm chính hãng tại cửa hàng đều tuân thủ chính sách bảo hành của nhà sản xuất. "
             "Sau khi khách hàng ký xác nhận nhận hàng, nhân viên giao hàng sẽ kích hoạt bảo hành điện tử ngay tại chỗ."
         ),
     ),
@@ -73,7 +73,7 @@ SHOP_KNOWLEDGE_CHUNKS: list[KnowledgeChunk] = [
         chunk_id="payment_methods",
         title="Phương thức thanh toán",
         content=(
-            "HoangShop hỗ trợ các hình thức thanh toán linh hoạt: "
+            "Cửa hàng hỗ trợ các hình thức thanh toán linh hoạt: "
             "1) Thanh toán khi nhận hàng (COD) sau khi kiểm tra hàng; "
             "2) Thanh toán trực tuyến / chuyển khoản qua cổng VNPay."
         ),

@@ -36,7 +36,7 @@ export const ChatWidget: React.FC = () => {
         ref={triggerRef}
         type="button"
         onClick={toggleChat}
-        aria-label={isOpen ? "Đóng trợ lý AI" : "Mở trợ lý AI HoangShop"}
+        aria-label={isOpen ? "Đóng trợ lý AI" : "Mở trợ lý AI Shop4U"}
         aria-expanded={isOpen}
         className="group flex size-14 items-center justify-center rounded-full bg-primary text-primary-contrast shadow-lg transition-all duration-200 hover:scale-105 hover:shadow-xl active:scale-95"
       >

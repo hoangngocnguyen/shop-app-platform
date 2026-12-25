@@ -18,7 +18,7 @@ export function CodCollectionBadge({ order, compact = false }: CodCollectionBadg
     const isCollected = order.status === 'DELIVERED' || order.status === 'COMPLETED';
     return (
       <div
-        className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border border-orange-200 bg-orange-50/70 px-3.5 ${
+        className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border border-orange-200 bg-orange-50/70 px-3 ${
           compact ? 'py-2' : 'py-3'
         }`}
       >
@@ -44,7 +44,7 @@ export function CodCollectionBadge({ order, compact = false }: CodCollectionBadg
   if (isPaidOnline) {
     return (
       <div
-        className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 ${
+        className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 ${
           compact ? 'py-2' : 'py-3'
         }`}
       >
@@ -61,7 +61,7 @@ export function CodCollectionBadge({ order, compact = false }: CodCollectionBadg
 
   return (
     <div
-      className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 ${
+      className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50/70 px-3 ${
         compact ? 'py-2' : 'py-3'
       }`}
     >

@@ -1,6 +1,6 @@
 # Tài liệu Kỹ thuật: Phân hệ Thanh toán (Payment Management & VNPay Integration)
 
-Tài liệu này mô tả chi tiết kiến trúc điều phối thanh toán, các ràng buộc an toàn, cùng quy trình tích hợp cổng thanh toán trực tuyến VNPAY và phương thức COD trong hệ thống (`src/app/modules/payments`).
+Tài liệu này mô tả chi tiết kiến trúc điều phối thanh toán, các ràng buộc an toàn, cùng quy trình tích hợp cổng thanh toán trực tuyến VNPAY, chuyển khoản SePay và phương thức COD trong hệ thống (`src/app/modules/payments`).
 
 ---
 
@@ -10,33 +10,17 @@ Phân hệ thanh toán được chia làm 2 tầng rõ ràng:
 1. **Tầng Điều phối Nghiệp vụ (`PaymentService`):**
    * Đóng vai trò Facade kiểm soát nghiệp vụ thanh toán tổng thể giữa Orders và các Cổng thanh toán.
    * Chịu trách nhiệm thẩm định quyền sở hữu (IDOR), tính hợp lệ của đơn hàng, trạng thái thanh toán và kiểm soát thời hạn thanh toán (24h Payment Timeout).
-2. **Tầng Tích hợp Cổng (`VNPayService`):**
+2. **Tầng tích hợp cổng:**
+   * `SepayService` cung cấp VietQR cho `BANK_TRANSFER`. Client đọc `qr_data`, SePay báo giao dịch về `POST /api/v1/payments/sepay/webhook`. Xem [luồng tích hợp API](../../api-integration.md).
+   * `VNPayService` xử lý VNPAY.
    * Chịu trách nhiệm mã hóa kỹ thuật, sinh chữ ký số SHA-512 (HMAC), điều hướng Payment URL, xác thực tính toàn vẹn (Checksum) và xử lý Webhook (IPN/Return URL) an toàn, idempotent.
 
-```
-                  +-----------------------------------+
-                  |          Client Request           |
-                  +-----------------------------------+
-                                    |
-                                    v
-                  +-----------------------------------+
-                  |       POST /create-payment        |
-                  +-----------------------------------+
-                                    |
-                  +-----------------------------------+
-                  |          PaymentService           |
-                  |  - Check quyền sở hữu (IDOR)      |
-                  |  - Check trạng thái Order/Payment |
-                  |  - Check Timeout 24h & Hoàn kho   |
-                  +-----------------------------------+
-                         /                     \
-                        / (VNPAY)               \ (COD)
-                       v                         v
-       +-----------------------+     +------------------------+
-       |     VNPayService      |     |  Xác nhận thành công   |
-       | - HMAC-SHA512 Sign    |     |  payment_url = null    |
-       | - Sinh URL thanh toán |     +------------------------+
-       +-----------------------+
+```mermaid
+flowchart LR
+    Order[Đơn hàng] --> S[PaymentService]
+    S -->|COD| C[Thu khi giao]
+    S -->|VNPAY| V[URL thanh toán]
+    S -->|BANK_TRANSFER| Q[VietQR SePay]
 ```
 
 ---
@@ -62,7 +46,7 @@ Khi client gọi API `POST /api/v1/payments/create-payment`, hệ thống thực
 * Nếu trạng thái là `FAILED` hoặc `PENDING`, hệ thống cho phép tạo lại link thanh toán (Retry Payment).
 
 ### 2.4. Kiểm tra Thời hạn Thanh toán Online (24h Timeout) & Tự động Hoàn kho
-* **Phạm vi áp dụng:** Chỉ áp dụng cho thanh toán trực tuyến (`VNPAY`), **không áp dụng cho COD** (vì đơn COD thanh toán khi shipper giao hàng).
+* Áp dụng cho `VNPAY` và `BANK_TRANSFER`. Với đơn có `payment_expires_at`, backend kiểm tra mốc này trước giới hạn 24 giờ tính từ ngày đặt.
 * **Xử lý An toàn Múi giờ (Timezone-safe):** Tự động chuyển đổi sang múi giờ `UTC` nếu `order.order_date` là naive datetime, ngăn chặn lỗi `TypeError: can't subtract offset-naive and offset-aware datetimes`.
 * **Khi quá 24 giờ:**
   1. **Hoàn trả tồn kho (`self.order_repo.restore_inventory(order=order)`):** Cộng lại số lượng sản phẩm vào kho (`product.quantity += item.qty`) và giảm số lượng đã bán (`product.sold -= item.qty`).
@@ -168,8 +152,7 @@ Thời gian khởi tạo (`vnp_CreateDate`) và thời gian hết hạn (`vnp_Ex
     "amount": "530000.00",
     "payment_url": "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html?vnp_Amount=53000000&vnp_Command=pay&vnp_CreateDate=20261026143000&vnp_CurrCode=VND&vnp_ExpireDate=20261026144500&vnp_IpAddr=127.0.0.1&vnp_Locale=vn&vnp_OrderInfo=Thanh+toan+don+hang+OD24102601AF98&vnp_OrderType=other&vnp_ReturnUrl=http%3A%2F%2Flocalhost%3A5173%2Fcheckout%2Fvnpay-return&vnp_TmnCode=TESTTMN&vnp_TxnRef=OD24102601AF98_1729953000&vnp_Version=2.1.0&vnp_SecureHash=a9b8c7...",
     "message": "Khởi tạo link thanh toán VNPAY thành công"
-  },
-  "error": null
+  }
 }
 ```
 
@@ -184,8 +167,7 @@ Thời gian khởi tạo (`vnp_CreateDate`) và thời gian hết hạn (`vnp_Ex
     "amount": "530000.00",
     "payment_url": null,
     "message": "Đơn hàng áp dụng phương thức thanh toán khi nhận hàng (COD)"
-  },
-  "error": null
+  }
 }
 ```
 
@@ -221,8 +203,7 @@ Thời gian khởi tạo (`vnp_CreateDate`) và thời gian hết hạn (`vnp_Ex
     "order_id": "OD24102601AF98",
     "amount": 530000.0,
     "response_code": "00"
-  },
-  "error": null
+  }
 }
 ```
 
@@ -241,4 +222,3 @@ Thời gian khởi tạo (`vnp_CreateDate`) và thời gian hết hạn (`vnp_Ex
 | **400 Bad Request** | `PAYMENT_EXPIRED` | Đơn hàng online quá 24h chưa thanh toán (tự động hoàn kho & hủy đơn) |
 | **400 Bad Request** | `UNSUPPORTED_PAYMENT_METHOD` | Phương thức thanh toán chưa được hỗ trợ trên hệ thống |
 | **400 Bad Request** | `INVALID_VNPAY_CHECKSUM` | Sai chữ ký checksum SHA-512 từ cổng thanh toán VNPAY |
-

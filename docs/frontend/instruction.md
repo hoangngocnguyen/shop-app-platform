@@ -4,6 +4,8 @@ Tổng hợp các lệnh và quy trình thao tác nhanh khi phát triển giao d
 
 ---
 
+[Thiết lập môi trường và Supabase](../development/setup.md) · [Tích hợp API](../api-integration.md)
+
 ## 1. Cài Đặt & Cấu Hình Môi Trường Ban Đầu
 
 > Chạy tại thư mục `frontend/`
@@ -33,9 +35,6 @@ pnpm dev
 
 # Kiểm tra lỗi cú pháp & Linter
 pnpm lint
-
-# Format toàn bộ mã nguồn
-pnpm format
 
 # Build mã nguồn cho môi trường Production
 pnpm build

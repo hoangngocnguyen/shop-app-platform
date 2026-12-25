@@ -4,6 +4,7 @@ from decimal import Decimal
 from sqlalchemy.orm import Session
 
 from scripts.seed_users import ADMIN_USER_ID, CUSTOMER_USER_ID
+from src.app.modules.flash_sales.model import FlashSaleItem  # noqa: F401 - FK của OrderDetail
 from src.app.modules.orders.model import Order, OrderDetail, OrderLog
 
 

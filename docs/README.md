@@ -1,41 +1,40 @@
-# 📚 TÀI LIỆU DỰ ÁN SHOP APP PLATFORM (DOCUMENTATION HUB)
+# Tài liệu Shop App Platform
 
-> Hệ thống thương mại điện tử đa nền tảng với **FastAPI (Backend)** và **Next.js 15 (Frontend)**.
+> Trung tâm điều hướng tới hướng dẫn thiết lập, quy chuẩn kỹ thuật và tài liệu nghiệp vụ của dự án.
 
----
+## Bắt đầu
 
-## 🗺️ Bản Đồ Điều Hướng Tài Liệu (Sitemap)
+- [README dự án](../README.md) - giới thiệu, công nghệ và chạy nhanh local.
+- [Hướng dẫn setup đầy đủ](development/setup.md) - môi trường, biến cấu hình, migration, seed và xử lý lỗi.
+- [Đóng góp](../CONTRIBUTING.md) · [Quy tắc ứng xử](../CODE_OF_CONDUCT.md) · [Chính sách bảo mật](../SECURITY.md)
 
-```text
-docs/
-├── backend/                              # 📌 TÀI LIỆU DÀNH CHO BACKEND
-│   ├── instruction.md                   # Cheatsheet & các lệnh chạy nhanh (Docker, Alembic, Seed, UV)
-│   ├── standards.md                     # Quy chuẩn phát triển Backend (FastAPI, Comment, Pagination, Exceptions)
-│   ├── database.md                      # Thiết kế 16 bảng CSDL, Sơ đồ ERD & Quy chuẩn SQLAlchemy 2.0
-│   └── logging.md                       # Hệ thống Logging tập trung, Request Tracking & Bắt lỗi 500
-│
-├── frontend/                             # 📌 TÀI LIỆU DÀNH CHO FRONTEND
-│   ├── instruction.md                   # Cheatsheet & các lệnh khởi chạy Next.js (pnpm dev, build)
-│   └── standards.md                     # Quy chuẩn phát triển Frontend (Feature-Driven, 4 UI States, Zod)
-│
-├── modules/order/                        # 📌 TÀI LIỆU NGHIỆP VỤ ĐƠN HÀNG & THANH TOÁN
-│   ├── checkout.md                      # Luồng Stateless Preview & Reorder
-│   ├── order.md                         # Vòng đời Đơn hàng, State Machine, Hủy đơn & Audit
-│   └── payment.md                       # Điều phối Thanh toán, Tích hợp VNPAY HMAC-SHA512 & Webhook IPN
-│
-└── README.md                            # Bản đồ điều hướng tài liệu tổng quan (File này)
-```
+## Kiến trúc và tích hợp
 
----
+- [Kiến trúc hệ thống](architecture.md) và [thiết kế cơ sở dữ liệu](backend/database.md).
+- [Hướng dẫn tích hợp API](api-integration.md) - từ giỏ hàng đến thanh toán và giao hàng.
+- [Swagger UI](http://localhost:8000/docs) và [OpenAPI JSON](http://localhost:8000/openapi.json) khi backend local đang chạy.
+- [Hướng dẫn sử dụng Shop4U](user-guide/README.md) cho khách hàng, quản trị viên và shipper.
 
-## 🚀 Lối Tắt Cho Developers Mới Tham Gia
+## Tài liệu theo thành phần
 
-* 🛠️ **Nếu bạn làm Backend**:
-  1. Đọc [Hướng dẫn khởi chạy Backend](backend/instruction.md) để bật Docker DB, migrate và chạy server FastAPI.
-  2. Đọc [Quy chuẩn phát triển Backend](backend/standards.md) để nắm rõ cách viết hàm, phân trang và validate DTOs.
-  3. Tra cứu [Thiết kế Cơ sở dữ liệu 16 bảng](backend/database.md) khi cần làm việc với Model ORM.
-  4. Xem [Hệ thống Logging](backend/logging.md) khi cần log nghiệp vụ hoặc xử lý lỗi.
+### Backend
 
-* 🎨 **Nếu bạn làm Frontend**:
-  1. Đọc [Hướng dẫn khởi chạy Frontend](frontend/instruction.md) để cài đặt `pnpm` và bật server Next.js.
-  2. Đọc [Quy chuẩn phát triển Frontend](frontend/standards.md) để tuân thủ mô hình Feature-Driven, quản lý 4 trạng thái UI và Form Validation.
+- [Hướng dẫn lệnh và quy trình backend](backend/instruction.md)
+- [Quy chuẩn phát triển](backend/standards.md)
+- [Thiết kế cơ sở dữ liệu](backend/database.md)
+- [Logging và theo dõi request](backend/logging.md)
+- [README backend](../backend/README.md)
+
+### Frontend
+
+- [Hướng dẫn lệnh frontend](frontend/instruction.md)
+- [Quy chuẩn phát triển](frontend/standards.md)
+- [Kế hoạch giao diện thanh toán](frontend/order-payment/plan.md)
+- [Kế hoạch trang lịch sử đơn hàng](frontend/order-payment/order-history.md)
+- [README frontend](../frontend/README.md)
+
+### Tài liệu nghiệp vụ
+
+- [Checkout và mua lại](modules/order/checkout.md)
+- [Vòng đời đơn hàng](modules/order/order.md)
+- [Thanh toán đơn hàng](modules/order/payment.md)

@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { AlertCircle, Loader2, PackageSearch, ShoppingBag } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { toast } from "@/common/stores/useToastStore";
 import { orderApi } from "@/features/orders/api";
 import { OrderHistoryCard } from "@/features/orders/components/OrderHistoryCard";
@@ -19,8 +18,20 @@ import type { SepayQrData } from "@/features/payment/types";
 import { USER_PAGE_TITLES } from "@/constants/routes";
 
 export default function UserOrdersPage() {
-    const router = useRouter();
-    const { activeStatus, setActiveStatus, orders, totalItems, statusCounts, isLoading, isLoadingMore, hasMore, error, loadMore, refresh } = useOrderHistory();
+    const {
+        activeStatus,
+        setActiveStatus,
+        orders,
+        totalItems,
+        statusCounts,
+        isLoading,
+        isLoadingMore,
+        hasMore,
+        error,
+        loadMore,
+        refresh,
+    } = useOrderHistory();
+
     const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
     const [selectedOrder, setSelectedOrder] = useState<OrderDetailResponse | null>(null);
     const [isDetailLoading, setIsDetailLoading] = useState(false);
@@ -62,7 +73,7 @@ export default function UserOrdersPage() {
             }
         };
 
-        fetchDetail();
+        void fetchDetail();
 
         return () => {
             isMounted = false;
@@ -101,27 +112,30 @@ export default function UserOrdersPage() {
         }
     }, []);
 
-    const handleCompleteOrder = useCallback(async (orderId: string) => {
-        setIsCompleting(orderId);
-        try {
-            const result = await orderApi.completeOrder(orderId);
-            toast.success(result.message || "Xác nhận nhận hàng thành công");
-            setSelectedOrder((prev) => prev?.order_id === orderId ? { ...prev, status: result.status } : prev);
-            refresh();
-        } catch (err) {
-            toast.error(parseErrorMessage(err, "Không thể xác nhận đã nhận hàng."));
-        } finally {
-            setIsCompleting(null);
-        }
-    }, [refresh]);
+    const handleCompleteOrder = useCallback(
+        async (orderId: string) => {
+            setIsCompleting(orderId);
+            try {
+                const result = await orderApi.completeOrder(orderId);
+                toast.success(result.message || "Xác nhận nhận hàng thành công");
+                setSelectedOrder((prev) =>
+                    prev?.order_id === orderId ? { ...prev, status: result.status } : prev
+                );
+                refresh();
+            } catch (err) {
+                toast.error(parseErrorMessage(err, "Không thể xác nhận đã nhận hàng."));
+            } finally {
+                setIsCompleting(null);
+            }
+        },
+        [refresh]
+    );
 
-    // Mở modal chọn lý do hủy
     const handleCancelOrder = useCallback((orderId: string) => {
         setCancelOrderId(orderId);
         setIsCancelModalOpen(true);
     }, []);
 
-    // Gọi API hủy sau khi user chọn lý do
     const handleConfirmCancel = useCallback(
         async (orderId: string, reasonCode: CustomerCancelReason, customReason?: string) => {
             setIsCancelling(orderId);
@@ -170,12 +184,14 @@ export default function UserOrdersPage() {
                 </div>
             </div>
 
-            {/* Status Tabs */}
-            <OrderHistoryTabs
-                activeStatus={activeStatus}
-                onChange={(status) => setActiveStatus(status)}
-                counts={statusCounts}
-            />
+            {/* Sticky Status Tabs */}
+            <div className="sticky top-16 z-20 -mx-4 overflow-hidden rounded-none border-y border-surface-border bg-surface-card/95 backdrop-blur-xs sm:mx-0 sm:rounded-xl sm:border">
+                <OrderHistoryTabs
+                    activeStatus={activeStatus}
+                    onChange={(status) => setActiveStatus(status)}
+                    counts={statusCounts}
+                />
+            </div>
 
             {/* Error Banner */}
             {error && (
@@ -198,7 +214,8 @@ export default function UserOrdersPage() {
                     <PackageSearch className="mb-2.5 h-9 w-9 text-text-muted" />
                     <h2 className="text-base font-semibold text-text-main">Chưa có đơn hàng nào</h2>
                     <p className="mt-1 max-w-sm text-xs sm:text-sm text-text-sub">
-                        {emptyMessages[activeStatus] ?? "Các đơn hàng của bạn sẽ xuất hiện ở đây để bạn theo dõi và quản lý."}
+                        {emptyMessages[activeStatus] ??
+                            "Các đơn hàng của bạn sẽ xuất hiện ở đây để bạn theo dõi và quản lý."}
                     </p>
                 </div>
             ) : (
@@ -235,7 +252,6 @@ export default function UserOrdersPage() {
                 isCompleting={isCompleting === selectedOrder?.order_id}
             />
 
-            {/* Modal chọn lý do hủy đơn */}
             <CancelOrderModal
                 isOpen={isCancelModalOpen}
                 orderId={cancelOrderId}
@@ -244,7 +260,6 @@ export default function UserOrdersPage() {
                 isSubmitting={isCancelling === cancelOrderId}
             />
 
-            {/* Modal quét QR SePay VietQR */}
             <SepayQrModal
                 isOpen={isSepayModalOpen}
                 orderId={sepayOrderId}
@@ -261,7 +276,6 @@ export default function UserOrdersPage() {
                     setSelectedOrder(updatedOrder);
                     setIsSepayModalOpen(false);
                     refresh();
-                    router.refresh();
                 }}
             />
         </main>

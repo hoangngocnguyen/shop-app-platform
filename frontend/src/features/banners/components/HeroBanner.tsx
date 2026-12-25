@@ -28,7 +28,7 @@ export function HeroBanner({ banners }: { banners: PublicBanner[] }) {
             <span className="h-8 w-1 rounded-full bg-gradient-to-b from-primary to-accent" />
             <div>
               <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">
-                HoangShop chọn lọc
+                Shop4U chọn lọc
               </p>
               <h2 className="text-lg font-extrabold tracking-tight text-text-main sm:text-xl">
                 Ưu đãi nổi bật
@@ -69,7 +69,7 @@ export function HeroBanner({ banners }: { banners: PublicBanner[] }) {
           <span className="h-8 w-1 rounded-full bg-gradient-to-b from-primary to-accent" />
           <div>
             <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-primary">
-              HoangShop chọn lọc
+              Shop4U chọn lọc
             </p>
             <h2 className="text-lg font-extrabold tracking-tight text-text-main sm:text-xl">
               Ưu đãi nổi bật

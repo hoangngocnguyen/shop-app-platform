@@ -33,14 +33,14 @@ export function OrderItemsModal({ order, onClose }: OrderItemsModalProps) {
         aria-modal="true"
         aria-labelledby="order-items-modal-title"
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-t-3xl border border-surface-border bg-surface-card shadow-2xl sm:rounded-3xl"
+        className="flex max-h-[88vh] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl border border-surface-border bg-surface-card shadow-2xl sm:rounded-2xl"
       >
-        <div className="flex items-start justify-between gap-4 border-b border-surface-border bg-white px-5 py-4 sm:px-6">
+        <div className="flex items-start justify-between gap-3 border-b border-surface-border bg-white px-4 py-3 sm:px-5">
           <div className="min-w-0">
             <h3 id="order-items-modal-title" className="text-xs font-semibold text-text-muted">
               Chi tiết đơn hàng
             </h3>
-            <p className="mt-1 break-words text-xl font-black tracking-tight text-text-main sm:text-2xl">
+            <p className="mt-1 break-words text-lg font-black tracking-tight text-text-main sm:text-xl">
               #{order.order_code}
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -63,7 +63,7 @@ export function OrderItemsModal({ order, onClose }: OrderItemsModalProps) {
           </button>
         </div>
 
-        <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
+        <div className="flex-1 space-y-3 overflow-y-auto p-3.5 sm:p-4">
           <CodCollectionBadge order={order} />
 
           {(orderDateTime || shippingDateTime || deliveredDateTime) && (
@@ -95,7 +95,7 @@ export function OrderItemsModal({ order, onClose }: OrderItemsModalProps) {
             </dl>
           )}
 
-          <div className="rounded-2xl border border-surface-border bg-white p-4 text-sm">
+          <div className="rounded-xl border border-surface-border bg-white p-3 text-sm">
             <div className="flex items-start justify-between gap-2">
               <div className="flex min-w-0 items-start gap-3">
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary-light text-primary">
@@ -195,7 +195,7 @@ export function OrderItemsModal({ order, onClose }: OrderItemsModalProps) {
           <button
             type="button"
             onClick={onClose}
-            className="h-11 w-full rounded-xl bg-primary text-sm font-semibold text-primary-contrast shadow-brand-sm transition hover:bg-primary-hover"
+            className="h-10 w-full rounded-lg bg-primary text-sm font-semibold text-primary-contrast shadow-brand-sm transition hover:bg-primary-hover"
           >
             Đóng
           </button>

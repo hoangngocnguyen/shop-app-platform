@@ -1,651 +1,144 @@
-# Development Setup Guide
+# Thiết lập môi trường phát triển
 
-Tài liệu hướng dẫn thiết lập môi trường phát triển cho **Shop App Platform** từ source code.
+Tài liệu này hướng dẫn chạy backend và frontend từ source. Các lệnh được viết cho PowerShell hoặc shell tương thích; chạy lệnh từ đúng thư mục ghi kèm.
 
----
+## Yêu cầu
 
-## 1. Yêu cầu môi trường
+- Git
+- Docker Desktop hoặc Docker Engine cùng Docker Compose v2
+- Python 3.13+ và `uv`
+- Node.js và pnpm 11.5.1
 
-Trước khi bắt đầu, cần cài đặt:
-
-| Công cụ        | Phiên bản khuyến nghị |
-| -------------- | --------------------- |
-| Git            | Latest                |
-| Python         | 3.13+                 |
-| uv             | Latest                |
-| Docker Desktop | Latest                |
-| Docker Compose | V2                    |
-| Node.js        | LTS                   |
-| pnpm           | Latest                |
-| Flutter        | Stable                |
-
-Kiểm tra phiên bản:
+Kiểm tra cài đặt:
 
 ```bash
 git --version
+docker compose version
 python --version
 uv --version
-docker --version
-docker compose version
 node --version
 pnpm --version
-flutter --version
 ```
 
----
-
-## 2. Clone repository
-
-Clone source code:
+## 1. Clone và cấu hình dịch vụ dùng chung
 
 ```bash
-git clone <repository-url>
-```
-
-Di chuyển vào thư mục project:
-
-```bash
+git clone https://github.com/hoangngocnguyen/shop-app-platform.git
 cd shop-app-platform
 ```
 
-Cấu trúc project:
-
-```text
-shop-app-platform/
-├── backend/
-├── frontend/
-├── mobile/
-├── docs/
-├── docker-compose.yml
-├── .gitignore
-├── LICENSE
-└── README.md
-```
-
----
-
-## 3. Khởi động PostgreSQL
-
-PostgreSQL được chạy bằng Docker Compose.
-
-Từ thư mục project root:
-
-```bash
-docker compose up -d db
-```
-
-Kiểm tra container:
-
-```bash
-docker compose ps
-```
-
-Service `db` phải ở trạng thái `running` hoặc `healthy`.
-
-Xem log nếu cần:
-
-```bash
-docker compose logs db
-```
-
----
-
-## 4. Thiết lập Backend
-
-Di chuyển vào thư mục backend:
-
-```bash
-cd backend
-```
-
-Cài đặt dependency:
-
-```bash
-uv sync
-```
-
-Lệnh `uv sync` sẽ tạo môi trường ảo `.venv` và cài đặt các dependency được khai báo trong `pyproject.toml`.
-
----
-
-## 5. Cấu hình Environment Variables
-
-Backend sử dụng file `.env` để cấu hình môi trường.
-
-Không commit file `.env` lên Git.
-
-### 5.1. Tạo `.env`
-
-Từ thư mục `backend`:
-
-**Linux / macOS**
-
-```bash
-cp .env.example .env
-```
-
-**Windows PowerShell**
+Tạo `.env` tại root để Docker Compose đọc cấu hình PostgreSQL:
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Sau đó chỉnh sửa `.env` theo môi trường local.
+Đặt `POSTGRES_PASSWORD` và `SECRET_KEY` thành giá trị local riêng. Không dùng lại các giá trị mẫu cho môi trường chia sẻ hoặc production, và không commit `.env`.
 
-Ví dụ:
+Khởi động PostgreSQL và Redis:
 
-```env
-DATABASE_URL=postgresql+psycopg://postgres:postgres@localhost:5432/shop_app_platform
-
-SECRET_KEY=change-me
-
-ACCESS_TOKEN_EXPIRE_MINUTES=30
-
-REFRESH_TOKEN_EXPIRE_DAYS=7
+```bash
+docker compose up -d db redis
+docker compose ps
 ```
 
-Các giá trị trong `.env.example` chỉ là giá trị mẫu và có thể cần thay đổi tùy môi trường.
+Compose mở PostgreSQL ở `localhost:5433` và Redis ở `localhost:6379`.
 
----
+## 2. Cấu hình và chạy backend
 
-## 6. Database Migration
+Từ root:
 
-Đảm bảo PostgreSQL đang chạy, sau đó đứng trong thư mục `backend`:
+```powershell
+cd backend
+uv sync
+```
+
+Backend đọc `backend/.env.local` nếu file đó tồn tại; nếu không, backend đọc `backend/.env`. Tạo `backend/.env` và khai báo ít nhất:
+
+```env
+DATABASE_URL=postgresql+psycopg://shop_app_platform:<mat-khau-local>@localhost:5433/shop_app_platform
+SECRET_KEY=<secret-key-local>
+REDIS_URL=redis://localhost:6379/0
+FRONTEND_URL=http://localhost:3000
+```
+
+Thay placeholder bằng giá trị phù hợp với `.env` ở root. Các tính năng dùng Supabase, Cloudinary, thanh toán, SMTP hoặc Gemini cần biến cấu hình riêng; xem `backend/src/app/core/config.py` và tài liệu module liên quan. Không chép secret thật vào tài liệu hoặc Git.
+
+Từ thư mục `backend/`, chạy migration và dữ liệu mẫu:
 
 ```bash
 uv run alembic upgrade head
 ```
 
-Sau khi chạy thành công, database sẽ được cập nhật theo các migration hiện có.
+Kiểm tra bằng `uv run alembic current`. Kết quả phải có `(head)`. Với database cũ đang ở trước revision `0fb7d499c830` và đã có đơn hàng, revision này dừng để bảo toàn dữ liệu. Cần lập phương án chuyển địa chỉ lịch sử sang các trường tỉnh và phường trước khi nâng cấp database đó.
 
-Migration được lưu tại:
-
-```text
-backend/
-└── alembic/
-    └── versions/
-```
-
----
-
-## 7. Seed dữ liệu mẫu
-
-Sau khi migration hoàn tất, chạy seed:
+Chỉ nạp dữ liệu mẫu vào database local dành cho phát triển sau khi đã có schema tương thích:
 
 ```bash
 uv run python -m scripts.seed
 ```
 
-Các seed script nằm tại:
-
-```text
-backend/
-└── scripts/
-    ├── seed.py
-    ├── seed_users.py
-    ├── seed_categories.py
-    └── seed_products.py
-```
-
-`seed.py` là entry point để chạy toàn bộ seed.
-
-Seed được chạy **sau migration** vì các bảng database phải tồn tại trước khi thêm dữ liệu.
-
----
-
-## 8. Chạy Backend
-
-Trong thư mục `backend`:
+Chạy API:
 
 ```bash
 uv run uvicorn src.app.main:app --reload
 ```
 
-Backend mặc định chạy tại:
+- API: `http://localhost:8000`
+- Swagger UI: `http://localhost:8000/docs`
+- ReDoc: `http://localhost:8000/redoc`
 
-```text
-http://127.0.0.1:8000
-```
+## 3. Cấu hình và chạy frontend
 
-API documentation:
-
-```text
-http://127.0.0.1:8000/docs
-```
-
-ReDoc:
-
-```text
-http://127.0.0.1:8000/redoc
-```
-
----
-
-## 9. Thiết lập Frontend
-
-Mở terminal mới và từ thư mục project root:
-
-```bash
-cd frontend
-```
-
-Cài dependency:
-
-```bash
-pnpm install
-```
-
-Tạo file:
-
-```text
-.env.local
-```
-
-Ví dụ:
-
-```env
-NEXT_PUBLIC_API_URL=http://localhost:8000
-```
-
-Chạy development server:
-
-```bash
-pnpm dev
-```
-
-Frontend mặc định chạy tại:
-
-```text
-http://localhost:3000
-```
-
----
-
-## 10. Thiết lập Mobile
-
-Mobile sử dụng Flutter.
-
-Từ thư mục project root:
-
-```bash
-cd mobile
-```
-
-Kiểm tra môi trường Flutter:
-
-```bash
-flutter doctor
-```
-
-Cài dependency:
-
-```bash
-flutter pub get
-```
-
-Chạy ứng dụng:
-
-```bash
-flutter run
-```
-
-Mobile có thể được phát triển độc lập, nhưng cần Backend đang chạy nếu ứng dụng sử dụng API của hệ thống.
-
----
-
-## 11. Quy trình thiết lập sau khi clone
-
-Đây là quy trình tối thiểu để chạy Backend + Database sau khi clone project lần đầu.
-
-### 11.1. Clone project
-
-```bash
-git clone <repository-url>
-cd shop-app-platform
-```
-
-### 11.2. Khởi động database
-
-```bash
-docker compose up -d db
-```
-
-### 11.3. Thiết lập backend
-
-```bash
-cd backend
-uv sync
-```
-
-Tạo `.env`:
+Mở terminal mới tại root:
 
 ```powershell
-Copy-Item .env.example .env
-```
-
-### 11.4. Migration
-
-```bash
-uv run alembic upgrade head
-```
-
-### 11.5. Seed
-
-```bash
-uv run python -m scripts.seed
-```
-
-### 11.6. Chạy backend
-
-```bash
-uv run uvicorn src.app.main:app --reload
-```
-
-Sau đó mở terminal mới để chạy frontend:
-
-```bash
 cd frontend
 pnpm install
-pnpm dev
+Copy-Item .env.local.example .env.local
 ```
 
----
-
-## 12. Cập nhật source code
-
-Khi có thay đổi từ repository:
-
-```bash
-git pull
-```
-
-Nếu backend có dependency mới:
-
-```bash
-cd backend
-uv sync
-```
-
-Nếu có migration mới:
-
-```bash
-uv run alembic upgrade head
-```
-
-Nếu cần cập nhật dữ liệu mẫu:
-
-```bash
-uv run python -m scripts.seed
-```
-
-Sau đó chạy lại backend nếu cần:
-
-```bash
-uv run uvicorn app.main:app --reload
-```
-
----
-
-## 13. Tạo migration mới
-
-Khi thay đổi SQLAlchemy Model, tạo migration mới thay vì chỉnh sửa trực tiếp database.
-
-Ví dụ:
-
-```python
-stock: Mapped[int]
-```
-
-Tạo migration:
-
-```bash
-uv run alembic revision --autogenerate -m "add product stock"
-```
-
-Kiểm tra file migration được tạo trong:
-
-```text
-backend/alembic/versions/
-```
-
-Review migration trước khi áp dụng:
-
-```bash
-uv run alembic upgrade head
-```
-
-Migration phải được commit vào Git để các thành viên khác có thể cập nhật database của họ.
-
----
-
-## 14. Dừng môi trường
-
-Dừng PostgreSQL:
-
-```bash
-docker compose stop db
-```
-
-Dừng và xóa các container:
-
-```bash
-docker compose down
-```
-
-Không sử dụng:
-
-```bash
-docker compose down -v
-```
-
-trừ khi muốn xóa Docker volumes và tạo lại database từ đầu.
-
-> `docker compose down -v` chỉ nên sử dụng trên môi trường development khi cần reset database.
-
----
-
-## 15. Xử lý lỗi thường gặp
-
-### PostgreSQL chưa chạy
-
-Kiểm tra:
-
-```bash
-docker compose ps
-```
-
-Khởi động:
-
-```bash
-docker compose up -d db
-```
-
-Xem log:
-
-```bash
-docker compose logs db
-```
-
-### Migration không kết nối được database
-
-Kiểm tra:
-
-1. PostgreSQL đang chạy.
-2. `DATABASE_URL` trong `.env` chính xác.
-3. Port PostgreSQL chính xác.
-4. Database đã được tạo.
-
-Sau đó thử:
-
-```bash
-uv run alembic upgrade head
-```
-
-### Dependency Python bị thiếu
-
-```bash
-uv sync
-```
-
-### Frontend dependency bị thiếu
-
-```bash
-pnpm install
-```
-
-### Database cần tạo lại từ đầu
-
-**Chỉ thực hiện trên môi trường development.**
-
-```bash
-docker compose down -v
-docker compose up -d db
-```
-
-Sau đó:
-
-```bash
-cd backend
-uv run alembic upgrade head
-uv run python -m scripts.seed
-```
-
-Không sử dụng `docker compose down -v` trên database production.
-
----
-
-## 16. Các lệnh thường dùng
-
-### Backend
-
-```bash
-uv sync
-```
-
-```bash
-uv run uvicorn app.main:app --reload
-```
-
-### Migration
-
-```bash
-uv run alembic upgrade head
-```
-
-```bash
-uv run alembic revision --autogenerate -m "description"
-```
-
-### Seed
-
-```bash
-uv run python -m scripts.seed
-```
-
-### Docker
-
-```bash
-docker compose up -d
-```
-
-```bash
-docker compose up -d db
-```
-
-```bash
-docker compose ps
-```
-
-```bash
-docker compose logs db
-```
-
-```bash
-docker compose down
-```
-
-### Frontend
-
-```bash
-pnpm install
-```
+Kiểm tra `NEXT_PUBLIC_API_URL` trong `frontend/.env.local` trỏ tới API local, thường là `http://localhost:8000/api/v1`. Điền các biến Supabase nếu cần cho luồng xác thực.
 
 ```bash
 pnpm dev
 ```
 
-### Mobile
+Mở `http://localhost:3000`. Các lệnh frontend hiện có: `pnpm dev`, `pnpm lint`, `pnpm build` và `pnpm start`.
+
+## 4. Kiểm tra backend
+
+Từ `backend/`:
 
 ```bash
-flutter pub get
+uv run pytest
+uv run pytest --cov=src --cov-report=term-missing --cov-fail-under=60
 ```
 
-```bash
-flutter run
-```
+## 5. Mobile
 
----
+Thư mục `mobile/` hiện chưa có `pubspec.yaml`; chưa thể cài dependency hoặc chạy Flutter app từ checkout này. Khi module được khởi tạo, bổ sung hướng dẫn tương ứng tại đây.
 
-## 17. Quick Start
+## Lệnh thường dùng
 
-Nếu môi trường đã được cài đặt và đây là lần đầu clone project:
+| Tác vụ | Lệnh | Thư mục |
+| --- | --- | --- |
+| Bật PostgreSQL và Redis | `docker compose up -d db redis` | Root |
+| Dừng dịch vụ, giữ dữ liệu | `docker compose stop db redis` | Root |
+| Xem log PostgreSQL | `docker compose logs db` | Root |
+| Đồng bộ backend dependencies | `uv sync` | `backend/` |
+| Áp dụng migration | `uv run alembic upgrade head` | `backend/` |
+| Nạp seed | `uv run python -m scripts.seed` | `backend/` |
+| Chạy backend tests | `uv run pytest` | `backend/` |
+| Cài frontend dependencies | `pnpm install` | `frontend/` |
+| Chạy frontend lint | `pnpm lint` | `frontend/` |
 
-```bash
-git clone <repository-url>
-cd shop-app-platform
+Không chạy `docker compose down -v` trừ khi chủ động muốn xóa volume PostgreSQL/Redis và toàn bộ dữ liệu local.
 
-docker compose up -d db
+## Xử lý lỗi thường gặp
 
-cd backend
-uv sync
-```
-
-Tạo `.env`:
-
-```powershell
-Copy-Item .env.example .env
-```
-
-Migration:
-
-```bash
-uv run alembic upgrade head
-```
-
-Seed:
-
-```bash
-uv run python -m scripts.seed
-```
-
-Chạy backend:
-
-```bash
-uv run uvicorn app.main:app --reload
-```
-
-Mở terminal mới để chạy frontend:
-
-```bash
-cd frontend
-pnpm install
-pnpm dev
-```
-
-Backend:
-
-```text
-http://127.0.0.1:8000
-```
-
-API Docs:
-
-```text
-http://127.0.0.1:8000/docs
-```
-
-Frontend:
-
-```text
-http://localhost:3000
-```
+- **Compose báo thiếu `POSTGRES_PASSWORD`:** kiểm tra `.env` ở root và chạy lệnh Compose từ root.
+- **Backend không kết nối được PostgreSQL:** xác nhận container `db` healthy, `DATABASE_URL` dùng `localhost:5433` khi backend chạy trực tiếp trên host, và mật khẩu khớp root `.env`.
+- **Backend không kết nối Redis:** xác nhận service `redis` đang chạy và `REDIS_URL=redis://localhost:6379/0`.
+- **Frontend không gọi được API:** xác nhận backend đang chạy và `NEXT_PUBLIC_API_URL` đúng; khởi động lại Next.js sau khi thay `.env.local`.
+- **Thiếu package:** chạy lại `uv sync` trong `backend/` hoặc `pnpm install` trong `frontend/`.

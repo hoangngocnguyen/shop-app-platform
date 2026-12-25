@@ -19,29 +19,26 @@ export default function ShipperOrdersPage() {
   }, [refreshAll]);
 
   return (
-    <div className="space-y-6 sm:space-y-8">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-primary">
-            <span className="size-2 rounded-full bg-emerald-500" />
-            Vận hành hôm nay
-          </p>
-          <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-text-main sm:text-3xl">
+    <div className="space-y-5 sm:space-y-6">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <h2 className="text-xl font-extrabold tracking-tight text-text-main sm:text-2xl">
             Đơn hàng giao nhận
           </h2>
-          <p className="mt-1.5 max-w-xl text-sm leading-6 text-text-sub">
-            Theo dõi đơn, liên hệ khách hàng và cập nhật tiến độ giao hàng.
+          <p className="mt-0.5 text-sm text-text-sub">
+            Nhận đơn, gọi khách và cập nhật trạng thái giao hàng.
           </p>
         </div>
+
         <button
           type="button"
           onClick={() => void refreshAll()}
           disabled={isRefreshing}
-          className="inline-flex h-10 items-center justify-center gap-2 self-start rounded-xl border border-surface-border bg-white px-3.5 text-sm font-semibold text-text-sub shadow-xs transition hover:border-primary/30 hover:text-primary disabled:cursor-not-allowed disabled:opacity-50 sm:self-auto"
+          className="inline-flex h-9 shrink-0 items-center justify-center gap-2 self-start rounded-lg border border-surface-border bg-white px-3 text-xs font-semibold text-text-main shadow-xs transition hover:border-primary/30 hover:text-primary disabled:cursor-not-allowed disabled:opacity-50 sm:self-auto"
         >
           <RefreshCw
             aria-hidden="true"
-            className={`size-4 ${isRefreshing ? 'animate-spin' : ''}`}
+            className={`size-3.5 ${isRefreshing ? 'animate-spin' : ''}`}
           />
           Làm mới
         </button>
@@ -49,8 +46,8 @@ export default function ShipperOrdersPage() {
 
       <ShipperStatsCards />
 
-      <section aria-labelledby="orders-heading" className="space-y-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <section aria-labelledby="orders-heading" className="space-y-3">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h2 id="orders-heading" className="text-lg font-bold tracking-tight text-text-main">
               Quản lý đơn hàng
@@ -61,7 +58,7 @@ export default function ShipperOrdersPage() {
           </div>
           <div
             role="group"
-            className="grid grid-cols-2 gap-1 rounded-2xl border border-surface-border bg-surface-hover/70 p-1 sm:inline-flex"
+            className="grid grid-cols-2 gap-1 rounded-xl border border-surface-border bg-surface-hover/70 p-1 sm:inline-flex"
             aria-label="Danh sách đơn hàng"
           >
             {[
@@ -86,17 +83,15 @@ export default function ShipperOrdersPage() {
                   type="button"
                   aria-pressed={isActive}
                   onClick={() => setActiveTab(id)}
-                  className={`group inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring-brand sm:px-4 ${
-                    isActive ? 'bg-white text-primary shadow-xs' : 'text-text-sub hover:text-text-main'
-                  }`}
+                  className={`group inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring-brand sm:px-3 ${isActive ? 'bg-white text-primary shadow-xs' : 'text-text-sub hover:text-text-main'
+                    }`}
                 >
                   <Icon aria-hidden="true" className="size-4" />
                   <span>{title}</span>
                   {badge !== null && (
                     <span
-                      className={`inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-bold ${
-                        isActive ? 'bg-primary-light text-primary' : 'bg-surface-active text-text-sub'
-                      }`}
+                      className={`inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-bold ${isActive ? 'bg-primary-light text-primary' : 'bg-surface-active text-text-sub'
+                        }`}
                     >
                       {badge}
                     </span>
@@ -107,7 +102,7 @@ export default function ShipperOrdersPage() {
           </div>
         </div>
 
-        <div className="space-y-4">
+        <div className="space-y-3">
           {activeTab === 'available' ? <AvailableOrdersTab /> : <MyDeliveriesTab />}
         </div>
       </section>

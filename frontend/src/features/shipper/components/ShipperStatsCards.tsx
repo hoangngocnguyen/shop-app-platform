@@ -42,19 +42,19 @@ export function ShipperStatsCards() {
       {cards.map(({ id, label, value, hint, Icon, iconCls, valueCls }) => (
         <div
           key={id}
-          className="rounded-2xl border border-surface-border/80 bg-white p-4 shadow-xs transition hover:shadow-brand-sm sm:p-5"
+          className="rounded-xl border border-surface-border/80 bg-white p-3.5 shadow-xs transition hover:shadow-brand-sm sm:p-4"
         >
           <div className="flex items-start justify-between gap-3">
             <p className="text-xs font-semibold text-text-sub">{label}</p>
-            <span className={`flex size-9 shrink-0 items-center justify-center rounded-xl ${iconCls}`}>
-              <Icon aria-hidden="true" className="size-5" />
+            <span className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${iconCls}`}>
+              <Icon aria-hidden="true" className="size-4" />
             </span>
           </div>
-          <div className="mt-3">
+          <div className="mt-2">
             {statsLoading ? (
               <div className="h-8 w-28 animate-pulse rounded-lg bg-surface-hover" />
             ) : (
-              <p className={`truncate text-2xl font-extrabold tracking-tight sm:text-3xl ${valueCls}`}>
+              <p className={`truncate text-xl font-extrabold tracking-tight sm:text-2xl ${valueCls}`}>
                 {value}
               </p>
             )}

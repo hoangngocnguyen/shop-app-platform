@@ -87,7 +87,7 @@ export default function Footer() {
                                 href="https://facebook.com"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                aria-label="Facebook HOANGSHOP"
+                                aria-label="Facebook Shop4U"
                                 className="p-2 rounded-xl hover:bg-surface-hover hover:text-primary transition-colors cursor-pointer"
                             >
                                 <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
@@ -98,7 +98,7 @@ export default function Footer() {
                                 href="https://instagram.com"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                aria-label="Instagram HOANGSHOP"
+                                aria-label="Instagram Shop4U"
                                 className="p-2 rounded-xl hover:bg-surface-hover hover:text-primary transition-colors cursor-pointer"
                             >
                                 <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
@@ -111,7 +111,7 @@ export default function Footer() {
                 </div>
 
                 <div className="mt-12 pt-6 border-t border-surface-border text-center text-xs text-text-muted">
-                    <p>© 2026 HOANGSHOP. Bản quyền thuộc về HOANGSHOP.</p>
+                    <p>© 2026 Shop4U. Bản quyền thuộc về Shop4U.</p>
                 </div>
             </div>
         </footer>

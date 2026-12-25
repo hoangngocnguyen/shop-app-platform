@@ -1,275 +1,186 @@
-# 🗄️ THIẾT KẾ CƠ SỞ DỮ LIỆU & QUY CHUẨN ORM (DATABASE ARCHITECTURE)
+# Thiết kế cơ sở dữ liệu Shop4U
 
-> **Hệ quản trị CSDL**: PostgreSQL 18 / 17  
-> **ORM Layer**: SQLAlchemy 2.0 (Type-Safe Mapped Columns)  
-> **Migration Tool**: Alembic  
-> **Tổng số bảng**: 16 bảng nghiệp vụ (Người dùng, Đơn hàng, Giỏ hàng, Sản phẩm, Đơn vị hành chính Việt Nam, Vận chuyển)
+PostgreSQL 17 lưu dữ liệu nghiệp vụ. Khi chạy `alembic upgrade head` trên database trống, Alembic tạo 26 bảng nghiệp vụ và bảng theo dõi phiên bản `alembic_version`. Danh mục dưới đây mô tả các model ORM. [Hướng dẫn thiết lập](../development/setup.md).
 
----
+Mỗi đường nối ghi tên cột khóa ngoại của bảng con. Vạch đứng biểu thị một, vòng tròn biểu thị tùy chọn và chân quạ biểu thị nhiều. Các bảng liệt kê khóa chính (PK), khóa ngoại (FK), ràng buộc duy nhất và điều kiện kiểm tra trong ORM.
 
-## 1. Sơ Đồ Thực Thể Liên Kết (Entity Relationship Diagram - ERD)
+## Tài khoản và địa chỉ
 
 ```mermaid
 erDiagram
-    ROLES ||--o{ USERS : "has"
-    USERS ||--o{ SHIPPING_ADDRESSES : "owns"
-    USERS ||--o{ ORDERS : "places"
-    USERS ||--o| CARTS : "owns"
-    
-    PROVINCES ||--o{ WARDS : "contains"
-    ADMINISTRATIVE_UNITS ||--o{ PROVINCES : "defines"
-    ADMINISTRATIVE_UNITS ||--o{ WARDS : "defines"
-    PROVINCES ||--o{ SHIPPING_ADDRESSES : "locates"
-    WARDS ||--o{ SHIPPING_ADDRESSES : "locates"
-
-    CATEGORIES ||--o{ CATEGORIES : "parent_of"
-    CATEGORIES ||--o{ PRODUCTS : "contains"
-    
-    CARTS ||--o{ CART_ITEMS : "contains"
-    PRODUCTS ||--o{ CART_ITEMS : "included_in"
-    
-    ORDERS ||--o{ ORDER_DETAILS : "contains"
-    PRODUCTS ||--o{ ORDER_DETAILS : "purchased_in"
-    ORDERS ||--o{ ORDER_LOGS : "tracks"
-    USERS ||--o{ ORDER_LOGS : "logs_by"
-
-    ROLES {
-        int id PK "Mã vai trò"
-        string code UK "Mã định danh vai trò (ADMIN, USER, STAFF)"
-        string name "Tên hiển thị vai trò (Quản trị viên, Khách hàng...)"
+    roles {
+        int id PK
     }
-
-    USERS {
-        uuid user_id PK "UUID định danh nội bộ người dùng"
-        uuid auth_user_id UK "UUID liên kết Supabase Auth"
-        string name "Họ và tên người dùng"
-        string username UK "Tên đăng nhập"
-        string email UK "Địa chỉ email"
-        string phone UK "Số điện thoại"
-        boolean is_blocked "Trạng thái khóa tài khoản"
-        string avatar_url "URL ảnh đại diện trên Cloudinary"
-        string avatar_public_id "Public ID ảnh đại diện Cloudinary"
-        date date_of_birth "Ngày sinh"
-        string provider "Nguồn đăng nhập (EMAIL, GOOGLE, GITHUB...)"
-        int role_id FK "Mã vai trò (Default: 2 - USER)"
-        datetime last_login "Thời điểm đăng nhập gần nhất"
-        datetime created_at "Thời điểm tạo tài khoản"
-        datetime updated_at "Thời điểm cập nhật"
+    users {
+        uuid user_id PK
     }
-
-    SHIPPING_ADDRESSES {
-        int id PK "Mã định danh địa chỉ"
-        uuid user_id FK "Mã người dùng sở hữu (users.user_id)"
-        string recipient_name "Tên người nhận hàng"
-        string phone "Số điện thoại người nhận"
-        string province_code FK "Mã tỉnh/thành phố (provinces.code)"
-        string ward_code FK "Mã phường/xã (wards.code)"
-        string address_line "Số nhà, tên đường, căn hộ chi tiết"
-        boolean is_default "Cờ đánh dấu địa chỉ mặc định"
+    roles ||--o{ users : "role_id"
+    shipping_addresses {
+        int id PK
     }
-
-    PROVINCES {
-        string code PK "Mã định danh tỉnh/thành phố (VD: 01, 79)"
-        string name "Tên tỉnh/thành phố (Hà Nội, TP. HCM)"
-        string name_en "Tên tiếng Anh"
-        string full_name "Tên đầy đủ"
-        string full_name_en "Tên đầy đủ tiếng Anh"
-        string code_name "Tên code chuẩn hóa"
-        string postal_code_prefix "Tiền tố mã bưu chính"
-        int administrative_unit_id FK "Đơn vị hành chính trực thuộc"
+    provinces ||--o{ shipping_addresses : "province_code"
+    users ||--o{ shipping_addresses : "user_id"
+    wards ||--o{ shipping_addresses : "ward_code"
+    administrative_regions {
+        int id PK
     }
-
-    WARDS {
-        string code PK "Mã định danh phường/xã"
-        string name "Tên phường/xã"
-        string name_en "Tên tiếng Anh"
-        string full_name "Tên đầy đủ"
-        string full_name_en "Tên đầy đủ tiếng Anh"
-        string code_name "Tên code chuẩn hóa"
-        string postal_code "Mã bưu chính"
-        string province_code FK "Mã tỉnh/thành phố (provinces.code)"
-        int administrative_unit_id FK "Đơn vị hành chính trực thuộc"
+    administrative_units {
+        int id PK
     }
-
-    ADMINISTRATIVE_UNITS {
-        int id PK "Mã định danh đơn vị hành chính"
-        string full_name "Tên đầy đủ (Thành phố trực thuộc trung ương, Tỉnh, Phường, Xã)"
-        string full_name_en "Tên đầy đủ tiếng Anh"
-        string short_name "Tên rút gọn"
-        string short_name_en "Tên rút gọn tiếng Anh"
-        string code_name "Tên code chuẩn hóa"
-        string code_name_en "Tên code tiếng Anh"
+    provinces {
+        string code PK
     }
-
-    ADMINISTRATIVE_REGIONS {
-        int id PK "Mã vùng địa lý/hành chính"
-        string name "Tên vùng (Đồng bằng sông Hồng, Đông Nam Bộ...)"
-        string name_en "Tên vùng tiếng Anh"
-        string code_name "Tên code"
-        string code_name_en "Tên code tiếng Anh"
+    administrative_units |o--o{ provinces : "administrative_unit_id"
+    wards {
+        string code PK
     }
-
-    VN_PROVINCES_METADATA {
-        string dataset_version PK "Phiên bản dữ liệu địa chỉ"
-        string latest_decree "Nghị định/Quyết định mới nhất áp dụng"
-        timestamp generated_at "Thời điểm tạo dữ liệu"
-    }
-
-    CATEGORIES {
-        int category_id PK "Mã danh mục"
-        string category_name UK "Tên danh mục duy nhất"
-        int parent_id FK "Mã danh mục cha (cây đa cấp)"
-        string slug UK "Đường dẫn tối ưu SEO"
-    }
-
-    PRODUCTS {
-        int product_id PK "Mã sản phẩm"
-        string product_name "Tên sản phẩm"
-        numeric price "Giá bán gốc (NUMERIC 38, 2)"
-        numeric sale_price "Giá khuyến mãi"
-        int discount_percent "% Giảm giá"
-        int quantity "Số lượng tồn kho"
-        int sold "Số lượng đã bán"
-        numeric rating "Điểm đánh giá trung bình (0.0 - 5.0)"
-        string brand "Thương hiệu"
-        string origin "Xuất xứ"
-        string image_src "URL ảnh đại diện sản phẩm"
-        text description "Mô tả chi tiết sản phẩm"
-        int category_id FK "Danh mục trực thuộc (categories.category_id)"
-    }
-
-    CARTS {
-        int cart_id PK "Mã giỏ hàng"
-        uuid user_id FK,UK "Mã người dùng sở hữu (Quan hệ 1-1)"
-    }
-
-    CART_ITEMS {
-        int cart_item_id PK "Mã chi tiết giỏ hàng"
-        int cart_id FK "Mã giỏ hàng (carts.cart_id)"
-        int product_id FK "Mã sản phẩm (products.product_id)"
-        int quantity "Số lượng sản phẩm trong giỏ"
-    }
-
-    ORDERS {
-        string order_id PK "Mã đơn hàng (VD: ORD1727059123)"
-        uuid user_id FK "Mã người mua hàng (users.user_id)"
-        datetime order_date "Ngày giờ đặt hàng"
-        string status "Trạng thái đơn (PENDING, PROCESSING, COMPLETED...)"
-        numeric total "Tổng giá trị đơn hàng"
-        string shipping_address "Địa chỉ nhận hàng chi tiết"
-        string receiver_name "Tên người nhận hàng"
-        string shipping_phone "Số điện thoại nhận hàng"
-        string payment_method "Hình thức thanh toán (COD, VNPAY, MOMO...)"
-        string payment_status "Trạng thái thanh toán (PENDING, PAID, FAILED...)"
-        datetime payment_date "Thời điểm thanh toán thành công"
-        datetime delivery_date "Ngày giao hàng thực tế/dự kiến"
-        int return_period_day "Số ngày cho phép đổi trả (mặc định 7)"
-        datetime updated_at "Thời điểm cập nhật đơn"
-    }
-
-    ORDER_DETAILS {
-        int order_detail_id PK "Mã chi tiết đơn hàng"
-        string order_id FK "Mã đơn hàng (orders.order_id)"
-        int product_id FK "Mã sản phẩm (products.product_id)"
-        int quantity "Số lượng mua"
-        numeric price "Đơn giá tại thời điểm mua"
-    }
-
-    ORDER_LOGS {
-        int id PK "Mã nhật ký đơn hàng"
-        string order_id FK "Mã đơn hàng (orders.order_id)"
-        string status "Trạng thái đơn tại thời điểm ghi log"
-        string description "Mô tả chi tiết hành động / thay đổi"
-        uuid user_id FK "Mã người thực hiện thao tác"
-        datetime log_date "Thời điểm ghi nhận sự kiện"
-        datetime updated_at "Thời điểm cập nhật"
-    }
-
-    SHIPPER {
-        int shipper_id PK "Mã định danh shipper"
-        string name "Tên shipper / Đơn vị vận chuyển"
-        string phone "Số điện thoại liên hệ"
-        string status "Trạng thái hoạt động (ACTIVE, INACTIVE)"
+    administrative_units |o--o{ wards : "administrative_unit_id"
+    provinces |o--o{ wards : "province_code"
+    vn_provinces_metadata {
+        string dataset_version PK
     }
 ```
 
----
+| Bảng và mục đích                                          | PK                  | FK và ràng buộc                                                                                                    |
+| -------------------------------------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `roles` — Vai trò và mã phân quyền                     | `id`              | Duy nhất: `code`                                                                                                   |
+| `users` — Hồ sơ liên kết danh tính Supabase            | `user_id`         | `role_id` → `roles.id`Duy nhất: `auth_user_id`Duy nhất: `email`Duy nhất: `phone`Duy nhất: `username` |
+| `shipping_addresses` — Sổ địa chỉ nhận hàng           | `id`              | `province_code` → `provinces.codeuser_id` → `users.user_idward_code` → `wards.code`                        |
+| `administrative_regions` — Danh mục vùng hành chính     | `id`              | —                                                                                                                    |
+| `administrative_units` — Loại đơn vị hành chính       | `id`              | —                                                                                                                    |
+| `provinces` — Danh mục tỉnh, thành                       | `code`            | `administrative_unit_id` → `administrative_units.id`                                                             |
+| `wards` — Danh mục phường, xã                           | `code`            | `administrative_unit_id` → `administrative_units.idprovince_code` → `provinces.code`                          |
+| `vn_provinces_metadata` — Phiên bản dữ liệu địa giới | `dataset_version` | —                                                                                                                    |
 
-## 2. Quy Chuẩn Thiết Kế & Mapping Kiểu Dữ Liệu
+## Danh mục, nội dung và kho
 
-1. **Chuẩn đặt tên**: Toàn bộ Database dùng `snake_case`. Tên bảng để số nhiều (`users`, `products`, `orders`, `provinces`, `wards`).
-2. **Khóa chính (PK)**:
-   - **UUID Native**: Bảng `users.user_id` dùng `UUID(as_uuid=True)`.
-   - **Mã chuỗi chuẩn hóa**: `provinces.code` (VD: `"01"`), `wards.code` (VD: `"00001"`), `orders.order_id` (VD: `"ORD1727059123"`).
-   - **Integer PK tự tăng**: Dùng cho `roles`, `categories`, `products`, `carts`, `cart_items`, `shipping_addresses`, `order_details`, `order_logs`, `shipper`, `administrative_units`, `administrative_regions`.
-3. **Tiền tệ & Giá cả**: Bắt buộc dùng `Numeric(38, 2)` (SQLAlchemy) tương ứng `NUMERIC(38, 2)` trên PostgreSQL. **Tuyệt đối không dùng float/double**.
-4. **Xác thực & Người dùng**:
-   - Hệ thống xác thực danh tính tích hợp **Supabase Auth** qua cột `auth_user_id` (Unique UUID).
-   - Ảnh đại diện lưu trữ trên **Cloudinary** qua `avatar_url` và `avatar_public_id`.
-5. **Ràng buộc Khóa Ngoại (Foreign Key Constraints)**:
-   - `ondelete="CASCADE"`: Áp dụng cho các quan hệ phụ thuộc hoàn toàn (`cart_items`, `order_details`, `shipping_addresses`, `wards` khi xóa `provinces`).
-   - `ondelete="RESTRICT"`: Bảo vệ an toàn dữ liệu lịch sử (`orders` $\rightarrow$ `users`, `order_details` $\rightarrow$ `products`, `users` $\rightarrow$ `roles`).
-   - `ondelete="SET NULL"`: Cho phép null an toàn (`categories.parent_id`, `order_logs.user_id`).
-
----
-
-## 3. Danh Sách 16 Bảng Dữ Liệu Chi Tiết
-
-| STT | Tên bảng | Phân hệ (Module) | Mục đích nghiệp vụ | Khóa chính (PK) | Khóa ngoại & Quan hệ chính |
-| :---: | :--- | :--- | :--- | :--- | :--- |
-| **1** | `roles` | Auth / Users | Nhóm vai trò người dùng (`ADMIN`, `USER`, `STAFF`) | `id: Integer` | 1-N với `users` |
-| **2** | `users` | Auth / Users | Hồ sơ người dùng (liên kết Supabase Auth & Cloudinary) | `user_id: UUID` | N-1 `roles`, 1-N `shipping_addresses`, 1-1 `carts`, 1-N `orders` |
-| **3** | `shipping_addresses` | Shipping | Sổ địa chỉ giao hàng của người dùng | `id: Integer` | N-1 `users`, N-1 `provinces`, N-1 `wards` |
-| **4** | `provinces` | Locations | Danh mục Tỉnh / Thành phố Việt Nam | `code: String(20)` | N-1 `administrative_units`, 1-N `wards`, 1-N `shipping_addresses` |
-| **5** | `wards` | Locations | Danh mục Phường / Xã Việt Nam | `code: String(20)` | N-1 `provinces`, N-1 `administrative_units`, 1-N `shipping_addresses` |
-| **6** | `administrative_units`| Locations | Phân loại đơn vị hành chính (Tỉnh, TP, Quận, Phường...) | `id: Integer` | 1-N `provinces`, 1-N `wards` |
-| **7** | `administrative_regions`| Locations | Phân vùng kinh tế / địa lý hành chính | `id: Integer` | Danh mục tham chiếu |
-| **8** | `vn_provinces_metadata`| Locations | Quản lý phiên bản dữ liệu hành chính & nghị định | `dataset_version: String(50)` | Quản lý metadata |
-| **9** | `categories` | Categories | Cây danh mục sản phẩm phân cấp cha - con | `category_id: Integer` | Tự liên kết `parent_id`, 1-N `products` |
-| **10**| `products` | Products | Sản phẩm, thông số, giá bán, tồn kho, ảnh | `product_id: Integer` | N-1 `categories`, 1-N `cart_items`, 1-N `order_details` |
-| **11**| `carts` | Carts | Giỏ hàng cá nhân người dùng (1 User - 1 Giỏ) | `cart_id: Integer` | 1-1 `users`, 1-N `cart_items` |
-| **12**| `cart_items` | Carts | Mặt hàng và số lượng đang nằm trong giỏ | `cart_item_id: Integer` | N-1 `carts`, N-1 `products` |
-| **13**| `orders` | Orders | Đơn hàng, thanh toán, ngày giao, trạng thái | `order_id: String(30)` | N-1 `users`, 1-N `order_details`, 1-N `order_logs` |
-| **14**| `order_details` | Orders | Danh sách sản phẩm và đơn giá chốt trong đơn | `order_detail_id: Integer` | N-1 `orders`, N-1 `products` |
-| **15**| `order_logs` | Orders | Nhật ký theo dõi lịch sử trạng thái đơn hàng | `id: Integer` | N-1 `orders`, N-1 `users` |
-| **16**| `shipper` | Shipper | Đơn vị / Nhân viên vận chuyển giao vận | `shipper_id: Integer` | Đơn vị giao nhận |
-
----
-
-## 4. Hướng Dẫn Kỹ Thuật Viết Model & Migration
-
-### 4.1. Quy tắc viết Model (SQLAlchemy 2.0)
-Sử dụng đầy đủ `Mapped` và `mapped_column` type-safe:
-
-```python
-import uuid
-from sqlalchemy import ForeignKey, Integer, String
-from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import Mapped, mapped_column, relationship
-from src.app.core.database import Base
-from src.app.modules.locations.model import Province, Ward
-
-class ShippingAddress(Base):
-    __tablename__ = "shipping_addresses"
-
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    user_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.user_id", ondelete="CASCADE"), index=True, nullable=False
-    )
-    recipient_name: Mapped[str] = mapped_column(String(255), nullable=False)
-    phone: Mapped[str] = mapped_column(String(20), nullable=False)
-    province_code: Mapped[str] = mapped_column(String(20), ForeignKey("provinces.code"), nullable=False)
-    ward_code: Mapped[str] = mapped_column(String(20), ForeignKey("wards.code"), nullable=False)
-    address_line: Mapped[str] = mapped_column(String(255), nullable=False)
-    is_default: Mapped[bool] = mapped_column(default=False, nullable=False)
-
-    # Relationships
-    user = relationship("User", back_populates="shipping_addresses")
-    province: Mapped[Province] = relationship("Province", lazy="select")
-    ward: Mapped[Ward] = relationship("Ward", lazy="select")
+```mermaid
+erDiagram
+    categories {
+        int category_id PK
+    }
+    categories |o--o{ categories : "parent_id"
+    products {
+        int product_id PK
+    }
+    categories ||--o{ products : "category_id"
+    stock_receipts {
+        int receipt_id PK
+    }
+    stock_receipt_items {
+        int item_id PK
+    }
+    products ||--o{ stock_receipt_items : "product_id"
+    stock_receipts ||--o{ stock_receipt_items : "receipt_id"
+    product_embeddings {
+        int id PK
+    }
+    products ||--o| product_embeddings : "product_id"
+    topics {
+        int id PK
+    }
+    posts {
+        int id PK
+    }
+    users ||--o{ posts : "author_id"
+    topics |o--o{ posts : "topic_id"
+    banners {
+        int id PK
+    }
 ```
 
-### 4.2. Quy tắc Migration & Seeder
-1. Không sửa trực tiếp trên DB, mọi thay đổi qua `alembic revision --autogenerate -m "..."`.
-2. Model mới bắt buộc phải được import vào [`alembic/env.py`](file:///d:/Project/shop-app-platform/backend/alembic/env.py).
-3. Dữ liệu mẫu khởi tạo qua các script trong `backend/scripts/` và gọi qua `python -m scripts.seed`.
+| Bảng và mục đích                                                  | PK              | FK và ràng buộc                                                                                                                                                                                            |
+| ---------------------------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `categories` — Cây danh mục sản phẩm                            | `category_id` | `parent_id` → `categories.category_id`Duy nhất: `category_name`Duy nhất: `slug`                                                                                                                    |
+| `products` — Giá bán và tồn kho                                 | `product_id`  | `category_id` → `categories.category_id`                                                                                                                                                                 |
+| `stock_receipts` — Phiếu nhập và tổng giá trị                 | `receipt_id`  | Duy nhất: `receipt_code`                                                                                                                                                                                   |
+| `stock_receipt_items` — Số lượng và đơn giá nhập            | `item_id`     | `product_id` → `products.product_idreceipt_id` → `stock_receipts.receipt_id`Duy nhất: `receipt_id, product_id`Kiểm tra: `import_price >= 0`Kiểm tra: `quantity > 0`                          |
+| `product_embeddings` — Dữ liệu tìm kiếm sản phẩm cho trợ lý | `id`          | `product_id` → `products.product_id`Duy nhất: `product_id`                                                                                                                                            |
+| `topics` — Chủ đề bài viết                                     | `id`          | Duy nhất: `slug`Kiểm tra: `type IN ('CATEGORY', 'TAG')`                                                                                                                                                 |
+| `posts` — Nội dung và tác giả                                   | `id`          | `author_id` → `users.user_idtopic_id` → `topics.id`Duy nhất: `slug`Kiểm tra: `status IN ('DRAFT', 'PENDING', 'PUBLISHED', 'ARCHIVED')`                                                          |
+| `banners` — Banner hiển thị                                       | `id`          | Kiểm tra: `position IN ('home_hero', 'home_banner_grid', 'category_top', 'popup')`Kiểm tra: `priority BETWEEN 0 AND 9999`Kiểm tra: `start_time IS NULL OR end_time IS NULL OR end_time > start_time` |
+
+## Giỏ hàng, đơn và giao nhận
+
+```mermaid
+erDiagram
+    carts {
+        int cart_id PK
+    }
+    users ||--o| carts : "user_id"
+    cart_items {
+        int cart_item_id PK
+    }
+    carts ||--o{ cart_items : "cart_id"
+    products ||--o{ cart_items : "product_id"
+    orders {
+        string order_id PK
+    }
+    shipping_addresses |o--o{ orders : "address_id"
+    users |o--o{ orders : "shipper_id"
+    users ||--o{ orders : "user_id"
+    order_details {
+        int order_detail_id PK
+    }
+    flash_sale_items |o--o{ order_details : "flash_sale_item_id"
+    orders ||--o{ order_details : "order_id"
+    products ||--o{ order_details : "product_id"
+    order_logs {
+        int id PK
+    }
+    orders ||--o{ order_logs : "order_id"
+    users |o--o{ order_logs : "user_id"
+    reviews {
+        int review_id PK
+    }
+    order_details ||--o| reviews : "order_item_id"
+    products ||--o{ reviews : "product_id"
+    users ||--o{ reviews : "user_id"
+    shipper {
+        int shipper_id PK
+    }
+```
+
+| Bảng và mục đích                                             | PK                  | FK và ràng buộc                                                                                                                                  |
+| ----------------------------------------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `carts` — Giỏ hàng của khách                               | `cart_id`         | `user_id` → `users.user_id`Duy nhất: `user_id`                                                                                              |
+| `cart_items` — Sản phẩm và số lượng trong giỏ           | `cart_item_id`    | `cart_id` → `carts.cart_idproduct_id` → `products.product_id`                                                                               |
+| `orders` — Đơn hàng, giao nhận và thanh toán             | `order_id`        | `address_id` → `shipping_addresses.idshipper_id` → `users.user_iduser_id` → `users.user_id`                                              |
+| `order_details` — Giá và số lượng lúc mua                | `order_detail_id` | `flash_sale_item_id` → `flash_sale_items.flash_sale_item_idorder_id` → `orders.order_idproduct_id` → `products.product_id`               |
+| `order_logs` — Nhật ký sự kiện của đơn                  | `id`              | `order_id` → `orders.order_iduser_id` → `users.user_id`                                                                                     |
+| `reviews` — Đánh giá theo dòng đơn                       | `review_id`       | `order_item_id` → `order_details.order_detail_idproduct_id` → `products.product_iduser_id` → `users.user_id`Duy nhất: `order_item_id` |
+| `shipper` — Danh mục nhân viên hoặc đơn vị vận chuyển | `shipper_id`      | —                                                                                                                                                  |
+
+## Flash Sale
+
+```mermaid
+erDiagram
+    flash_sale_campaigns {
+        int campaign_id PK
+    }
+    flash_sale_slots {
+        int slot_id PK
+    }
+    flash_sale_campaigns ||--o{ flash_sale_slots : "campaign_id"
+    flash_sale_items {
+        int flash_sale_item_id PK
+    }
+    products ||--o{ flash_sale_items : "product_id"
+    flash_sale_slots ||--o{ flash_sale_items : "slot_id"
+```
+
+| Bảng và mục đích                                                  | PK                     | FK và ràng buộc                                                                                                                                                                                                                                                                 |
+| ---------------------------------------------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `flash_sale_campaigns` — Chương trình khuyến mãi               | `campaign_id`        | Duy nhất: `slug`Kiểm tra: `end_at > start_at`                                                                                                                                                                                                                                |
+| `flash_sale_slots` — Khung giờ của chương trình                | `slot_id`            | `campaign_id` → `flash_sale_campaigns.campaign_id`Kiểm tra: `end_at > start_at`                                                                                                                                                                                            |
+| `flash_sale_items` — Sản phẩm, giá và hạn mức theo khung giờ | `flash_sale_item_id` | `product_id` → `products.product_idslot_id` → `flash_sale_slots.slot_id`Duy nhất: `slot_id, product_id`Kiểm tra: `limit_per_user >= 1`Kiểm tra: `flash_price > 0`Kiểm tra: `flash_quantity > 0`Kiểm tra: `flash_sold >= 0 AND flash_sold <= flash_quantity` |
+
+## Đọc dữ liệu một đơn hàng
+
+- `orders.user_id` xác định khách mua. Các cột `shipping_*` lưu thông tin người nhận và địa chỉ tại lúc đặt. `orders.shipper_id` tham chiếu tài khoản người giao trong `users`. Bảng `shipper` có khóa số nguyên riêng.
+- `order_details` lưu giá và số lượng lúc đặt. Tồn hiện tại ở `products.quantity`. Hạn mức khuyến mãi theo khung giờ ở `flash_sale_items`. Các dòng giỏ đã chọn được xóa khi giao dịch tạo đơn từ giỏ thành công.
+- `orders.status` nhận PENDING, PROCESSING, SHIPPING, DELIVERED, COMPLETED, CANCELLED hoặc RETURNED. Trạng thái thanh toán `payment_status` nhận PENDING, PAID, FAILED hoặc REFUNDED. Tra các sự kiện trong `order_logs`.
+
+## Khi cập nhật schema
+
+Import model mới vào [môi trường Alembic](../../backend/alembic/env.py), kiểm tra migration sinh ra và thử nâng cấp trên database riêng. [Hướng dẫn lệnh backend](instruction.md).
