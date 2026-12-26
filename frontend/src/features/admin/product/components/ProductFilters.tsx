@@ -9,6 +9,7 @@ import {
   RefreshCw,
   RotateCcw,
   Search,
+  Sparkles,
   X,
 } from "lucide-react";
 import { CategoryResponse, StockStatus } from "../types";
@@ -29,6 +30,8 @@ interface ProductFiltersProps {
   isLoading?: boolean;
   onRefresh: () => void;
   onAddNew: () => void;
+  onSyncAi?: () => void;
+  isSyncingAi?: boolean;
 }
 
 export const ProductFilters: React.FC<ProductFiltersProps> = ({
@@ -47,6 +50,8 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
   isLoading = false,
   onRefresh,
   onAddNew,
+  onSyncAi,
+  isSyncingAi = false,
 }) => {
   const hasActiveFilters = Boolean(
     search.trim() ||
@@ -209,6 +214,24 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
             aria-hidden="true"
           />
         </button>
+
+        {/* Đồng bộ AI Vector (Admin) */}
+        {onSyncAi && (
+          <button
+            type="button"
+            onClick={onSyncAi}
+            disabled={isSyncingAi}
+            title="Đồng bộ dữ liệu sản phẩm sang AI Chatbot"
+            aria-label="Đồng bộ dữ liệu sản phẩm sang AI Chatbot"
+            className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-primary/30 bg-primary-light px-3.5 text-sm font-semibold text-primary transition hover:bg-primary/15 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <Sparkles
+              className={`size-4 shrink-0 ${isSyncingAi ? "animate-pulse" : ""}`}
+              aria-hidden="true"
+            />
+            <span>{isSyncingAi ? "Đang đồng bộ AI..." : "Đồng bộ AI"}</span>
+          </button>
+        )}
 
         {/* Thêm sản phẩm */}
         <button
