@@ -14,8 +14,6 @@ import { useOrderHistory } from "@/features/orders/hooks/useOrderHistory";
 import type { CustomerCancelReason, OrderDetailResponse, OrderStatus } from "@/features/orders/types";
 import { parseErrorMessage } from "@/lib/axios/parseError";
 import { paymentApi } from "@/features/payment/api";
-import SepayQrModal from "@/features/payment/sepay/components/SepayQrModal";
-import type { SepayQrData } from "@/features/payment/types";
 import { USER_PAGE_TITLES } from "@/constants/routes";
 
 export default function UserOrdersPage() {
@@ -31,11 +29,6 @@ export default function UserOrdersPage() {
     // --- Cancel modal state ---
     const [cancelOrderId, setCancelOrderId] = useState<string | null>(null);
     const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
-
-    // --- SePay QR modal state ---
-    const [sepayOrderId, setSepayOrderId] = useState("");
-    const [sepayQrData, setSepayQrData] = useState<SepayQrData | null>(null);
-    const [isSepayModalOpen, setIsSepayModalOpen] = useState(false);
 
     useEffect(() => {
         if (!selectedOrderId) {
@@ -84,9 +77,7 @@ export default function UserOrdersPage() {
         try {
             const result = await paymentApi.createPayment({ order_id: orderId });
             if (result?.qr_data) {
-                setSepayOrderId(orderId);
-                setSepayQrData(result.qr_data);
-                setIsSepayModalOpen(true);
+                router.push(`/checkout/sepay?order_id=${encodeURIComponent(orderId)}`);
                 return;
             }
             if (!result?.payment_url) {
@@ -99,7 +90,7 @@ export default function UserOrdersPage() {
         } finally {
             setIsPaying(null);
         }
-    }, []);
+    }, [router]);
 
     const handleCompleteOrder = useCallback(async (orderId: string) => {
         setIsCompleting(orderId);
@@ -242,27 +233,6 @@ export default function UserOrdersPage() {
                 onClose={handleCloseCancelModal}
                 onConfirm={handleConfirmCancel}
                 isSubmitting={isCancelling === cancelOrderId}
-            />
-
-            {/* Modal quét QR SePay VietQR */}
-            <SepayQrModal
-                isOpen={isSepayModalOpen}
-                orderId={sepayOrderId}
-                qrData={sepayQrData}
-                onClose={() => setIsSepayModalOpen(false)}
-                onRefreshQr={async () => {
-                    if (!sepayOrderId) return;
-                    const payment = await paymentApi.createPayment({ order_id: sepayOrderId });
-                    if (payment?.qr_data) {
-                        setSepayQrData(payment.qr_data);
-                    }
-                }}
-                onPaymentSuccess={(updatedOrder) => {
-                    setSelectedOrder(updatedOrder);
-                    setIsSepayModalOpen(false);
-                    refresh();
-                    router.refresh();
-                }}
             />
         </main>
     );

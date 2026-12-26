@@ -26,8 +26,6 @@ import type { ShippingAddressResponse } from "@/features/shipping-address/types"
 import { useOrderStore } from "@/features/orders/stores";
 import { PAYMENT_METHOD, type CheckoutPreviewRequest, type CheckoutPreviewResponse, type CheckoutType, type PaymentMethod } from "@/features/orders/types";
 import { paymentApi } from "@/features/payment/api";
-import SepayQrModal from "@/features/payment/sepay/components/SepayQrModal";
-import type { SepayQrData } from "@/features/payment/types";
 import { productApi } from "@/features/products/api";
 
 const formatMoney = (value: number | string) => {
@@ -164,7 +162,6 @@ function CheckoutPageContent() {
     const {
         previewCheckout,
         createOrder,
-        setSelectedOrder,
         isLoading: orderLoading,
         error: orderError,
     } = useOrderStore();
@@ -187,16 +184,8 @@ function CheckoutPageContent() {
     const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
     const [createdOrderId, setCreatedOrderId] = useState<string | null>(null);
     const [isFetchingPreview, setIsFetchingPreview] = useState(true);
-    const [sepayOrderId, setSepayOrderId] = useState("");
-    const [sepayQrData, setSepayQrData] = useState<SepayQrData | null>(null);
-    const [isSepayModalOpen, setIsSepayModalOpen] = useState(false);
     const submitRequestLockRef = useRef(false);
-    const hasPaidSepayRef = useRef(false);
-    const idempotencyKeyRef = useRef<string>(
-        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-            ? crypto.randomUUID()
-            : `${Date.now()}-${Math.random().toString(36).slice(2)}`,
-    );
+    const idempotencyKeyRef = useRef<string>("");
 
     useEffect(() => {
         if (!createdOrderId) {
@@ -264,8 +253,8 @@ function CheckoutPageContent() {
         }
 
         if (createdOrderId) {
-            if (paymentMethod === PAYMENT_METHOD.BANK_TRANSFER && sepayQrData) {
-                setIsSepayModalOpen(true);
+            if (paymentMethod === PAYMENT_METHOD.BANK_TRANSFER) {
+                router.replace(`/checkout/sepay?order_id=${encodeURIComponent(createdOrderId)}`);
             }
             return;
         }
@@ -320,20 +309,8 @@ function CheckoutPageContent() {
             setCreatedOrderId(result.order_id);
 
             if (paymentMethod === PAYMENT_METHOD.BANK_TRANSFER) {
-                try {
-                    const payment = await paymentApi.createPayment({ order_id: result.order_id });
-                    if (payment?.qr_data) {
-                        hasPaidSepayRef.current = false;
-                        setSepayOrderId(result.order_id);
-                        setSepayQrData(payment.qr_data);
-                        setIsSepayModalOpen(true);
-                        return;
-                    }
-                } catch {
-                    toast.error("Không thể khởi tạo mã QR ngay lúc này. Bạn có thể thanh toán lại trong Lịch sử đơn hàng.");
-                    router.replace("/user/orders");
-                    return;
-                }
+                router.replace(`/checkout/sepay?order_id=${encodeURIComponent(result.order_id)}`);
+                return;
             }
 
             if (paymentMethod === PAYMENT_METHOD.VNPAY) {
@@ -744,32 +721,6 @@ function CheckoutPageContent() {
                     isFirstAddress={addresses.length === 0}
                 />
             ) : null}
-
-            <SepayQrModal
-                isOpen={isSepayModalOpen}
-                orderId={sepayOrderId}
-                qrData={sepayQrData}
-                onClose={() => {
-                    setIsSepayModalOpen(false);
-                    if (!hasPaidSepayRef.current && sepayOrderId) {
-                        toast.info("Đơn hàng đang chờ thanh toán. Bạn có thể quét lại mã QR trong Lịch sử đơn hàng.");
-                        router.replace("/user/orders");
-                    }
-                }}
-                onRefreshQr={async () => {
-                    if (!sepayOrderId) return;
-                    const payment = await paymentApi.createPayment({ order_id: sepayOrderId });
-                    if (payment?.qr_data) {
-                        setSepayQrData(payment.qr_data);
-                    }
-                }}
-                onPaymentSuccess={(updatedOrder) => {
-                    hasPaidSepayRef.current = true;
-                    setSelectedOrder(updatedOrder);
-                    setIsSepayModalOpen(false);
-                    router.replace(`/checkout/success?order_id=${encodeURIComponent(sepayOrderId)}`);
-                }}
-            />
         </main>
     );
 }
