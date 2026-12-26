@@ -20,6 +20,7 @@ import {
 } from "@/features/admin/product/components";
 import { Pagination } from "@/components/ui/Pagination";
 import { toast } from "@/common/stores/useToastStore";
+import { syncChatProducts } from "@/features/chat/api";
 
 export default function ProductManagementPage() {
   const {
@@ -56,6 +57,26 @@ export default function ProductManagementPage() {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [productToDelete, setProductToDelete] = useState<ProductResponse | null>(null);
   const [isBulkDelete, setIsBulkDelete] = useState(false);
+  const [isSyncingAi, setIsSyncingAi] = useState(false);
+
+  const handleSyncAi = useCallback(async () => {
+    if (isSyncingAi) return;
+    setIsSyncingAi(true);
+    try {
+      const result = await syncChatProducts();
+      toast.success(
+        `Đồng bộ AI thành công: ${result.synced} cập nhật, ${result.skipped} giữ nguyên (tổng ${result.total_products} sản phẩm).`,
+      );
+    } catch (err) {
+      const message =
+        err instanceof Error && err.message
+          ? err.message
+          : "Không thể đồng bộ dữ liệu sản phẩm sang AI.";
+      toast.error(message);
+    } finally {
+      setIsSyncingAi(false);
+    }
+  }, [isSyncingAi]);
 
   // Fetch categories on mount
   useEffect(() => {
@@ -227,6 +248,8 @@ export default function ProductManagementPage() {
         onResetFilters={handleResetFilters}
         isLoading={isLoading}
         onRefresh={loadProducts}
+        onSyncAi={handleSyncAi}
+        isSyncingAi={isSyncingAi}
         onAddNew={() => {
           setProductToEdit(null);
           setIsModalOpen(true);

@@ -37,3 +37,9 @@ export interface ChatMessage {
   isError?: boolean;
   retryPrompt?: string;
 }
+
+export interface SyncProductsResponse {
+  total_products: number;
+  synced: number;
+  skipped: number;
+}

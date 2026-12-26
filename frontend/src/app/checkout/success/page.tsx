@@ -19,8 +19,6 @@ import {
 import { toast } from "@/common/stores/useToastStore";
 import { useOrderStore } from "@/features/orders/stores";
 import { paymentApi } from "@/features/payment/api";
-import SepayQrModal from "@/features/payment/sepay/components/SepayQrModal";
-import type { SepayQrData } from "@/features/payment/types";
 import {
     ORDER_STATUS,
     ORDER_STATUS_LABELS,
@@ -130,8 +128,6 @@ function OrderSuccessContent() {
     const [isFetching, setIsFetching] = useState(true);
     const [isPaying, setIsPaying] = useState(false);
     const [isCopiedOrderId, setIsCopiedOrderId] = useState(false);
-    const [sepayQrData, setSepayQrData] = useState<SepayQrData | null>(null);
-    const [isQrModalOpen, setIsQrModalOpen] = useState(false);
 
     useEffect(() => {
         if (!orderId) {
@@ -217,8 +213,7 @@ function OrderSuccessContent() {
         try {
             const payment = await paymentApi.createPayment({ order_id: orderId });
             if (payment?.qr_data) {
-                setSepayQrData(payment.qr_data);
-                setIsQrModalOpen(true);
+                router.push(`/checkout/sepay?order_id=${encodeURIComponent(orderId)}`);
                 return;
             }
             if (!payment?.payment_url) {
@@ -452,25 +447,6 @@ function OrderSuccessContent() {
                     </div>
                 </div>
             </div>
-
-            <SepayQrModal
-                isOpen={isQrModalOpen}
-                orderId={orderId}
-                qrData={sepayQrData}
-                onClose={() => setIsQrModalOpen(false)}
-                onRefreshQr={async () => {
-                    if (!orderId) return;
-                    const payment = await paymentApi.createPayment({ order_id: orderId });
-                    if (payment?.qr_data) {
-                        setSepayQrData(payment.qr_data);
-                    }
-                }}
-                onPaymentSuccess={(updatedOrder) => {
-                    setDetail(updatedOrder);
-                    setSelectedOrder(updatedOrder);
-                    setIsQrModalOpen(false);
-                }}
-            />
         </main>
     );
 }

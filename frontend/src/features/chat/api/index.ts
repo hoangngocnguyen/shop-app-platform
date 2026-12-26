@@ -1,6 +1,10 @@
 import api from "@/lib/axios/client";
 import type { ApiResponse } from "@/types/api";
-import type { ChatRequest, ChatResponseData } from "../types";
+import type {
+  ChatRequest,
+  ChatResponseData,
+  SyncProductsResponse,
+} from "../types";
 
 export async function sendChatMessage(
   payload: ChatRequest,
@@ -13,6 +17,17 @@ export async function sendChatMessage(
 
   if (!res?.data) {
     throw new Error("Phản hồi từ máy chủ không hợp lệ.");
+  }
+  return res.data;
+}
+
+export async function syncChatProducts(): Promise<SyncProductsResponse> {
+  const res = (await api.post<ApiResponse<SyncProductsResponse>>(
+    "/chat/sync-products",
+  )) as unknown as ApiResponse<SyncProductsResponse>;
+
+  if (!res?.data) {
+    throw new Error("Không nhận được kết quả đồng bộ AI từ máy chủ.");
   }
   return res.data;
 }
