@@ -9,45 +9,45 @@ Tổng hợp các câu lệnh thường dùng trong quá trình phát triển d�
 
 ```powershell
 # Bật Database PostgreSQL chạy ngầm
-docker compose up -d db
+docker compose up -d db redis
 
 # Kiểm tra trạng thái container
 docker compose ps
 
 # Tắt Database (giữ nguyên dữ liệu)
-docker compose stop db
+docker compose stop db redis
 
-# Reset toàn bộ Database & Volume dữ liệu
-docker compose down -v
 ```
 
 ---
+
+Để dựng môi trường lần đầu, xem [hướng dẫn setup và chạy migration](../development/setup.md).
 
 ## 2. Quản lý Database Migration (Alembic)
 > Chạy tại thư mục `backend/`
 
 ```powershell
 # Tạo file migration tự động khi thay đổi Model
-alembic revision --autogenerate -m "mo_ta_thay_doi"
+uv run alembic revision --autogenerate -m "mo_ta_thay_doi"
 
 # Cập nhật database lên phiên bản mới nhất
-alembic upgrade head
+uv run alembic upgrade head
 
 # Rollback (quay lui) 1 bước migration gần nhất
-alembic downgrade -1
+uv run alembic downgrade -1
 
 # Xem lịch sử các migration
-alembic history
+uv run alembic history
 ```
 
 ---
 
 ## 3. Nạp Dữ Liệu Mẫu (Seed Data)
-> Chạy tại thư mục `backend/` sau khi đã chạy `alembic upgrade head`
+> Chạy tại thư mục `backend/` sau khi đã chạy `uv run alembic upgrade head`
 
 ```powershell
 # Nạp toàn bộ dữ liệu mẫu (Users, Categories, Products...)
-python -m scripts.seed
+uv run python -m scripts.seed
 ```
 
 ---
@@ -57,7 +57,7 @@ python -m scripts.seed
 
 ```powershell
 # Khởi động Backend với chế độ Hot-Reload
-uvicorn src.app.main:app --reload --port 8000
+uv run uvicorn src.app.main:app --reload --port 8000
 ```
 - **API URL**: `http://localhost:8000`
 - **Swagger Docs**: `http://localhost:8000/docs`
@@ -85,7 +85,7 @@ uv run <command>
 
 ```mermaid
 flowchart LR
-    A["1. docker compose up -d db"] --> B["2. alembic upgrade head"]
-    B --> C["3. python -m scripts.seed"]
-    C --> D["4. uvicorn src.app.main:app --reload"]
+    A["1. docker compose up -d db redis"] --> B["2. uv run alembic upgrade head"]
+    B --> C["3. uv run python -m scripts.seed"]
+    C --> D["4. uv run uvicorn src.app.main:app --reload"]
 ```

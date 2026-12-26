@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect, useRef } from "react";
 import type { OrderStatus } from "@/features/orders/types";
 import { ORDER_STATUS_OPTIONS, getStatusLabel } from "@/features/orders/utils/orderStatus";
@@ -36,48 +38,48 @@ export function OrderHistoryTabs({ activeStatus, onChange, counts }: OrderHistor
 
     return (
         <div
-    ref={tabsScrollRef}
-    className="overflow-x-auto scrollbar-none border-b border-surface-border bg-surface-card"
->
-    <div className="flex min-w-max items-center gap-1 px-2">
-        {tabs.map((tab) => {
-            const isActive = tab.value === activeStatus;
-            const count = counts?.[tab.value] ?? 0;
+            ref={tabsScrollRef}
+            className="sticky top-0 z-20 overflow-x-auto scrollbar-none border-b border-surface-border bg-surface-card/95 backdrop-blur-xs"
+        >
+            <div className="flex min-w-max items-center gap-1 px-2">
+                {tabs.map((tab) => {
+                    const isActive = tab.value === activeStatus;
+                    const count = counts?.[tab.value] ?? 0;
 
-            return (
-                <button
-                    key={tab.value}
-                    type="button"
-                    onClick={() => onChange(tab.value)}
-                    className={[
-                        "relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap px-3.5 py-3 text-xs sm:text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring-brand",
-                        isActive
-                            ? "font-semibold text-primary"
-                            : "font-medium text-text-sub hover:text-primary",
-                    ].join(" ")}
-                >
-                    <span>{tab.label}</span>
-                    {count > 0 && (
-                        <span
+                    return (
+                        <button
+                            key={tab.value}
+                            type="button"
+                            onClick={() => onChange(tab.value)}
                             className={[
-                                "inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full px-1.5 text-[10px] font-semibold leading-none tabular-nums transition-colors",
+                                "relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap px-3.5 py-3 text-xs sm:text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring-brand",
                                 isActive
-                                    ? "bg-primary text-primary-contrast"
-                                    : "bg-surface-hover text-text-sub",
+                                    ? "font-semibold text-primary"
+                                    : "font-medium text-text-sub hover:text-primary",
                             ].join(" ")}
                         >
-                            {count > 99 ? "99+" : count}
-                        </span>
-                    )}
+                            <span>{tab.label}</span>
+                            {count > 0 && (
+                                <span
+                                    className={[
+                                        "inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full px-1.5 text-[10px] font-semibold leading-none tabular-nums transition-colors",
+                                        isActive
+                                            ? "bg-primary text-primary-contrast"
+                                            : "bg-surface-hover text-text-sub",
+                                    ].join(" ")}
+                                >
+                                    {count > 99 ? "99+" : count}
+                                </span>
+                            )}
 
-                    {/* Thanh gạch chân active */}
-                    {isActive && (
-                        <span className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-primary" />
-                    )}
-                </button>
-            );
-        })}
-    </div>
-</div>
+                            {/* Thanh gạch chân active */}
+                            {isActive && (
+                                <span className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-primary" />
+                            )}
+                        </button>
+                    );
+                })}
+            </div>
+        </div>
     );
 }

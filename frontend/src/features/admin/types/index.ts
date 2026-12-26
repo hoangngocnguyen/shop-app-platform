@@ -8,4 +8,5 @@ export interface AdminNavItem {
   badge?: string;
   disabled?: boolean;
   exact?: boolean;
+  openInNewTab?: boolean;
 }

@@ -41,8 +41,10 @@ def get_checkout_service(db: Session = Depends(get_db)) -> CheckoutService:
     description=(
         "API hoàn toàn Stateless. Kiểm tra tính hợp lệ của sản phẩm, tồn kho và "
         "đơn giá hiện tại từ Database để trả về snapshot checkout chuẩn xác cho Client. "
-        "Hỗ trợ BUY_NOW hoặc CART."
+        "Với CART, gửi cart_item_ids của khách. Với BUY_NOW, gửi buy_now_item. "
+        "Dùng items và subtotal trả về làm đầu vào cho bước tạo đơn."
     ),
+    responses={409: {"description": "Số lượng mua vượt tồn kho (INSUFFICIENT_STOCK)."}},
 )
 def preview_checkout(
     payload: CheckoutPreviewRequest,

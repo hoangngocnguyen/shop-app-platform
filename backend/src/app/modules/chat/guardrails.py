@@ -5,13 +5,13 @@ logger = logging.getLogger(__name__)
 
 SAFE_FALLBACK_REPLY = (
     "Xin lỗi, tôi không thể cung cấp thông tin này. "
-    "Vui lòng liên hệ bộ phận hỗ trợ khách hàng của HoangShop để được giải đáp chi tiết."
+    "Vui lòng liên hệ bộ phận hỗ trợ khách hàng của cửa hàng để được giải đáp chi tiết."
 )
 
 # Các mẫu nhận diện rò rỉ Prompt nội bộ hoặc thông tin cấu hình nhạy cảm
 _LEAKAGE_PATTERNS: tuple[re.Pattern[str], ...] = (
-    re.compile(r"\[TÀI LIỆU THAM KHẢO CỦA HOANGSHOP\]", re.IGNORECASE),
-    re.compile(r"\[SẢN PHẨM HIỆN CÓ TRONG KHO CỦA HOANGSHOP\]", re.IGNORECASE),
+    re.compile(r"\[TÀI LIỆU THAM KHẢO\]", re.IGNORECASE),
+    re.compile(r"\[SẢN PHẨM HIỆN CÓ TRONG KHO\]", re.IGNORECASE),
     re.compile(r"BASE_SYSTEM_PROMPT", re.IGNORECASE),
     re.compile(r"\b(GEMINI_API_KEY|SECRET_KEY|DATABASE_URL)\b"),
     re.compile(r"AIza[0-9A-Za-z_-]{20,}"),

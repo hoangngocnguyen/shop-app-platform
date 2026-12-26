@@ -34,7 +34,7 @@ const FAQ_DATA: FAQItem[] = [
     question: "Làm sao để tôi biết đã đặt hàng thành công?",
     answer: [
       "Sau khi bạn nhấn nút **Đặt hàng**, hệ thống sẽ gửi một **Email xác nhận** tự động vào hòm thư của bạn.",
-      "Đồng thời, trong vòng 30 phút (giờ hành chính), nhân viên HoangShop sẽ **gọi điện trực tiếp** để xác nhận thông tin giao hàng.",
+      "Đồng thời, trong vòng 30 phút (giờ hành chính), nhân viên Shop4U sẽ **gọi điện trực tiếp** để xác nhận thông tin giao hàng.",
     ],
   },
   {
@@ -61,7 +61,7 @@ const FAQ_DATA: FAQItem[] = [
     category: "warranty",
     question: "Shop bán đa dạng mặt hàng, bảo hành có khác nhau không?",
     answer: [
-      "Tất cả sản phẩm chính hãng tại HoangShop đều tuân thủ chính sách bảo hành của nhà sản xuất.",
+      "Tất cả sản phẩm chính hãng tại Shop4U đều tuân thủ chính sách bảo hành của nhà sản xuất.",
       "Ngoài ra, chúng tôi tặng thêm gói **Bảo trì miễn phí** tại cửa hàng đối với các sản phẩm gia dụng và điện tử.",
     ],
   },
@@ -188,7 +188,7 @@ export default function FAQPage() {
         <section className="mb-6 rounded-2xl bg-primary px-6 py-8 text-primary-contrast md:px-10 md:py-10">
           <div className="max-w-2xl space-y-3">
             <span className="inline-block rounded-lg bg-white/15 px-3 py-1 text-xs font-semibold tracking-wide">
-              Trung tâm hỗ trợ HoangShop
+              Trung tâm hỗ trợ Shop4U
             </span>
             <h1 className="text-2xl font-bold tracking-tight md:text-4xl">
               Chúng tôi có thể giúp gì cho bạn?
@@ -420,7 +420,7 @@ export default function FAQPage() {
                 </h3>
                 <p className="mb-3 text-xs leading-relaxed text-text-sub">
                   Trải nghiệm trực tiếp và dùng thử sản phẩm tại showroom
-                  HoangShop gần nhất.
+                  Shop4U gần nhất.
                 </p>
                 <Link
                   href={ROUTES.STORES}

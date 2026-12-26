@@ -43,7 +43,8 @@ def create_payment(
     - Nhận OrderID từ client.
     - Kiểm tra tính hợp lệ của đơn hàng (chưa hoàn thành, chưa hủy, chưa thanh toán).
     - Tự động lấy phương thức thanh toán và tổng tiền từ database.
-    - Điều hướng tạo Payment URL (VNPAY) hoặc xác nhận đơn hàng COD.
+    - Với VNPAY, trả payment_url. Với BANK_TRANSFER, trả qr_data của SePay.
+    - Với COD, trả thông tin thu tiền khi giao và payment_url bằng null.
     """
     client_ip = request.client.host if request.client else "127.0.0.1"
     payment_service = PaymentService(db)

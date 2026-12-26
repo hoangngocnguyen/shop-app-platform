@@ -49,7 +49,7 @@ export function MyDeliveriesTab() {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div
           role="group"
@@ -62,7 +62,7 @@ export function MyDeliveriesTab() {
               key={tab.value}
               onClick={() => setStatusFilter(tab.value)}
               aria-pressed={statusFilter === tab.value}
-              className={`h-9 shrink-0 rounded-lg px-3 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring-brand sm:text-sm ${
+              className={`h-8 shrink-0 rounded-md px-2.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring-brand sm:text-xs ${
                 statusFilter === tab.value
                   ? 'bg-white text-primary shadow-xs'
                   : 'text-text-sub hover:text-text-main'
@@ -91,7 +91,7 @@ export function MyDeliveriesTab() {
               value={mySearch}
               onChange={(e) => setMySearch(e.target.value)}
               placeholder="Tìm mã đơn, SĐT, địa chỉ..."
-              className="h-11 w-full rounded-xl border border-surface-border bg-white pl-9 pr-8 text-sm text-text-main outline-none transition placeholder:text-text-muted focus:border-primary focus:ring-4 focus:ring-primary/10"
+              className="h-10 w-full rounded-lg border border-surface-border bg-white pl-9 pr-8 text-sm text-text-main outline-none transition placeholder:text-text-muted focus:border-primary focus:ring-4 focus:ring-primary/10"
             />
             {mySearch && (
               <button
@@ -109,7 +109,7 @@ export function MyDeliveriesTab() {
             onClick={() => void fetchOrders()}
             disabled={loading}
             aria-label="Làm mới đơn của tôi"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-surface-border bg-white text-text-sub transition hover:border-primary/40 hover:text-primary disabled:opacity-50"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-surface-border bg-white text-text-sub transition hover:border-primary/40 hover:text-primary disabled:opacity-50"
           >
             <RefreshCw aria-hidden="true" className={`size-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
@@ -127,25 +127,25 @@ export function MyDeliveriesTab() {
       {loading ? (
         <OrderListSkeleton label="Đang tải đơn của bạn" />
       ) : orders.length === 0 && !error ? (
-        <div className="rounded-2xl border border-surface-border bg-white px-5 py-12 text-center shadow-xs sm:py-16">
-          <span className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-primary-light text-primary">
-            <PackageOpen aria-hidden="true" className="size-6" />
+        <div className="rounded-xl border border-surface-border bg-white px-5 py-8 text-center shadow-xs sm:py-10">
+          <span className="mx-auto flex size-10 items-center justify-center rounded-xl bg-primary-light text-primary">
+            <PackageOpen aria-hidden="true" className="size-5" />
           </span>
-          <h3 className="mt-4 text-base font-bold text-text-main">Chưa có đơn hàng trong mục này</h3>
+          <h3 className="mt-3 text-sm font-bold text-text-main">Chưa có đơn hàng trong mục này</h3>
           <p className="mx-auto mt-1.5 max-w-md text-sm leading-6 text-text-sub">
             Các đơn bạn nhận giao sẽ xuất hiện tại đây để gọi khách, xem chi tiết và cập nhật trạng thái.
           </p>
           <button
             type="button"
             onClick={() => setActiveTab('available')}
-            className="mt-5 inline-flex h-11 items-center gap-2 rounded-xl bg-primary-light px-4 text-sm font-semibold text-primary transition hover:bg-primary/15"
+            className="mt-4 inline-flex h-9 items-center gap-2 rounded-lg bg-primary-light px-3.5 text-xs font-semibold text-primary transition hover:bg-primary/15"
           >
             Xem đơn chờ giao
             <ArrowRight aria-hidden="true" className="size-4" />
           </button>
         </div>
       ) : !loading && orders.length > 0 ? (
-        <div className="grid gap-3.5">
+        <div className="grid gap-3">
           {orders.map((order) => (
             <MyDeliveryCard
               key={order.id}

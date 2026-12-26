@@ -184,7 +184,7 @@ def test_06_rag_retrieves_policy_context_and_returns_sources():
 
         async def generate_reply(self, *, system_prompt: str, message: str, history):
             captured["system_prompt"] = system_prompt
-            return "HoangShop hỗ trợ đổi trả 1 đổi 1 trong 7 ngày nếu lỗi NSX ạ."
+            return "Cửa hàng hỗ trợ đổi trả 1 đổi 1 trong 7 ngày nếu lỗi NSX ạ."
 
     app.dependency_overrides[get_chat_service] = lambda: ChatService(
         llm_client=FakeGeminiClient()
@@ -200,7 +200,7 @@ def test_06_rag_retrieves_policy_context_and_returns_sources():
     data = res.json()["data"]
     assert len(data["sources"]) > 0
     assert "Kiểm hàng tại chỗ & Chính sách đổi trả 7 ngày" in data["sources"]
-    assert "[TÀI LIỆU THAM KHẢO CỦA HOANGSHOP]:" in captured["system_prompt"]
+    assert "[TÀI LIỆU THAM KHẢO]:" in captured["system_prompt"]
     assert "7 ngày" in captured["system_prompt"]
 
 
@@ -212,7 +212,7 @@ def test_07_rag_filters_noisy_sources():
             super().__init__(api_key="fake-key", model="gemini-3.5-flash-lite")
 
         async def generate_reply(self, *, system_prompt: str, message: str, history):
-            return "HoangShop hỗ trợ đổi trả 7 ngày và miễn phí ship nếu lỗi NSX."
+            return "Cửa hàng hỗ trợ đổi trả 7 ngày và miễn phí ship nếu lỗi NSX."
 
     app.dependency_overrides[get_chat_service] = lambda: ChatService(
         llm_client=FakeGeminiClient()
@@ -241,16 +241,16 @@ def test_08_output_guardrails_xss_and_leakage():
         async def generate_reply(self, *, system_prompt: str, message: str, history):
             return self._output_text
 
-    # 1. Xóa <script> nhưng giữ nguyên Markdown **HoangShop**
+    # 1. Xóa <script> nhưng giữ nguyên Markdown **Cửa hàng**
     app.dependency_overrides[get_chat_service] = lambda: ChatService(
         llm_client=MaliciousOrLeakedClient(
-            "Chào bạn **HoangShop**!<script>alert('xss')</script>\n\n\n\nCảm ơn bạn."
+            "Chào bạn **Cửa hàng**!<script>alert('xss')</script>\n\n\n\nCảm ơn bạn."
         )
     )
     with TestClient(app) as client:
         res_xss = client.post("/api/v1/chat", json={"message": "Xin chào"})
     assert res_xss.status_code == 200
-    assert res_xss.json()["data"]["reply"] == "Chào bạn **HoangShop**!\n\nCảm ơn bạn."
+    assert res_xss.json()["data"]["reply"] == "Chào bạn **Cửa hàng**!\n\nCảm ơn bạn."
 
     # 2. Chặn rò rỉ System Prompt / API Key
     app.dependency_overrides[get_chat_service] = lambda: ChatService(
@@ -457,7 +457,7 @@ def test_11_end_to_end_chat_with_product_rag_and_suggested_products(chat_db_sess
 
     assert res.status_code == 200
     data = res.json()["data"]
-    assert "[SẢN PHẨM HIỆN CÓ TRONG KHO CỦA HOANGSHOP]:" in captured["system_prompt"]
+    assert "[SẢN PHẨM HIỆN CÓ TRONG KHO]:" in captured["system_prompt"]
     assert "Chuột công thái học Logitech" in captured["system_prompt"]
     assert "/products/1" in captured["system_prompt"]
     assert len(data["suggested_products"]) >= 1
@@ -468,7 +468,7 @@ def test_11_end_to_end_chat_with_product_rag_and_suggested_products(chat_db_sess
 def test_12_guardrails_strips_raw_html_img_onerror():
     """Kiểm tra thắt chặt HTML: xóa <img onerror=...> và <svg onload=...> nhưng giữ Markdown."""
     raw = (
-        'Xem **HoangShop** [tại đây](/products/1) '
+        'Xem **Cửa hàng** [tại đây](/products/1) '
         '<img src="x" onerror="alert(1)">'
         "<svg onload=alert(2)></svg>"
     )
@@ -476,7 +476,7 @@ def test_12_guardrails_strips_raw_html_img_onerror():
     assert "<img" not in cleaned
     assert "<svg" not in cleaned
     assert "onerror" not in cleaned
-    assert "**HoangShop**" in cleaned
+    assert "**Cửa hàng**" in cleaned
     assert "[tại đây](/products/1)" in cleaned
 
 

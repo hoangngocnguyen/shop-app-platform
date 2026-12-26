@@ -19,10 +19,11 @@ import { ROUTES, USER_PAGE_TITLES } from "@/constants/routes";
 import { useAuthStore } from "@/features/auth/stores/useAuthStore";
 import { useCartStore } from "@/features/cart/stores";
 import { useProductStore } from "@/features/products/stores";
+import Image from "next/image";
 
 const isValidImageUrl = (url: string): boolean =>
   /^(https?:\/\/|\/|data:image\/|blob:)/i.test(url);
-const subscribeToHydration = () => () => {};
+const subscribeToHydration = () => () => { };
 const getClientSnapshot = () => true;
 const getServerSnapshot = () => false;
 
@@ -109,9 +110,16 @@ export default function Header() {
         <div className="flex shrink-0 items-center gap-6">
           <Link
             href={ROUTES.HOME}
-            className="text-xl font-black tracking-tight text-[#002b49] transition-opacity hover:opacity-90 sm:text-2xl"
+            className="flex items-center transition-opacity hover:opacity-90"
           >
-            HOANGSHOP
+            <Image
+              src="/logo.png"
+              alt="Shop4U"
+              width={220}
+              height={56}
+              priority
+              className="h-12 w-auto object-contain sm:h-14"
+            />
           </Link>
 
           <nav
@@ -121,22 +129,20 @@ export default function Header() {
             <Link
               href={ROUTES.HOME}
               aria-current={isProductsActive ? "page" : undefined}
-              className={`rounded-lg px-3 py-1.5 text-sm transition-colors ${
-                isProductsActive
-                  ? "bg-primary-light font-semibold text-primary"
-                  : "font-medium text-text-sub hover:bg-surface-hover hover:text-text-main"
-              }`}
+              className={`rounded-lg px-3 py-1.5 text-sm transition-colors ${isProductsActive
+                ? "bg-primary-light font-semibold text-primary"
+                : "font-medium text-text-sub hover:bg-surface-hover hover:text-text-main"
+                }`}
             >
               Sản phẩm
             </Link>
             <Link
               href={ROUTES.POSTS.ROOT}
               aria-current={isPostsActive ? "page" : undefined}
-              className={`rounded-lg px-3 py-1.5 text-sm transition-colors ${
-                isPostsActive
-                  ? "bg-primary-light font-semibold text-primary"
-                  : "font-medium text-text-sub hover:bg-surface-hover hover:text-text-main"
-              }`}
+              className={`rounded-lg px-3 py-1.5 text-sm transition-colors ${isPostsActive
+                ? "bg-primary-light font-semibold text-primary"
+                : "font-medium text-text-sub hover:bg-surface-hover hover:text-text-main"
+                }`}
             >
               Bài viết
             </Link>
@@ -210,9 +216,8 @@ export default function Header() {
                   )}
                 </div>
                 <ChevronDown
-                  className={`h-3.5 w-3.5 text-text-sub transition-transform duration-150 ${
-                    isUserMenuOpen ? "rotate-180" : ""
-                  }`}
+                  className={`h-3.5 w-3.5 text-text-sub transition-transform duration-150 ${isUserMenuOpen ? "rotate-180" : ""
+                    }`}
                   aria-hidden="true"
                 />
               </button>
@@ -238,7 +243,7 @@ export default function Header() {
                     )}
                   </div>
 
-                  {isShipper && (
+                  {(isShipper || isAdmin) && (
                     <Link
                       href={ROUTES.SHIPPER.ORDERS}
                       onClick={() => setIsUserMenuOpen(false)}

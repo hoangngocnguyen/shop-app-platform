@@ -100,7 +100,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({ onClose }) => {
           </div>
           <div className="min-w-0">
             <h2 className="truncate text-sm font-bold leading-tight">
-              Trợ lý AI HoangShop
+              Trợ lý AI Shop4U
             </h2>
             <p className="flex items-center gap-1.5 text-[11px] opacity-90">
               <span className="inline-block size-2 rounded-full bg-emerald-300" />

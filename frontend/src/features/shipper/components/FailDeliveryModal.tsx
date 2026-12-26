@@ -88,7 +88,7 @@ export function FailDeliveryModal({
           </button>
         </div>
 
-        <div className="flex-1 space-y-4 overflow-y-auto p-5 sm:p-6">
+        <div className="flex-1 space-y-3 overflow-y-auto p-4 sm:p-5">
           <div
             className={`flex items-start gap-2.5 rounded-2xl border p-3.5 text-xs ${
               isFinalAttempt
@@ -126,7 +126,7 @@ export function FailDeliveryModal({
                 return (
                   <label
                     key={option.value}
-                    className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-3.5 transition ${
+                    className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 transition ${
                       selected
                         ? 'border-rose-400 bg-rose-50/70 ring-2 ring-rose-200'
                         : 'border-surface-border bg-white hover:border-rose-200 hover:bg-surface-bg'
@@ -179,7 +179,7 @@ export function FailDeliveryModal({
             emptyTitle="Đính kèm ảnh minh chứng (không bắt buộc)"
             disabled={submitting}
             clearLabel="Xóa ảnh"
-            previewHeightClass="h-44"
+            previewHeightClass="h-36"
             onFileChange={setFile}
             onValidationError={setError}
           />
@@ -196,7 +196,7 @@ export function FailDeliveryModal({
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className="h-12 rounded-xl border border-surface-border bg-white px-5 text-sm font-semibold text-text-sub transition hover:bg-surface-hover disabled:opacity-50 sm:h-11"
+            className="h-10 rounded-lg border border-surface-border bg-white px-4 text-sm font-semibold text-text-sub transition hover:bg-surface-hover disabled:opacity-50"
           >
             Hủy
           </button>
@@ -204,7 +204,7 @@ export function FailDeliveryModal({
             type="button"
             onClick={() => void handleSubmit()}
             disabled={!reasonCode || submitting}
-            className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-rose-600 px-5 text-sm font-semibold text-white shadow-xs transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50 sm:h-11"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-rose-600 px-4 text-sm font-semibold text-white shadow-xs transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <XCircle aria-hidden="true" className="size-4" />
             {submitting ? 'Đang gửi báo cáo...' : 'Xác nhận giao thất bại'}

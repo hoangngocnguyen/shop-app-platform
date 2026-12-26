@@ -94,7 +94,7 @@ export function RegisterForm() {
           Tạo tài khoản
         </h2>
         <p className="mt-1.5 text-sm text-text-sub">
-          Đăng ký để bắt đầu trải nghiệm HoangShop
+          Đăng ký để bắt đầu trải nghiệm Shop4U
         </p>
       </div>
 

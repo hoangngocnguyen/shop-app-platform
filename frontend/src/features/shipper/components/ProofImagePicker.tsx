@@ -238,7 +238,7 @@ export function ProofImagePicker({
             <button
               type="button"
               onClick={closeCamera}
-              className="inline-flex h-11 items-center justify-center rounded-xl border border-surface-border bg-white px-3 text-sm font-semibold text-text-sub transition hover:bg-surface-hover"
+              className="inline-flex h-10 items-center justify-center rounded-lg border border-surface-border bg-white px-3 text-sm font-semibold text-text-sub transition hover:bg-surface-hover"
             >
               Đóng camera
             </button>
@@ -246,7 +246,7 @@ export function ProofImagePicker({
               type="button"
               onClick={capturePhoto}
               disabled={!cameraStream || cameraLoading}
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-primary px-3 text-sm font-semibold text-primary-contrast transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-contrast transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Camera aria-hidden="true" className="size-4" />
               Chụp ảnh
@@ -254,7 +254,7 @@ export function ProofImagePicker({
           </div>
         </div>
       ) : !preview ? (
-        <div className="rounded-2xl border border-dashed border-surface-border bg-surface-bg p-4 sm:p-5">
+        <div className="rounded-xl border border-dashed border-surface-border bg-surface-bg p-3.5 sm:p-4">
           <div className="flex items-start gap-3">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-light text-primary">
               <ImagePlus aria-hidden="true" className="size-5" />
@@ -269,7 +269,7 @@ export function ProofImagePicker({
               type="button"
               onClick={() => void openCamera()}
               disabled={disabled}
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-contrast shadow-brand-sm transition hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring-brand disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-3.5 text-sm font-semibold text-primary-contrast shadow-brand-sm transition hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring-brand disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Camera aria-hidden="true" className="size-4" />
               Chụp ảnh
@@ -278,7 +278,7 @@ export function ProofImagePicker({
               type="button"
               onClick={() => galleryInputRef.current?.click()}
               disabled={disabled}
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-surface-border bg-white px-4 text-sm font-semibold text-text-main transition hover:border-primary/40 hover:bg-primary-light/50 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring-brand disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-surface-border bg-white px-3.5 text-sm font-semibold text-text-main transition hover:border-primary/40 hover:bg-primary-light/50 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring-brand disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Upload aria-hidden="true" className="size-4" />
               Chọn ảnh từ thiết bị
