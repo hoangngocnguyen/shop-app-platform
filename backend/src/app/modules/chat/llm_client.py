@@ -14,25 +14,42 @@ logger = logging.getLogger(__name__)
 GEMINI_API_BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
 
 _shared_http_client: httpx.AsyncClient | None = None
+_shared_http_client_loop: asyncio.AbstractEventLoop | None = None
 
 
 def _get_shared_http_client(timeout_seconds: float) -> httpx.AsyncClient:
     """Tái sử dụng connection pool HTTPS thay vì mở lại TCP/TLS handshake mỗi request."""
-    global _shared_http_client
+    global _shared_http_client, _shared_http_client_loop
+    loop = asyncio.get_running_loop()
+    if _shared_http_client is not None and _shared_http_client_loop is not loop:
+        # HTTP connections belong to the event loop that created them. A TestClient
+        # without lifespan can leave a pool behind after its request loop exits.
+        old_client, old_loop = _shared_http_client, _shared_http_client_loop
+        _shared_http_client = None
+        _shared_http_client_loop = None
+        if old_loop is not None and old_loop.is_running() and not old_client.is_closed:
+            asyncio.run_coroutine_threadsafe(old_client.aclose(), old_loop)
     if _shared_http_client is None or _shared_http_client.is_closed:
         _shared_http_client = httpx.AsyncClient(
             timeout=timeout_seconds,
             limits=httpx.Limits(max_keepalive_connections=20, max_connections=50),
         )
+        _shared_http_client_loop = loop
     return _shared_http_client
 
 
 async def close_shared_http_client() -> None:
     """Đóng connection pool dùng chung khi ứng dụng tắt."""
-    global _shared_http_client
-    if _shared_http_client is not None and not _shared_http_client.is_closed:
-        await _shared_http_client.aclose()
+    global _shared_http_client, _shared_http_client_loop
+    client, owner_loop = _shared_http_client, _shared_http_client_loop
     _shared_http_client = None
+    _shared_http_client_loop = None
+    if client is None or client.is_closed:
+        return
+    if owner_loop is asyncio.get_running_loop() or owner_loop is None:
+        await client.aclose()
+    elif owner_loop.is_running():
+        await asyncio.wrap_future(asyncio.run_coroutine_threadsafe(client.aclose(), owner_loop))
 
 
 class GeminiClient:
