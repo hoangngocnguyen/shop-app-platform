@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from src.app.api.v1.router import api_v1_router
+from src.app.core.config import settings
 from src.app.core.exceptions import register_exception_handlers
 from src.app.core.redis import reset_redis_client
 from src.app.modules.chat.llm_client import close_shared_http_client
@@ -45,7 +46,7 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_origins=settings.cors_origin_list,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
@@ -60,3 +61,8 @@ register_exception_handlers(app)
 @app.get("/")
 def root():
     return {"message": "Shop App API"}
+
+
+@app.get("/health")
+def health_check():
+    return {"status": "ok"}

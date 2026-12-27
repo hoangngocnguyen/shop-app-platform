@@ -51,8 +51,19 @@ class Settings(BaseSettings):
     SMTP_FROM_EMAIL: str = Field(default="")
     SMTP_TLS: bool = Field(default=True)
 
-    # Frontend Application
+    # Frontend Application & CORS
     FRONTEND_URL: str = Field(default="http://localhost:3000")
+    CORS_ORIGINS: str = Field(default="")
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
+        candidates = [self.FRONTEND_URL, *self.CORS_ORIGINS.split(",")]
+        for raw in candidates:
+            cleaned = raw.strip().rstrip("/")
+            if cleaned and cleaned not in origins:
+                origins.append(cleaned)
+        return origins
 
     # Redis & Flash Sale
     REDIS_URL: str = Field(default="redis://localhost:6379/0")

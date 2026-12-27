@@ -37,6 +37,25 @@ def test_root_endpoint():
     assert res.status_code == 200
     assert res.json() == {"message": "Shop App API"}
 
+    res_health = client.get("/health")
+    assert res_health.status_code == 200
+    assert res_health.json() == {"status": "ok"}
+
+
+def test_cors_origin_list_merges_frontend_and_extra_origins():
+    from src.app.core.config import Settings
+
+    s = Settings(
+        FRONTEND_URL="https://shop-app.vercel.app/",
+        CORS_ORIGINS="https://preview.vercel.app, http://localhost:3000",
+    )
+    assert s.cors_origin_list == [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "https://shop-app.vercel.app",
+        "https://preview.vercel.app",
+    ]
+
 
 def test_lifespan_with_scheduler_enabled_and_disabled(monkeypatch):
     async def _run_lifespan():
