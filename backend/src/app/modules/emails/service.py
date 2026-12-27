@@ -1,5 +1,7 @@
 import logging
 import smtplib
+from datetime import datetime
+from decimal import Decimal
 from email.header import Header
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
@@ -12,8 +14,27 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from src.app.core.config import settings
 from src.app.modules.emails.schema import EmailItemSummary
+from src.app.modules.orders.enums.order_enums import PaymentMethod
 
 logger = logging.getLogger(__name__)
+
+PAYMENT_METHOD_LABELS = {
+    PaymentMethod.BANK_TRANSFER.value: "Chuyển khoản ngân hàng (VietQR)",
+    PaymentMethod.COD.value: "Thanh toán khi nhận hàng (COD)",
+    PaymentMethod.VNPAY.value: "VNPAY",
+}
+
+
+def payment_method_label(value: Any) -> str:
+    return PAYMENT_METHOD_LABELS.get(str(getattr(value, "value", value)), "Chưa xác định")
+
+
+def format_money(value: Any) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, (int, float, Decimal)):
+        return f"{value:,.0f}"
+    return str(value)
 
 
 class GmailSmtpEmailSender:
@@ -31,15 +52,18 @@ class GmailSmtpEmailSender:
             loader=FileSystemLoader(self.templates_dir),
             autoescape=select_autoescape(["html", "xml"]),
         )
+        self.jinja_env.filters["payment_method_label"] = payment_method_label
+        self.jinja_env.filters["money"] = format_money
 
     def _render_template(self, template_name: str, context: dict[str, Any]) -> str:
         """Render nội dung HTML từ file template."""
         template = self.jinja_env.get_template(template_name)
         # Đưa các biến mặc định vào context
         full_context = {
-            "brand_name": settings.SMTP_FROM_NAME,
             "frontend_url": settings.FRONTEND_URL,
             **context,
+            "brand_name": settings.email_brand_name,
+            "current_year": datetime.now().year,
         }
         return template.render(**full_context)
 
@@ -57,7 +81,7 @@ class GmailSmtpEmailSender:
         smtp_user = (settings.SMTP_USER or "").strip()
         smtp_password = (settings.SMTP_PASSWORD or "").strip()
         from_email = (settings.SMTP_FROM_EMAIL or smtp_user).strip()
-        from_name = settings.SMTP_FROM_NAME or "Shop App Platform"
+        from_name = settings.email_brand_name
 
         # Nếu chưa cấu hình thông tin SMTP, ghi log cảnh báo và không ném lỗi
         if not smtp_user or not smtp_password:
@@ -132,7 +156,7 @@ class GmailSmtpEmailSender:
         background_tasks: BackgroundTasks | None = None,
     ) -> bool:
         """Render template và gửi email (chạy ngầm nếu có background_tasks)."""
-        html_content = self._render_template(template_name, context)
+        html_content = self._render_template(template_name, {**context, "subject": subject})
 
         if background_tasks:
             background_tasks.add_task(
@@ -157,7 +181,7 @@ class GmailSmtpEmailSender:
         background_tasks: BackgroundTasks | None = None,
     ) -> bool:
         """Gửi email khôi phục mật khẩu."""
-        subject = f"[{settings.SMTP_FROM_NAME}] Hướng dẫn đặt lại mật khẩu tài khoản"
+        subject = f"[{settings.email_brand_name}] Hướng dẫn đặt lại mật khẩu tài khoản"
         context = {
             "subject": subject,
             "customer_name": customer_name,
@@ -180,7 +204,7 @@ class GmailSmtpEmailSender:
         background_tasks: BackgroundTasks | None = None,
     ) -> bool:
         """Gửi email cảnh báo sau khi mật khẩu đã được thay đổi."""
-        subject = f"[{settings.SMTP_FROM_NAME}] Mật khẩu tài khoản vừa được thay đổi"
+        subject = f"[{settings.email_brand_name}] Mật khẩu tài khoản vừa được thay đổi"
         return self.send_email(
             to_email=to_email,
             subject=subject,
@@ -206,7 +230,7 @@ class GmailSmtpEmailSender:
         background_tasks: BackgroundTasks | None = None,
     ) -> bool:
         """Gửi email xác nhận đặt hàng kèm link thanh toán VNPAY (nếu có)."""
-        subject = f"[{settings.SMTP_FROM_NAME}] Xác nhận đơn hàng thành công #{order_code}"
+        subject = f"[{settings.email_brand_name}] Xác nhận đơn hàng thành công #{order_code}"
         context = {
             "subject": subject,
             "customer_name": customer_name,
@@ -236,7 +260,7 @@ class GmailSmtpEmailSender:
         background_tasks: BackgroundTasks | None = None,
     ) -> bool:
         """Gửi email thông báo đơn hàng đang được vận chuyển."""
-        subject = f"[{settings.SMTP_FROM_NAME}] Đơn hàng #{order_code} đang trên đường giao tới bạn"
+        subject = f"[{settings.email_brand_name}] Đơn hàng #{order_code} đang trên đường giao tới bạn"
         context = {
             "subject": subject,
             "customer_name": customer_name,
@@ -265,7 +289,7 @@ class GmailSmtpEmailSender:
         background_tasks: BackgroundTasks | None = None,
     ) -> bool:
         """Gửi email thông báo đơn hàng đã giao thành công."""
-        subject = f"[{settings.SMTP_FROM_NAME}] Đơn hàng #{order_code} đã được giao thành công"
+        subject = f"[{settings.email_brand_name}] Đơn hàng #{order_code} đã được giao thành công"
         context = {
             "subject": subject,
             "customer_name": customer_name,
@@ -293,7 +317,7 @@ class GmailSmtpEmailSender:
         background_tasks: BackgroundTasks | None = None,
     ) -> bool:
         """Gửi email thông báo hủy đơn hàng kèm lý do."""
-        subject = f"[{settings.SMTP_FROM_NAME}] Thông báo hủy đơn hàng #{order_code}"
+        subject = f"[{settings.email_brand_name}] Thông báo hủy đơn hàng #{order_code}"
         context = {
             "subject": subject,
             "customer_name": customer_name,
@@ -320,7 +344,7 @@ class GmailSmtpEmailSender:
     ) -> bool:
         """Gửi email thông báo tài khoản bị khóa hoặc được kích hoạt lại."""
         status_text = "tạm khóa" if is_locked else "kích hoạt lại"
-        subject = f"[{settings.SMTP_FROM_NAME}] Thông báo tài khoản của bạn đã được {status_text}"
+        subject = f"[{settings.email_brand_name}] Thông báo tài khoản của bạn đã được {status_text}"
         context = {
             "subject": subject,
             "customer_name": customer_name,

@@ -43,9 +43,7 @@ export function OrderDetailModal({
             title={order ? `Đơn hàng ${order.order_id}` : "Chi tiết đơn hàng"}
             maxWidth="2xl"
         >
-            <div className="max-h-[70vh] overflow-y-auto pr-1">
-                <OrderHistoryExpandPanel order={order} loading={loading} />
-            </div>
+            <OrderHistoryExpandPanel order={order} loading={loading} />
 
             {order && (canPay && onPay || canCancel && onCancel || canComplete && onComplete) && (
                 <div className="mt-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 border-t border-surface-border pt-4">

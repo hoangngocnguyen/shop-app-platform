@@ -55,9 +55,9 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
 }) => {
   const hasActiveFilters = Boolean(
     search.trim() ||
-      stockStatus !== "all" ||
-      categoryId !== null ||
-      sortBy !== "id_desc",
+    stockStatus !== "all" ||
+    categoryId !== null ||
+    sortBy !== "id_desc",
   );
 
   return (
@@ -175,11 +175,10 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
             onClick={() => onViewModeChange("table")}
             title="Hiển thị dạng bảng"
             aria-label="Hiển thị dạng bảng"
-            className={`cursor-pointer rounded-lg p-1.5 transition ${
-              viewMode === "table"
+            className={`cursor-pointer rounded-lg p-1.5 transition ${viewMode === "table"
                 ? "bg-primary-light text-primary"
                 : "text-text-muted hover:text-text-main"
-            }`}
+              }`}
           >
             <List className="size-4" aria-hidden="true" />
           </button>
@@ -188,11 +187,10 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
             onClick={() => onViewModeChange("grid")}
             title="Hiển thị dạng lưới"
             aria-label="Hiển thị dạng lưới"
-            className={`cursor-pointer rounded-lg p-1.5 transition ${
-              viewMode === "grid"
+            className={`cursor-pointer rounded-lg p-1.5 transition ${viewMode === "grid"
                 ? "bg-primary-light text-primary"
                 : "text-text-muted hover:text-text-main"
-            }`}
+              }`}
           >
             <LayoutGrid className="size-4" aria-hidden="true" />
           </button>
@@ -225,8 +223,8 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
             aria-label="Đồng bộ dữ liệu sản phẩm sang AI Chatbot"
             className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-primary/30 bg-primary-light px-3.5 text-sm font-semibold text-primary transition hover:bg-primary/15 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <Sparkles
-              className={`size-4 shrink-0 ${isSyncingAi ? "animate-pulse" : ""}`}
+            <RefreshCw
+              className={`size-4 shrink-0 ${isSyncingAi ? "animate-spin" : ""}`}
               aria-hidden="true"
             />
             <span>{isSyncingAi ? "Đang đồng bộ AI..." : "Đồng bộ AI"}</span>

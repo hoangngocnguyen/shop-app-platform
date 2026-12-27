@@ -1,0 +1,24 @@
+{% from "_theme.html" import colors %}
+{% if items %}
+<h2 style="margin:4px 0 12px;font-size:16px;line-height:1.5;color:{{ colors.text }};">Chi tiết sản phẩm</h2>
+<table class="table-items" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:14px;line-height:1.6;margin-bottom:20px;">
+  <thead>
+    <tr>
+      <th scope="col" width="60%" align="left" bgcolor="{{ colors.background }}" style="width:60%;padding:10px 8px;text-align:left;background-color:{{ colors.background }};color:{{ colors.muted }};border-bottom:1px solid {{ colors.border }};">Sản phẩm</th>
+      <th scope="col" width="40%" align="right" bgcolor="{{ colors.background }}" style="width:40%;padding:10px 8px;text-align:right;background-color:{{ colors.background }};color:{{ colors.muted }};border-bottom:1px solid {{ colors.border }};">Thành tiền</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for item in items %}
+    <tr>
+      <td valign="top" style="padding:12px 8px;vertical-align:top;border-bottom:1px solid {{ colors.border }};color:{{ colors.text }};overflow-wrap:anywhere;word-wrap:break-word;word-break:break-word;">
+        <strong>{{ item.product_name }}</strong>
+        {% if item.variant_info %}<div style="margin-top:4px;font-size:13px;color:{{ colors.muted }};">{{ item.variant_info }}</div>{% endif %}
+        <div style="margin-top:4px;font-size:13px;color:{{ colors.muted }};">{{ item.quantity }} × {{ item.unit_price | money }} đ</div>
+      </td>
+      <td align="right" valign="top" style="padding:12px 8px;vertical-align:top;text-align:right;font-weight:600;border-bottom:1px solid {{ colors.border }};color:{{ colors.brand }};overflow-wrap:anywhere;word-wrap:break-word;word-break:break-word;">{{ item.subtotal | money }} đ</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}

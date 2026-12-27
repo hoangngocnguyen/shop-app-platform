@@ -228,7 +228,7 @@ function SepayPaymentContent() {
     const transferFields = [
         { key: "bank", label: "Ngân hàng", value: qrData.bank_code, copyable: false },
         { key: "account_number", label: "Số tài khoản", value: qrData.account_number, copyable: true },
-        { key: "account_name", label: "Chủ tài khoản", value: qrData.account_name || "—", copyable: false },
+        { key: "account_name", label: "Chủ tài khoản", value: qrData.account_name || "-", copyable: false },
         {
             key: "amount",
             label: "Số tiền",
@@ -240,27 +240,29 @@ function SepayPaymentContent() {
     ];
 
     return (
-        <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:py-10">
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:py-10">
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary-light text-primary">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary-light text-primary">
                         <QrCode className="h-6 w-6" />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                         <h1 className="text-xl font-bold text-text-main sm:text-2xl">
                             Thanh toán SePay VietQR
                         </h1>
-                        <p className="text-xs text-text-sub sm:text-sm">
-                            Đơn hàng <span className="font-mono font-semibold text-text-main">{orderId}</span> — Quét mã bằng ứng dụng ngân hàng để thanh toán
+                        <p className="mt-0.5 text-xs text-text-sub sm:text-sm">
+                            Đơn hàng{" "}
+                            <span className="font-mono font-semibold text-text-main">{orderId}</span>{" "}
+                            - Quét mã bằng ứng dụng ngân hàng để thanh toán
                         </p>
                     </div>
                 </div>
 
                 <Link
                     href="/user/orders"
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-surface-border bg-surface-card px-3.5 py-2 text-xs font-medium text-text-main transition hover:bg-surface-hover sm:text-sm"
+                    className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-surface-border bg-surface-card px-3.5 py-2 text-xs font-medium text-text-main transition hover:bg-surface-hover sm:text-sm"
                 >
-                    <ArrowLeft className="h-4 w-4" />
+                    <ArrowLeft className="h-4 w-4 shrink-0" />
                     <span>Lịch sử đơn hàng</span>
                 </Link>
             </div>
@@ -289,35 +291,34 @@ function SepayPaymentContent() {
                             type="button"
                             disabled={isRefreshing}
                             onClick={() => void handleRefreshSession()}
-                            className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-contrast transition hover:bg-primary-hover disabled:opacity-50"
+                            className="inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-contrast transition hover:bg-primary-hover disabled:opacity-50"
                         >
-                            <RefreshCw className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`} />
+                            <RefreshCw className={`h-4 w-4 shrink-0 ${isRefreshing ? "animate-spin" : ""}`} />
                             <span>{isRefreshing ? "Đang làm mới..." : "Làm mới mã QR"}</span>
                         </button>
                         <Link
                             href="/user/orders"
-                            className="inline-flex items-center justify-center rounded-xl border border-surface-border bg-surface-card px-5 py-2.5 text-sm font-medium text-text-main transition hover:bg-surface-hover"
+                            className="inline-flex items-center justify-center whitespace-nowrap rounded-xl border border-surface-border bg-surface-card px-5 py-2.5 text-sm font-medium text-text-main transition hover:bg-surface-hover"
                         >
                             Để sau, về Lịch sử đơn hàng
                         </Link>
                     </div>
                 </div>
             ) : (
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+                <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
                     {/* Cột trái: Mã QR & Đếm ngược */}
-                    <section className="flex flex-col items-center justify-center rounded-2xl border border-surface-border bg-surface-card p-6 shadow-brand-sm lg:col-span-6">
+                    <section className="flex flex-col items-center justify-center rounded-2xl border border-surface-border bg-surface-card p-6 shadow-brand-sm lg:col-span-5">
                         <div
-                            className={`mb-4 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold ${
-                                remainingSeconds <= 60
+                            className={`mb-5 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold ${remainingSeconds <= 60
                                     ? "bg-status-warning-bg text-status-warning"
                                     : "bg-primary-light text-primary"
-                            }`}
+                                }`}
                         >
-                            <Clock className="h-3.5 w-3.5" />
+                            <Clock className="h-3.5 w-3.5 shrink-0" />
                             <span>Thời gian còn lại: {formatCountdown(remainingSeconds)}</span>
                         </div>
 
-                        <div className="rounded-2xl border border-surface-border bg-white p-4 shadow-xs">
+                        <div className="rounded-2xl border border-surface-border bg-white p-3 shadow-xs">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
                                 src={qrData.qr_url}
@@ -326,52 +327,73 @@ function SepayPaymentContent() {
                             />
                         </div>
 
-                        <div className="mt-4 flex items-center gap-2 text-xs font-medium text-primary sm:text-sm">
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                            <span>Đang chờ hệ thống xác nhận chuyển khoản tự động...</span>
+                        <div className="mt-5 flex items-center justify-center gap-2 text-center text-xs font-medium text-primary sm:text-sm">
+                            <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+                            <span>Đang chờ xác nhận chuyển khoản tự động...</span>
                         </div>
                     </section>
 
                     {/* Cột phải: Thông tin chuyển khoản thủ công & Hướng dẫn */}
-                    <section className="flex flex-col justify-between gap-5 rounded-2xl border border-surface-border bg-surface-card p-6 shadow-brand-sm lg:col-span-6">
+                    <section className="flex flex-col justify-between gap-5 rounded-2xl border border-surface-border bg-surface-card p-6 shadow-brand-sm lg:col-span-7">
                         <div>
                             <h2 className="text-base font-bold text-text-main">
                                 Thông tin chuyển khoản
                             </h2>
-                            <p className="mt-1 text-xs text-text-sub">
-                                Nếu không quét được mã QR, bạn có thể chuyển khoản thủ công theo đúng thông tin bên dưới:
+                            <p className="mt-1 text-xs text-text-sub sm:text-sm">
+                                Nếu không quét được mã QR, vui lòng chuyển khoản thủ công theo đúng thông tin bên dưới:
                             </p>
 
-                            <div className="mt-4 space-y-3 rounded-xl border border-surface-border bg-surface-bg/60 p-4">
-                                {transferFields.map((item) => (
-                                    <div key={item.key} className="flex items-center justify-between gap-3 text-sm">
-                                        <span className="shrink-0 text-text-muted">{item.label}</span>
-                                        <div className="flex min-w-0 items-center gap-1.5">
-                                            <span className="truncate font-semibold text-text-main">
-                                                {item.value}
+                            <div className="mt-4 divide-y divide-surface-border/70 rounded-xl border border-surface-border bg-surface-bg/60 px-4">
+                                {transferFields.map((item) => {
+                                    const isContent = item.key === "content";
+                                    return (
+                                        <div
+                                            key={item.key}
+                                            className={`flex gap-3 py-3 text-sm ${isContent
+                                                    ? "flex-col items-start gap-1 sm:flex-row sm:items-center sm:justify-between"
+                                                    : "items-center justify-between"
+                                                }`}
+                                        >
+                                            <span className="shrink-0 text-text-muted">
+                                                {item.label}
                                             </span>
-                                            {item.copyable && (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleCopy(item.key, item.copyValue ?? item.value)}
-                                                    aria-label={`Sao chép ${item.label}`}
-                                                    className="shrink-0 cursor-pointer rounded-md p-1.5 text-primary transition hover:bg-primary-light"
+                                            <div className="flex w-full min-w-0 items-center justify-end gap-2 sm:w-auto">
+                                                <span
+                                                    className={`font-semibold text-text-main ${isContent
+                                                            ? "break-all font-mono text-primary"
+                                                            : "text-right"
+                                                        }`}
                                                 >
-                                                    {copiedField === item.key ? (
-                                                        <Check className="h-4 w-4" />
-                                                    ) : (
-                                                        <Copy className="h-4 w-4" />
-                                                    )}
-                                                </button>
-                                            )}
+                                                    {item.value}
+                                                </span>
+                                                {item.copyable && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            handleCopy(
+                                                                item.key,
+                                                                item.copyValue ?? item.value,
+                                                            )
+                                                        }
+                                                        aria-label={`Sao chép ${item.label}`}
+                                                        className="shrink-0 cursor-pointer rounded-md p-1.5 text-primary transition hover:bg-primary-light"
+                                                    >
+                                                        {copiedField === item.key ? (
+                                                            <Check className="h-4 w-4" />
+                                                        ) : (
+                                                            <Copy className="h-4 w-4" />
+                                                        )}
+                                                    </button>
+                                                )}
+                                            </div>
                                         </div>
-                                    </div>
-                                ))}
+                                    );
+                                })}
                             </div>
                         </div>
 
                         <div className="space-y-3">
-                            <div className="flex items-start gap-2.5 rounded-xl border border-primary/20 bg-primary-light/40 p-3.5 text-xs text-text-sub">
+                            <div className="flex items-start gap-2.5 rounded-xl border border-primary/20 bg-primary-light/40 p-3.5 text-xs text-text-sub sm:text-sm">
                                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                                 <p className="leading-relaxed">
                                     Vui lòng giữ nguyên <strong>nội dung chuyển khoản</strong> và{" "}
@@ -379,19 +401,19 @@ function SepayPaymentContent() {
                                 </p>
                             </div>
 
-                            <div className="flex flex-col gap-2 sm:flex-row">
+                            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                                 <button
                                     type="button"
                                     disabled={isRefreshing}
                                     onClick={() => void handleRefreshSession()}
-                                    className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-surface-border bg-surface-card px-4 py-2.5 text-sm font-medium text-text-main transition hover:bg-surface-hover disabled:opacity-50"
+                                    className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-surface-border bg-surface-card px-4 text-sm font-medium text-text-main transition hover:bg-surface-hover disabled:opacity-50"
                                 >
-                                    <RefreshCw className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`} />
-                                    <span>Kiểm tra / Làm mới QR</span>
+                                    <RefreshCw className={`h-4 w-4 shrink-0 ${isRefreshing ? "animate-spin" : ""}`} />
+                                    <span>{isRefreshing ? "Đang làm mới..." : "Làm mới mã QR"}</span>
                                 </button>
                                 <Link
                                     href="/user/orders"
-                                    className="inline-flex flex-1 items-center justify-center rounded-xl bg-surface-hover px-4 py-2.5 text-sm font-medium text-text-main transition hover:bg-surface-border/40"
+                                    className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-xl bg-surface-hover px-4 text-sm font-medium text-text-main transition hover:bg-surface-border/40"
                                 >
                                     Thanh toán sau
                                 </Link>

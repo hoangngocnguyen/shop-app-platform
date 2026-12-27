@@ -47,15 +47,15 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/45 p-4 backdrop-blur-[2px] sm:p-6"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-hidden bg-black/45 p-4 backdrop-blur-[2px] sm:p-6"
       onClick={onClose}
     >
       <div
-        className={`relative my-4 w-full ${maxWidthStyles} overflow-hidden rounded-[28px] border border-surface-border bg-surface-card shadow-[0_24px_80px_rgba(15,23,42,0.18)] animate-in fade-in duration-200`}
+        className={`relative my-4 flex max-h-[calc(100dvh-4rem)] w-full flex-col ${maxWidthStyles} overflow-hidden rounded-[28px] border border-surface-border bg-surface-card shadow-[0_24px_80px_rgba(15,23,42,0.18)] animate-in fade-in duration-200 sm:max-h-[calc(100dvh-5rem)]`}
         onClick={(e) => e.stopPropagation()}
       >
         {title && (
-          <div className="flex items-center justify-between border-b border-surface-border bg-surface-bg/70 px-5 py-4 sm:px-6">
+          <div className="flex shrink-0 items-center justify-between border-b border-surface-border bg-surface-bg/70 px-5 py-4 sm:px-6">
             <h3 className="text-base font-bold tracking-tight text-text-main sm:text-lg">{title}</h3>
             <button
               type="button"
@@ -66,7 +66,7 @@ export function Modal({
             </button>
           </div>
         )}
-        <div className="max-h-[80vh] overflow-y-auto p-4 sm:p-6">{children}</div>
+        <div className="min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6">{children}</div>
       </div>
     </div>
   );

@@ -117,7 +117,7 @@ export function OrderHistoryCard({
                                 <button
                                     type="button"
                                     onClick={(event) => { event.stopPropagation(); onToggle(order.order_id); }}
-                                    className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-primary hover:text-primary-hover transition-colors"
+                                    className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-primary cursor-pointer hover:text-primary-hover transition-colors"
                                 >
                                     {expanded ? "Thu gọn" : `+${extraItemsCount} sản phẩm khác`}
                                 </button>

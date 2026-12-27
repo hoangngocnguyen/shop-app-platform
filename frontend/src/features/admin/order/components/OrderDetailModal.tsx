@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { useAdminOrderStore } from "../stores";
+import { getPaymentMethodLabel } from "../utils/orderFormat";
 import { ORDER_STATUS } from "@/features/orders/types";
 import { AdminOrderReviewsPanel } from "@/features/reviews/components/AdminOrderReviewsPanel";
 import {
@@ -28,12 +29,6 @@ interface OrderDetailModalProps {
   onClose: () => void;
   onOpenCancelModal: (orderId: string) => void;
 }
-
-const PAYMENT_METHOD_LABEL: Record<string, string> = {
-  BANK_TRANSFER: "Chuyển khoản VietQR",
-  VNPAY: "Cổng VNPAY",
-  COD: "Thanh toán khi nhận hàng (COD)",
-};
 
 export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
   isOpen,
@@ -267,8 +262,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                     Tổng thanh toán
                   </span>
                   <span className="mt-0.5 block text-[11px] font-normal text-text-muted">
-                    {PAYMENT_METHOD_LABEL[order.payment_method] ??
-                      order.payment_method}
+                    {getPaymentMethodLabel(order.payment_method)}
                   </span>
                 </div>
                 <span className="text-base font-bold text-price sm:text-lg">

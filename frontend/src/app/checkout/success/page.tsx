@@ -25,14 +25,9 @@ import {
     PAYMENT_METHOD,
     PAYMENT_STATUS,
     type OrderDetailResponse,
-    type PaymentMethod,
 } from "@/features/orders/types";
 
-const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
-    [PAYMENT_METHOD.BANK_TRANSFER]: "Chuyển khoản VietQR (SePay)",
-    [PAYMENT_METHOD.VNPAY]: "Cổng thanh toán VNPAY",
-    [PAYMENT_METHOD.COD]: "Thanh toán khi nhận hàng (COD)",
-};
+import { getPaymentMethodLabel } from "@/features/admin/order/utils/orderFormat";
 
 const PAYMENT_STATUS_BADGES: Record<string, { label: string; className: string }> = {
     [PAYMENT_STATUS.PAID]: {
@@ -170,7 +165,7 @@ function OrderSuccessContent() {
     const renderState = detail ?? buildFallbackOrderDetail(orderId);
 
     const paymentMethodLabel = useMemo(() => {
-        return PAYMENT_METHOD_LABELS[renderState.payment_method] ?? renderState.payment_method;
+        return getPaymentMethodLabel(renderState.payment_method);
     }, [renderState.payment_method]);
 
     const paymentBadge = useMemo(() => {

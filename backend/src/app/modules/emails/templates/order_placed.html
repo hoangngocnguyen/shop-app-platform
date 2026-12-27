@@ -1,59 +1,21 @@
 {% extends "base.html" %}
-
 {% block content %}
-<div class="greeting">Xin chào {{ customer_name | default("Quý khách") }},</div>
-
-<p>Cảm ơn bạn đã đặt hàng tại <strong>Shop App Platform</strong>! Đơn hàng của bạn đã được tiếp nhận thành công và đang được chuẩn bị để đóng gói.</p>
-
-<div class="card-box">
-  <div class="info-row">
-    <span class="info-label">Mã đơn hàng:</span>
-    <span class="info-value">#{{ order_code }}</span>
-  </div>
-  <div class="info-row">
-    <span class="info-label">Phương thức thanh toán:</span>
-    <span class="info-value">{{ payment_method }}</span>
-  </div>
-  <div class="info-row">
-    <span class="info-label">Tổng thanh toán:</span>
-    <span class="info-value" style="color: #dc2626; font-size: 16px;">{{ total_amount }} đ</span>
-  </div>
-</div>
-
-{% if payment_url %}
-<div style="text-align: center; margin: 24px 0; background-color: #ecfdf5; border: 1px dashed #0f766e; border-radius: 8px; padding: 18px;">
-  <p style="margin: 0 0 12px 0; font-weight: 600; color: #115e59;">Đơn hàng đang chờ thanh toán trực tuyến</p>
-  <p style="margin: 0 0 16px 0; font-size: 13px; color: #0f766e;">Vui lòng bấm nút bên dưới để chuyển tiếp tới cổng thanh toán VNPAY:</p>
-  <a href="{{ payment_url }}" class="btn" style="background-color: #0f766e;" target="_blank">Thanh toán VNPAY ngay</a>
-</div>
+{{ ui.greeting(customer_name) }}
+<p style="margin:0 0 16px;">Cảm ơn bạn đã đặt hàng tại <strong>{{ brand_name }}</strong>! Đơn hàng của bạn đã được tiếp nhận thành công.</p>
+{% call ui.card() %}
+  {% call ui.info_table() %}
+    {{ ui.info_row("Mã đơn hàng:", "#" ~ order_code) }}
+    {{ ui.info_row("Phương thức thanh toán:", payment_method | payment_method_label) }}
+    {{ ui.info_row("Tổng thanh toán:", (total_amount | money) ~ " đ", last=true, emphasis=true) }}
+  {% endcall %}
+{% endcall %}
+{% if payment_method == "VNPAY" and payment_url %}
+  {% call ui.card("brand") %}
+    <p style="margin:0 0 12px;font-weight:600;color:{{ colors.brand_dark }};">Thanh toán trực tuyến qua VNPAY</p>
+    <p style="margin:0 0 12px;font-size:14px;color:{{ colors.muted }};">Nếu chưa thanh toán, bạn có thể bấm nút bên dưới để tiếp tục thanh toán qua VNPAY.</p>
+    {{ ui.button(payment_url, "Thanh toán VNPAY ngay") }}
+  {% endcall %}
 {% endif %}
-
-<h3 style="font-size: 16px; margin: 24px 0 12px 0; color: #0f172a;">Chi tiết sản phẩm</h3>
-<table class="table-items">
-  <thead>
-    <tr>
-      <th>Sản phẩm</th>
-      <th style="text-align: center;">SL</th>
-      <th style="text-align: right;">Đơn giá</th>
-      <th style="text-align: right;">Thành tiền</th>
-    </tr>
-  </thead>
-  <tbody>
-    {% for item in items %}
-    <tr>
-      <td>
-        <strong>{{ item.product_name }}</strong>
-        {% if item.variant_info %}
-        <div style="font-size: 12px; color: #475569;">{{ item.variant_info }}</div>
-        {% endif %}
-      </td>
-      <td style="text-align: center;">{{ item.quantity }}</td>
-      <td style="text-align: right;">{{ "{:,.0f}".format(item.unit_price) if item.unit_price is number else item.unit_price }} đ</td>
-      <td style="text-align: right; font-weight: 600;">{{ "{:,.0f}".format(item.subtotal) if item.subtotal is number else item.subtotal }} đ</td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
-
-<p style="font-size: 14px; color: #475569;">Chúng tôi sẽ thông báo cho bạn ngay khi kiện hàng được bàn giao cho đối tác vận chuyển.</p>
+{% include "_order_items.html" %}
+<p style="margin:0;font-size:14px;color:{{ colors.muted }};">Chúng tôi sẽ thông báo cho bạn khi đơn hàng được bàn giao cho đơn vị vận chuyển.</p>
 {% endblock %}

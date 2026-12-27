@@ -28,6 +28,7 @@ import { confirm } from "@/common/stores/useConfirmStore";
 import { toast } from "@/common/stores/useToastStore";
 import { parseErrorMessage } from "@/lib/axios/parseError";
 import { Skeleton } from "@/components/ui";
+import { formatDateParts } from "@/common/utils";
 
 export default function UserProfilePage() {
   const { profile, isLoading, error, fetchProfile, deleteAvatar } = useProfileStore();
@@ -246,7 +247,9 @@ export default function UserProfilePage() {
                 <div className="min-w-0">
                   <span className="block text-xs text-text-sub">Ngày sinh</span>
                   <span className="mt-0.5 block text-sm font-semibold text-text-main">
-                    {profile?.date_of_birth || "Chưa cập nhật"}
+                    {profile?.date_of_birth
+                      ? formatDateParts(profile.date_of_birth).date
+                      : "Chưa cập nhật"}
                   </span>
                 </div>
               </div>
