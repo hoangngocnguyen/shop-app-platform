@@ -1,6 +1,7 @@
 from decimal import Decimal
 from typing import Any
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from src.app.core.config import settings
 
 
 class EmailItemSummary(BaseModel):
@@ -29,7 +30,7 @@ class TestEmailRequest(BaseModel):
 
     to_email: EmailStr = Field(..., description="Email nhận thư thử nghiệm", examples=["tester@example.com"])
     subject: str = Field(
-        default="[Shop App Platform] Kiểm tra kết nối gửi email thành công",
+        default_factory=lambda: f"[{settings.email_brand_name}] Kiểm tra kết nối gửi email thành công",
         description="Tiêu đề email",
     )
     content: str = Field(

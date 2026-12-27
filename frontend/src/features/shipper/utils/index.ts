@@ -37,21 +37,6 @@ export function formatShipperDateTime(value?: string | null): string | null {
   return `${time}, ${formattedDate}`;
 }
 
-export function formatPaymentMethodLabel(paymentMethod: string): string {
-  switch (paymentMethod.toUpperCase()) {
-    case 'COD':
-      return 'COD';
-    case 'VNPAY':
-      return 'VNPAY';
-    case 'BANK_TRANSFER':
-      return 'Chuyển khoản / SePay';
-    case 'SEPAY':
-      return 'SePay';
-    default:
-      return paymentMethod;
-  }
-}
-
 export function extractRouteKeyword(address: string): string | null {
   const parts = address
     .split(',')

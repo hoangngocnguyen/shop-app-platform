@@ -12,6 +12,7 @@ import {
     getStatusLabel,
 } from "@/features/orders/utils/orderStatus";
 import { OrderItemReviewAction } from "@/features/reviews/components/OrderItemReviewAction";
+import { getPaymentMethodLabel } from "@/features/admin/order/utils/orderFormat";
 
 interface OrderHistoryExpandPanelProps {
     order: OrderDetailResponse | null;
@@ -54,13 +55,6 @@ export function OrderHistoryExpandPanel({
     ]
         .filter(Boolean)
         .join(", ");
-
-    const paymentMethodLabel =
-        order.payment_method === "VNPAY"
-            ? "VNPAY"
-            : order.payment_method === "COD"
-              ? "COD (Nhận hàng trả tiền)"
-              : order.payment_method;
 
     const paymentTextColorClass = getPaymentStatusClass(order.payment_status)
         .split(" ")
@@ -155,7 +149,7 @@ export function OrderHistoryExpandPanel({
                         <div className="flex items-center justify-between gap-3 py-1.5">
                             <dt className="shrink-0 text-text-sub">Phương thức</dt>
                             <dd className="text-right font-medium text-text-main">
-                                {paymentMethodLabel}
+                                {getPaymentMethodLabel(order.payment_method)}
                             </dd>
                         </div>
                         <div className="flex items-center justify-between gap-3 py-1.5">

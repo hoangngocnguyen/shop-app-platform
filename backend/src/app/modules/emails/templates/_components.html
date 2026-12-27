@@ -1,0 +1,40 @@
+{% from "_theme.html" import colors %}
+
+{% macro greeting(name) -%}
+<p style="margin:0 0 16px;font-size:18px;line-height:1.5;font-weight:700;color:{{ colors.text }};overflow-wrap:break-word;word-wrap:break-word;">Xin chào {{ name | default("Quý khách", true) }},</p>
+{%- endmacro %}
+
+{% macro card(tone=none) -%}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;table-layout:fixed;border-collapse:collapse;">
+  <tr><td style="padding:8px 0 20px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="{{ colors.background }}" style="width:100%;table-layout:fixed;border-collapse:separate;background-color:{{ colors.background }};border:1px solid {{ colors.border }};border-radius:8px;{% if tone %}border-left:4px solid {{ colors[tone] }};{% endif %}">
+      <tr><td style="padding:12px;overflow-wrap:break-word;word-wrap:break-word;">{{ caller() }}</td></tr>
+    </table>
+  </td></tr>
+</table>
+{%- endmacro %}
+
+{% macro info_table() -%}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;table-layout:fixed;border-collapse:collapse;">
+{{ caller() }}
+</table>
+{%- endmacro %}
+
+{% macro info_row(label, value, last=false, tone=none, emphasis=false) -%}
+<tr>
+  <td width="40%" valign="top" style="width:40%;padding:8px 12px 8px 0;font-size:14px;line-height:1.6;color:{{ colors.muted }};overflow-wrap:break-word;word-wrap:break-word;{% if not last %}border-bottom:1px dashed {{ colors.border }};{% endif %}">{{ label }}</td>
+  <td width="60%" align="right" valign="top" style="width:60%;padding:8px 0;font-size:{% if emphasis %}16{% else %}14{% endif %}px;line-height:1.6;font-weight:600;text-align:right;color:{{ colors.brand if emphasis else colors.text }};overflow-wrap:anywhere;word-wrap:break-word;word-break:break-word;{% if not last %}border-bottom:1px dashed {{ colors.border }};{% endif %}">{% if tone %}<span style="background-color:{{ colors[tone ~ '_bg'] }};color:{{ colors[tone] }};font-size:13px;line-height:1.7;">{{ value }}</span>{% else %}{{ value }}{% endif %}</td>
+</tr>
+{%- endmacro %}
+
+{% macro button(url, label) -%}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;">
+  <tr><td align="center" style="padding:12px 0 24px;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;max-width:100%;">
+      <tr><td align="center" bgcolor="{{ colors.brand }}" style="background-color:{{ colors.brand }};border-radius:8px;mso-padding-alt:12px 20px;">
+        <a href="{{ url }}" target="_blank" style="display:inline-block;padding:12px 20px;border:1px solid {{ colors.brand }};border-radius:8px;color:{{ colors.surface }};font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:20px;font-weight:600;text-align:center;text-decoration:none;mso-padding-alt:0;">{{ label }}</a>
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+{%- endmacro %}

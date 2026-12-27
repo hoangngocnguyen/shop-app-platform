@@ -1,7 +1,7 @@
 import { Banknote, CheckCircle2, Clock } from 'lucide-react';
 import { formatPrice } from '@/lib/formatPrice';
 import { ShipperOrder } from '../types';
-import { formatPaymentMethodLabel } from '../utils';
+import { getPaymentMethodLabel } from '@/features/admin/order/utils/orderFormat';
 
 interface CodCollectionBadgeProps {
   order: ShipperOrder;
@@ -12,7 +12,7 @@ export function CodCollectionBadge({ order, compact = false }: CodCollectionBadg
   const paymentMethod = order.payment_method ?? '';
   const isCod = paymentMethod.toUpperCase() === 'COD';
   const isPaidOnline = !isCod && order.payment_status?.toUpperCase() === 'PAID';
-  const methodLabel = formatPaymentMethodLabel(paymentMethod);
+  const methodLabel = getPaymentMethodLabel(paymentMethod);
 
   if (isCod) {
     const isCollected = order.status === 'DELIVERED' || order.status === 'COMPLETED';

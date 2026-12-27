@@ -47,9 +47,15 @@ class Settings(BaseSettings):
     SMTP_PORT: int = Field(default=587)
     SMTP_USER: str = Field(default="")
     SMTP_PASSWORD: str = Field(default="")
-    SMTP_FROM_NAME: str = Field(default="Shop App Platform")
+    SMTP_FROM_NAME: str = Field(default="Shop4U")
     SMTP_FROM_EMAIL: str = Field(default="")
     SMTP_TLS: bool = Field(default=True)
+
+    @property
+    def email_brand_name(self) -> str:
+        return self.SMTP_FROM_NAME.strip() or str(
+            type(self).model_fields["SMTP_FROM_NAME"].default
+        )
 
     # Frontend Application & CORS
     FRONTEND_URL: str = Field(default="http://localhost:3000")

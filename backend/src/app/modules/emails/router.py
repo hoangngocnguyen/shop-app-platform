@@ -28,8 +28,8 @@ def test_send_email(
     email_sender.send_email(
         to_email=str(request.to_email),
         subject=request.subject,
-        template_name="base.html",
-        context={"content": f"<p>{request.content}</p>"},
+        template_name="test_email.html",
+        context={"content": request.content},
         background_tasks=background_tasks,
     )
     return success_response(
