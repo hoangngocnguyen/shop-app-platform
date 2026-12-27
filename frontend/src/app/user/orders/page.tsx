@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { AlertCircle, Loader2, PackageSearch, ShoppingBag } from "lucide-react";
 import { toast } from "@/common/stores/useToastStore";
 import { orderApi } from "@/features/orders/api";
@@ -16,6 +17,7 @@ import { paymentApi } from "@/features/payment/api";
 import { USER_PAGE_TITLES } from "@/constants/routes";
 
 export default function UserOrdersPage() {
+    const router = useRouter();
     const {
         activeStatus,
         setActiveStatus,
