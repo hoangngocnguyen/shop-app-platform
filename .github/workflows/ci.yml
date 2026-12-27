@@ -37,7 +37,7 @@ jobs:
           DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/shop_app_test
           SECRET_KEY: ci-test-secret-key-for-unit-tests-only
           SUPABASE_URL: https://placeholder.supabase.co
-        run: uv run pytest -q
+        run: uv run pytest --cov=src/app --cov-report=term-missing --cov-fail-under=60
 
   frontend-ci:
     name: Frontend Lint & Build
