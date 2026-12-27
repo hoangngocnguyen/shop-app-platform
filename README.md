@@ -1,5 +1,7 @@
 # Shop App Platform
 
+[![CI](https://github.com/hoangngocnguyen/shop-app-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/hoangngocnguyen/shop-app-platform/actions/workflows/ci.yml)
+
 > Nền tảng thương mại điện tử đa nền tảng được phát triển trong khuôn khổ học phần Phần mềm mã nguồn mở, Nhóm 2.
 
 Shop App Platform cung cấp trải nghiệm mua sắm trực tuyến và giao diện quản trị, với API backend riêng và frontend web. Repo hiện có backend FastAPI, frontend Next.js.
