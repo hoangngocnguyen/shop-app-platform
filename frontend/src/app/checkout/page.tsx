@@ -376,7 +376,7 @@ function CheckoutPageContent() {
                 {/* Back button & Breadcrumb */}
                 <div className="flex items-center justify-between gap-3">
                     <Link
-                        href="/user/cart"
+                        href="/cart"
                         className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-text-sub transition-colors hover:text-primary"
                     >
                         <ArrowLeft className="h-4 w-4" />

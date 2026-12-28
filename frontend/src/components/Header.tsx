@@ -14,11 +14,12 @@ import {
   ShieldCheck,
   Truck,
   Star,
+  X,
 } from "lucide-react";
 import { ROUTES, USER_PAGE_TITLES } from "@/constants/routes";
 import { useAuthStore } from "@/features/auth/stores/useAuthStore";
 import { useCartStore } from "@/features/cart/stores";
-import { useProductStore } from "@/features/products/stores";
+import { HeaderSearchBar } from "@/components/HeaderSearchBar";
 import Image from "next/image";
 
 const isValidImageUrl = (url: string): boolean =>
@@ -32,19 +33,13 @@ export default function Header() {
   const pathname = usePathname();
   const { user, isLoading: isAuthLoading, logout } = useAuthStore();
   const { cart, fetchCart } = useCartStore();
-  const { setFilter, filterParams } = useProductStore();
   const hasMounted = useSyncExternalStore(
     subscribeToHydration,
     getClientSnapshot,
     getServerSnapshot
   );
 
-  const [searchInput, setSearchInput] = useState(filterParams.search || "");
-  const [prevFilterSearch, setPrevFilterSearch] = useState(filterParams.search);
-  if (filterParams.search !== prevFilterSearch) {
-    setPrevFilterSearch(filterParams.search);
-    setSearchInput(filterParams.search || "");
-  }
+  const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
@@ -75,14 +70,6 @@ export default function Header() {
     };
   }, []);
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setFilter({ search: searchInput.trim() || undefined });
-    if (window.location.pathname !== "/") {
-      router.push("/");
-    }
-  };
-
   const handleLogout = () => {
     logout();
     setIsUserMenuOpen(false);
@@ -105,9 +92,9 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-surface-border bg-surface-card">
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6 lg:gap-8 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-7xl items-center gap-2.5 px-3.5 sm:gap-4 sm:px-6 lg:gap-8 lg:px-8">
         {/* Trái: Logo & Điều hướng chính */}
-        <div className="flex shrink-0 items-center gap-6">
+        <div className="flex shrink-0 items-center gap-4 lg:gap-6">
           <Link
             href={ROUTES.HOME}
             className="flex items-center transition-opacity hover:opacity-90"
@@ -118,7 +105,7 @@ export default function Header() {
               width={220}
               height={56}
               priority
-              className="h-12 w-auto object-contain sm:h-14"
+              className="h-9 w-auto object-contain sm:h-12 md:h-14"
             />
           </Link>
 
@@ -149,43 +136,45 @@ export default function Header() {
           </nav>
         </div>
 
-        {/* Giữa: Thanh tìm kiếm */}
-        <form
-          onSubmit={handleSearchSubmit}
-          className="flex h-10 max-w-xl flex-1 items-center overflow-hidden rounded-xl border border-surface-border bg-surface-bg transition-colors focus-within:border-primary"
-        >
-          <input
-            type="text"
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Tìm sản phẩm..."
-            className="h-full flex-1 bg-transparent px-3.5 text-sm text-text-main outline-none placeholder:text-text-muted"
-          />
-          <button
-            type="submit"
-            aria-label="Tìm kiếm sản phẩm"
-            className="flex h-full shrink-0 cursor-pointer items-center justify-center bg-primary px-4 text-primary-contrast transition-colors hover:bg-primary-hover"
-          >
-            <Search className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </form>
+        {/* Giữa: Thanh tìm kiếm (Desktop) + Panel tìm kiếm (Mobile) */}
+        <HeaderSearchBar
+          isMobileOpen={isMobileSearchOpen}
+          onMobileOpenChange={setIsMobileSearchOpen}
+        />
 
-        {/* Phải: Giỏ hàng & Tài khoản */}
-        <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
-          {/* Giỏ hàng */}
-          <Link
-            href={ROUTES.CART}
-            className="relative flex h-10 w-10 items-center justify-center rounded-full text-text-main transition-colors hover:bg-surface-hover hover:text-primary"
-            title={USER_PAGE_TITLES.CART}
-            aria-label={USER_PAGE_TITLES.CART}
+        {/* Phải: Nút Tìm kiếm (Mobile) + Giỏ hàng (chỉ khi đã đăng nhập) + Tài khoản */}
+        <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-3">
+          {/* Nút mở tìm kiếm trên Mobile */}
+          <button
+            type="button"
+            onClick={() => setIsMobileSearchOpen((prev) => !prev)}
+            aria-expanded={isMobileSearchOpen}
+            aria-label={isMobileSearchOpen ? "Đóng tìm kiếm" : "Tìm kiếm sản phẩm"}
+            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-text-main transition-colors hover:bg-surface-hover hover:text-primary md:hidden"
           >
-            <ShoppingCart className="h-5 w-5" aria-hidden="true" />
-            {cartCount > 0 && (
-              <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-status-error px-1 text-[10px] font-bold text-white">
-                {cartCount > 99 ? "99+" : cartCount}
-              </span>
+            {isMobileSearchOpen ? (
+              <X className="h-5 w-5" aria-hidden="true" />
+            ) : (
+              <Search className="h-5 w-5" aria-hidden="true" />
             )}
-          </Link>
+          </button>
+
+          {/* Giỏ hàng (chỉ hiển thị khi đã đăng nhập) */}
+          {authUiReady && user && (
+            <Link
+              href={ROUTES.CART}
+              className="relative flex h-10 w-10 items-center justify-center rounded-full text-text-main transition-colors hover:bg-surface-hover hover:text-primary"
+              title={USER_PAGE_TITLES.CART}
+              aria-label={USER_PAGE_TITLES.CART}
+            >
+              <ShoppingCart className="h-5 w-5" aria-hidden="true" />
+              {cartCount > 0 && (
+                <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-status-error px-1 text-[10px] font-bold text-white">
+                  {cartCount > 99 ? "99+" : cartCount}
+                </span>
+              )}
+            </Link>
+          )}
 
           {/* User Avatar Dropdown */}
           {!authUiReady ? (
@@ -310,16 +299,16 @@ export default function Header() {
               )}
             </div>
           ) : (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2">
               <Link
                 href={ROUTES.AUTH.LOGIN}
-                className="rounded-lg px-3 py-2 text-xs font-semibold text-text-main transition-colors hover:text-primary sm:text-sm"
+                className="whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold text-text-main transition-colors hover:text-primary sm:px-3 sm:py-2 sm:text-sm"
               >
                 Đăng nhập
               </Link>
               <Link
                 href={ROUTES.AUTH.REGISTER}
-                className="rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-primary-contrast transition-colors hover:bg-primary-hover sm:text-sm"
+                className="whitespace-nowrap rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-contrast transition-colors hover:bg-primary-hover sm:px-3.5 sm:py-2 sm:text-sm"
               >
                 Đăng ký
               </Link>
