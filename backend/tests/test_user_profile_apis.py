@@ -195,6 +195,15 @@ def test_update_my_profile_validation_errors(db_session):
     tomorrow = (datetime.now(UTC).date() + timedelta(days=1)).isoformat()
 
     with _client_for_user(db_session, user1) as client:
+        # Họ tên / số điện thoại bỏ trống hoặc null -> 400
+        for bad_name in (None, "   "):
+            res_name = client.patch("/api/v1/users/me", json={"name": bad_name})
+            assert res_name.status_code == 400
+
+        for bad_phone in (None, "", "   "):
+            res_empty_phone = client.patch("/api/v1/users/me", json={"phone": bad_phone})
+            assert res_empty_phone.status_code == 400
+
         # Số điện thoại sai định dạng (CustomException trong validator -> 400)
         for bad_phone in ("1234567890", "090123", "090123456a"):
             res_phone = client.patch("/api/v1/users/me", json={"phone": bad_phone})
