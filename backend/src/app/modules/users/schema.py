@@ -68,18 +68,27 @@ class UpdateUserRequest(BaseModel):
     phone: str | None = None
     date_of_birth: date | None = None
 
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, value: str | None) -> str:
+        if value is None or not value.strip():
+            raise CustomException(message="Họ và tên không được để trống")
+
+        return value.strip()
+
     @field_validator("phone")
     @classmethod
-    def validate_phone(cls, value: str | None) -> str | None:
-        if value is None:
-            return None
+    def validate_phone(cls, value: str | None) -> str:
+        if value is None or not value.strip():
+            raise CustomException(message="Số điện thoại không được để trống")
 
-        if not value.isdigit() or len(value) != 10 or not value.startswith("0"):
+        stripped = value.strip()
+        if not stripped.isdigit() or len(stripped) != 10 or not stripped.startswith("0"):
             raise CustomException(
                 message="Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng 0"
             )
 
-        return value
+        return stripped
 
     @field_validator("date_of_birth")
     @classmethod
