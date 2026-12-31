@@ -2,19 +2,39 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Mascot } from 'page-mascot';
 import { ROUTES } from '@/constants/routes';
 import { toast } from '@/common/stores/useToastStore';
 import { useAuthStore } from '@/features/auth/stores/useAuthStore';
+import {
+  buildLoginUrl,
+  clearPendingCartAction,
+  consumePendingCartAction,
+  resolvePostLoginRedirect,
+  sanitizeNextPath,
+} from '@/features/auth/utils/redirect';
+import {
+  hasPasswordWhitespace,
+  NO_WHITESPACE_PASSWORD_MESSAGE,
+  stripPasswordWhitespace,
+} from '@/features/auth/utils/password';
+import { useCartStore } from '@/features/cart/stores';
 import { createClient } from '@/lib/supabase/client';
 import { registerSchema, type RegisterFormValues } from '../schemas/auth-schema';
 
 export function RegisterForm() {
+  const searchParams = useSearchParams();
+  const nextPath = sanitizeNextPath(searchParams.get('next'));
+  const loginHref = buildLoginUrl(nextPath);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [whitespaceNotices, setWhitespaceNotices] = useState<{
+    password?: string;
+    confirmPassword?: string;
+  }>({});
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
@@ -32,6 +52,46 @@ export function RegisterForm() {
       email: '',
       password: '',
       confirmPassword: '',
+    },
+  });
+
+  const passwordRegister = register('password');
+  const confirmPasswordRegister = register('confirmPassword');
+
+  const getNoWhitespaceHandlers = (
+    field: 'password' | 'confirmPassword',
+    fieldRegister: ReturnType<typeof register<'password' | 'confirmPassword'>>,
+  ) => ({
+    onKeyDown: (event: React.KeyboardEvent<HTMLInputElement>) => {
+      if (hasPasswordWhitespace(event.key)) {
+        event.preventDefault();
+        setWhitespaceNotices((prev) => ({
+          ...prev,
+          [field]: NO_WHITESPACE_PASSWORD_MESSAGE,
+        }));
+      }
+    },
+    onPaste: (event: React.ClipboardEvent<HTMLInputElement>) => {
+      if (hasPasswordWhitespace(event.clipboardData.getData('text'))) {
+        setWhitespaceNotices((prev) => ({
+          ...prev,
+          [field]: NO_WHITESPACE_PASSWORD_MESSAGE,
+        }));
+      }
+    },
+    onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
+      if (hasPasswordWhitespace(event.target.value)) {
+        event.target.value = stripPasswordWhitespace(event.target.value);
+        setWhitespaceNotices((prev) => ({
+          ...prev,
+          [field]: NO_WHITESPACE_PASSWORD_MESSAGE,
+        }));
+      } else {
+        setWhitespaceNotices((prev) =>
+          prev[field] ? { ...prev, [field]: undefined } : prev,
+        );
+      }
+      void fieldRegister.onChange(event);
     },
   });
 
@@ -65,8 +125,35 @@ export function RegisterForm() {
         return;
       }
 
+      if (nextPath === ROUTES.CART) {
+        const pendingAction = consumePendingCartAction();
+        if (pendingAction) {
+          const updatedCart = await useCartStore.getState().addToCart({
+            product_id: pendingAction.productId,
+            quantity: pendingAction.quantity,
+          });
+          if (updatedCart) {
+            toast.success(
+              pendingAction.productName
+                ? `Đã thêm "${pendingAction.productName}" vào giỏ hàng!`
+                : 'Đã thêm sản phẩm vào giỏ hàng!',
+            );
+          } else {
+            toast.error(
+              useCartStore.getState().error || 'Không thể thêm sản phẩm vào giỏ hàng!',
+            );
+          }
+        }
+      } else {
+        clearPendingCartAction();
+      }
+
       toast.success('Tài khoản đã được tạo thành công.', 'Đăng ký thành công');
-      router.replace(ROUTES.USER.PROFILE);
+      router.replace(
+        nextPath
+          ? resolvePostLoginRedirect(user.role?.code, nextPath)
+          : ROUTES.USER.PROFILE,
+      );
       router.refresh();
     } catch (submitError) {
       setErrorMsg(
@@ -123,7 +210,7 @@ export function RegisterForm() {
           <div>
             {successMsg}{' '}
             <Link
-              href={ROUTES.AUTH.LOGIN}
+              href={loginHref}
               className="font-bold underline underline-offset-2 transition-colors hover:text-primary-hover"
             >
               Đăng nhập ngay
@@ -178,7 +265,8 @@ export function RegisterForm() {
               type={showPassword ? 'text' : 'password'}
               autoComplete="new-password"
               disabled={isSubmitting || Boolean(successMsg)}
-              {...register('password')}
+              {...passwordRegister}
+              {...getNoWhitespaceHandlers('password', passwordRegister)}
               placeholder="Ít nhất 6 ký tự"
               className={`w-full rounded-xl border bg-surface-bg/60 px-4 py-3 text-sm text-text-main placeholder-text-muted shadow-sm transition-all duration-200 outline-none hover:-translate-y-0.5 hover:shadow-md focus:-translate-y-0.5 focus:bg-surface-card focus:shadow-md focus:ring-4 disabled:opacity-60 ${
                 errors.password
@@ -204,6 +292,11 @@ export function RegisterForm() {
               )}
             </button>
           </div>
+          {whitespaceNotices.password && (
+            <p role="status" className="mt-1.5 text-xs font-medium text-status-warning">
+              {whitespaceNotices.password}
+            </p>
+          )}
           {errors.password && (
             <p className="mt-1.5 text-xs text-status-error font-medium">
               {errors.password.message}
@@ -225,7 +318,8 @@ export function RegisterForm() {
               type={showConfirmPassword ? 'text' : 'password'}
               autoComplete="new-password"
               disabled={isSubmitting || Boolean(successMsg)}
-              {...register('confirmPassword')}
+              {...confirmPasswordRegister}
+              {...getNoWhitespaceHandlers('confirmPassword', confirmPasswordRegister)}
               placeholder="Nhập lại mật khẩu"
               className={`w-full rounded-xl border bg-surface-bg/60 px-4 py-3 text-sm text-text-main placeholder-text-muted shadow-sm transition-all duration-200 outline-none hover:-translate-y-0.5 hover:shadow-md focus:-translate-y-0.5 focus:bg-surface-card focus:shadow-md focus:ring-4 disabled:opacity-60 ${
                 errors.confirmPassword
@@ -251,6 +345,11 @@ export function RegisterForm() {
               )}
             </button>
           </div>
+          {whitespaceNotices.confirmPassword && (
+            <p role="status" className="mt-1.5 text-xs font-medium text-status-warning">
+              {whitespaceNotices.confirmPassword}
+            </p>
+          )}
           {errors.confirmPassword && (
             <p className="mt-1.5 text-xs text-status-error font-medium">
               {errors.confirmPassword.message}
@@ -282,7 +381,7 @@ export function RegisterForm() {
       <p className="mt-8 text-center text-xs text-text-sub">
         Đã có tài khoản?{' '}
         <Link
-          href={ROUTES.AUTH.LOGIN}
+          href={loginHref}
           className="inline-block font-semibold text-accent transition-all duration-200 hover:-translate-y-0.5 hover:text-accent-hover hover:underline"
         >
           Đăng nhập ngay

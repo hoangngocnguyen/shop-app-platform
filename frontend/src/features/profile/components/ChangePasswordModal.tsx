@@ -8,6 +8,11 @@ import Link from "next/link";
 import { ROUTES } from "@/constants/routes";
 import { toast } from "@/common/stores/useToastStore";
 import { parseErrorMessage } from "@/lib/axios/parseError";
+import {
+  hasPasswordWhitespace,
+  NO_WHITESPACE_PASSWORD_MESSAGE,
+  stripPasswordWhitespace,
+} from "@/features/auth/utils/password";
 import { userApi } from "../api";
 import {
   changePasswordSchema,
@@ -27,6 +32,7 @@ const passwordFields = [
 
 export default function ChangePasswordModal({ isOpen, onClose }: ChangePasswordModalProps) {
   const [visibleFields, setVisibleFields] = useState<Record<string, boolean>>({});
+  const [whitespaceNotices, setWhitespaceNotices] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const {
     register,
@@ -46,12 +52,17 @@ export default function ChangePasswordModal({ isOpen, onClose }: ChangePasswordM
   useEffect(() => {
     if (isOpen) {
       reset({ current_password: "", new_password: "", confirm_password: "" });
-      setSubmitError(null);
-      setVisibleFields({});
     }
   }, [isOpen, reset]);
 
   if (!isOpen) return null;
+
+  const handleClose = () => {
+    setSubmitError(null);
+    setVisibleFields({});
+    setWhitespaceNotices({});
+    onClose();
+  };
 
   const onSubmit = async (values: ChangePasswordFormValues) => {
     setSubmitError(null);
@@ -62,7 +73,7 @@ export default function ChangePasswordModal({ isOpen, onClose }: ChangePasswordM
       });
       reset();
       toast.success("Mật khẩu đã được đổi thành công.");
-      onClose();
+      handleClose();
     } catch (error: unknown) {
       setSubmitError(
         parseErrorMessage(error, "Không thể đổi mật khẩu. Vui lòng thử lại sau."),
@@ -92,7 +103,7 @@ export default function ChangePasswordModal({ isOpen, onClose }: ChangePasswordM
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             disabled={isSubmitting}
             aria-label="Đóng cửa sổ đổi mật khẩu"
             className="rounded-xl p-2 text-text-muted transition-colors hover:bg-surface-hover hover:text-text-main disabled:opacity-50"
@@ -111,7 +122,9 @@ export default function ChangePasswordModal({ isOpen, onClose }: ChangePasswordM
 
           {passwordFields.map((field) => {
             const fieldError = errors[field.name]?.message;
+            const whitespaceNotice = whitespaceNotices[field.name];
             const isVisible = visibleFields[field.name] ?? false;
+            const fieldRegister = register(field.name);
             return (
               <div key={field.name}>
                 <div className="mb-1.5 flex items-center justify-between gap-3">
@@ -135,7 +148,39 @@ export default function ChangePasswordModal({ isOpen, onClose }: ChangePasswordM
                     autoComplete={field.autoComplete}
                     aria-invalid={Boolean(fieldError)}
                     aria-describedby={fieldError ? `${field.name}-error` : undefined}
-                    {...register(field.name)}
+                    {...fieldRegister}
+                    onKeyDown={(event) => {
+                      if (hasPasswordWhitespace(event.key)) {
+                        event.preventDefault();
+                        setWhitespaceNotices((current) => ({
+                          ...current,
+                          [field.name]: NO_WHITESPACE_PASSWORD_MESSAGE,
+                        }));
+                      }
+                    }}
+                    onPaste={(event) => {
+                      if (hasPasswordWhitespace(event.clipboardData.getData("text"))) {
+                        setWhitespaceNotices((current) => ({
+                          ...current,
+                          [field.name]: NO_WHITESPACE_PASSWORD_MESSAGE,
+                        }));
+                      }
+                    }}
+                    onChange={(event) => {
+                      if (hasPasswordWhitespace(event.target.value)) {
+                        event.target.value = stripPasswordWhitespace(event.target.value);
+                        setWhitespaceNotices((current) => ({
+                          ...current,
+                          [field.name]: NO_WHITESPACE_PASSWORD_MESSAGE,
+                        }));
+                      } else if (whitespaceNotice) {
+                        setWhitespaceNotices((current) => ({
+                          ...current,
+                          [field.name]: "",
+                        }));
+                      }
+                      void fieldRegister.onChange(event);
+                    }}
                     className={`w-full rounded-xl border bg-surface-bg px-4 py-3 pr-12 text-sm text-text-main outline-none transition focus:border-primary focus:ring-4 focus:ring-ring-brand/15 ${
                       fieldError ? "border-status-error" : "border-surface-border"
                     }`}
@@ -149,6 +194,11 @@ export default function ChangePasswordModal({ isOpen, onClose }: ChangePasswordM
                     {isVisible ? <EyeOff aria-hidden="true" className="h-4 w-4" /> : <Eye aria-hidden="true" className="h-4 w-4" />}
                   </button>
                 </div>
+                {whitespaceNotice && (
+                  <p role="status" className="mt-1.5 text-xs font-medium text-status-warning">
+                    {whitespaceNotice}
+                  </p>
+                )}
                 {fieldError && (
                   <p id={`${field.name}-error`} className="mt-1.5 text-xs font-medium text-status-error">
                     {fieldError}
@@ -163,7 +213,7 @@ export default function ChangePasswordModal({ isOpen, onClose }: ChangePasswordM
           <div className="flex justify-end gap-3 border-t border-surface-border pt-5">
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleClose}
               disabled={isSubmitting}
               className="rounded-xl border border-surface-border px-4 py-2.5 text-sm font-semibold text-text-sub transition hover:bg-surface-hover disabled:opacity-50"
             >

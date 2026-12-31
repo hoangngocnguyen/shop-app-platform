@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+  hasPasswordWhitespace,
+  NO_WHITESPACE_PASSWORD_MESSAGE,
+} from "../utils/password";
 
 /**
  * Zod Schema cho Form Đăng nhập.
@@ -11,7 +15,8 @@ export const loginSchema = z.object({
     .trim(),
   password: z
     .string()
-    .min(1, "Vui lòng nhập mật khẩu."),
+    .min(1, "Vui lòng nhập mật khẩu.")
+    .refine((val) => !hasPasswordWhitespace(val), NO_WHITESPACE_PASSWORD_MESSAGE),
 });
 
 export type LoginFormValues = z.infer<typeof loginSchema>;
@@ -28,10 +33,12 @@ export const registerSchema = z
       .trim(),
     password: z
       .string()
-      .min(6, "Mật khẩu phải có ít nhất 6 ký tự."),
+      .min(6, "Mật khẩu phải có ít nhất 6 ký tự.")
+      .refine((val) => !hasPasswordWhitespace(val), NO_WHITESPACE_PASSWORD_MESSAGE),
     confirmPassword: z
       .string()
-      .min(1, "Vui lòng xác nhận mật khẩu."),
+      .min(1, "Vui lòng xác nhận mật khẩu.")
+      .refine((val) => !hasPasswordWhitespace(val), NO_WHITESPACE_PASSWORD_MESSAGE),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "Mật khẩu xác nhận không trùng khớp.",
@@ -60,10 +67,12 @@ export const resetPasswordSchema = z
   .object({
     password: z
       .string()
-      .min(6, "Mật khẩu mới phải có ít nhất 6 ký tự."),
+      .min(6, "Mật khẩu mới phải có ít nhất 6 ký tự.")
+      .refine((val) => !hasPasswordWhitespace(val), NO_WHITESPACE_PASSWORD_MESSAGE),
     confirmPassword: z
       .string()
-      .min(1, "Vui lòng xác nhận lại mật khẩu mới."),
+      .min(1, "Vui lòng xác nhận lại mật khẩu mới.")
+      .refine((val) => !hasPasswordWhitespace(val), NO_WHITESPACE_PASSWORD_MESSAGE),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "Mật khẩu xác nhận không trùng khớp.",

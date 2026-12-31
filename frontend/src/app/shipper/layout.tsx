@@ -3,16 +3,18 @@
 import type { ReactNode } from 'react';
 import { useEffect } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { ArrowUpRight, LogOut, ShieldAlert, Store, Truck } from 'lucide-react';
 import { ROUTES } from '@/constants/routes';
 import { useAuthStore } from '@/features/auth/stores/useAuthStore';
+import { buildLoginUrl } from '@/features/auth/utils/redirect';
 import { getUserRoleLabel } from '@/features/admin/user/types';
 
 const ALLOWED_SHIPPER_ROLES = new Set(['SHIPPER', 'ADMIN']);
 
 export default function ShipperLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const user = useAuthStore((state) => state.user);
   const isLoading = useAuthStore((state) => state.isLoading);
   const logout = useAuthStore((state) => state.logout);
@@ -22,9 +24,9 @@ export default function ShipperLayout({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!isLoading && !user) {
-      router.replace(ROUTES.AUTH.LOGIN);
+      router.replace(buildLoginUrl(pathname));
     }
-  }, [isLoading, user, router]);
+  }, [isLoading, user, pathname, router]);
 
   const handleLogout = async () => {
     await logout();
