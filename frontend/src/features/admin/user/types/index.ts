@@ -124,3 +124,30 @@ export interface UserStatisticsQueryParams {
   status?: string;
   search?: string;
 }
+
+export interface ShipperAreaItem {
+  id: number;
+  shipper_id: string;
+  province_code: string;
+  province_name?: string | null;
+  ward_code: string;
+  ward_name?: string | null;
+  created_at: string;
+  active_shipping_count?: number;
+}
+
+export interface ShipperAreaInput {
+  province_code: string;
+  ward_code: string;
+}
+
+export interface ShipperAreaChangeRequest {
+  id: number;
+  shipper_id: string;
+  province_code: string;
+  province_name?: string | null;
+  ward_code: string;
+  ward_name?: string | null;
+  status: string;
+  requested_at: string;
+}

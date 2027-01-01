@@ -19,6 +19,8 @@ import { UserOrderHistoryTable } from "@/features/admin/user/components/UserOrde
 import { UserProfileCard } from "@/features/admin/user/components/UserProfileCard";
 import { UserRoleModal } from "@/features/admin/user/components/UserRoleModal";
 import { UserStatCards } from "@/features/admin/user/components/UserStatCards";
+import { ShipperAreasCard } from "@/features/admin/user/components/ShipperAreasCard";
+import { PendingShipperAreasCard } from "@/features/admin/user/components/PendingShipperAreasCard";
 import { OrderCancelModal, OrderDetailModal, useAdminOrderStore } from "@/features/admin";
 
 export default function UserDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -167,6 +169,10 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
           isLoading={isLoading}
         />
       </div>
+
+      {/* Phân tuyến khu vực giao hàng dành riêng cho Shipper */}
+      {data?.role === UserRole.SHIPPER && <ShipperAreasCard userId={userId} />}
+      {data?.role === UserRole.SHIPPER && <PendingShipperAreasCard />}
 
       {/* Khối Bảng Lịch sử Đơn hàng */}
       <UserOrderHistoryTable

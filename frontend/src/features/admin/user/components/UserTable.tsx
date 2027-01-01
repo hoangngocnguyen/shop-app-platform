@@ -4,11 +4,13 @@ import React from "react";
 import {
   Eye,
   Lock,
+  MapPin,
   Pencil,
   Trash2,
   Unlock,
   Users,
 } from "lucide-react";
+import Link from "next/link";
 import { Pagination } from "@/components/ui/Pagination";
 import { getUserRoleLabel, UserDetailResponse, UserRole, UserStatus } from "../types";
 
@@ -134,6 +136,17 @@ function UserActionButtons({
       >
         <Eye className="size-4" aria-hidden="true" />
       </button>
+
+      {user.role === UserRole.SHIPPER && (
+        <Link
+          href={`/admin/users/${user.userId}#shipper-areas`}
+          title="Phân tuyến khu vực giao hàng"
+          aria-label={`Phân tuyến khu vực cho ${user.email}`}
+          className="cursor-pointer rounded-lg p-2 text-primary transition hover:bg-primary-light"
+        >
+          <MapPin className="size-4" aria-hidden="true" />
+        </Link>
+      )}
 
       <button
         type="button"
