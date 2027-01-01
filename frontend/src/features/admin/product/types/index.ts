@@ -116,3 +116,10 @@ export interface BulkDeleteProductResponse {
     deleted_count: number;
     product_ids: number[];
 }
+
+export interface ProductStockStatsResponse {
+    total_products: number;
+    in_stock: number;
+    low_stock: number;
+    out_of_stock: number;
+}

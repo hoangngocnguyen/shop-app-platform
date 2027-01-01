@@ -13,12 +13,14 @@ import {
     BulkDeleteProductRequest,
     DeleteProductResponse,
     BulkDeleteProductResponse,
+    ProductStockStatsResponse,
 } from "../types";
 import { parseErrorMessage } from "@/lib/axios/parseError";
 
 interface ProductState {
     // State
     adminProducts: PaginatedProductResponse | null;
+    stockStats: ProductStockStatsResponse | null;
     publicProducts: PaginatedProductResponse | null;
     selectedProduct: ProductDetailResponse | null;
     relatedProducts: ProductResponse[];
@@ -39,6 +41,7 @@ interface ProductState {
 
     // Async Actions - Quản trị sản phẩm (Admin Services)
     fetchCategories: (force?: boolean) => Promise<CategoryResponse[] | null>;
+    fetchStockStats: () => Promise<ProductStockStatsResponse | null>;
     fetchAdminProducts: (params?: AdminProductQueryParams) => Promise<PaginatedProductResponse | null>;
     createProduct: (payload: ProductCreate, file?: File | null) => Promise<ProductResponse | null>;
     updateProduct: (
@@ -64,6 +67,7 @@ interface ProductState {
 
 const initialState = {
     adminProducts: null,
+    stockStats: null,
     publicProducts: null,
     selectedProduct: null,
     relatedProducts: [],
@@ -99,6 +103,17 @@ export const useProductStore = create<ProductState>((set, get) => ({
             const categories = await adminProductApi.getCategories();
             set({ categories });
             return categories;
+        } catch {
+            return null;
+        }
+    },
+
+    // Lấy thống kê tồn kho toàn hệ thống
+    fetchStockStats: async () => {
+        try {
+            const stockStats = await adminProductApi.getStockStats();
+            set({ stockStats });
+            return stockStats;
         } catch {
             return null;
         }
