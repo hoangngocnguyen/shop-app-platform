@@ -53,6 +53,53 @@ class UserRoleUpdateForm(BaseModel):
     role: UserRole = Field(..., description="Vai trò hệ thống mới")
 
 
+class ShipperAreaInput(BaseModel):
+    province_code: str = Field(..., min_length=1, max_length=20)
+    ward_code: str = Field(..., min_length=1, max_length=20)
+
+
+class ShipperAreaUpdateForm(BaseModel):
+    areas: list[ShipperAreaInput] = Field(
+        default_factory=list,
+        description="Danh sách khu vực (tỉnh/phường) phụ trách của shipper",
+    )
+
+
+class ShipperAreaChangeRequestResponse(BaseModel):
+    id: int
+    shipper_id: str
+    province_code: str
+    province_name: Optional[str] = None
+    ward_code: str
+    ward_name: Optional[str] = None
+    status: str
+    requested_at: datetime
+
+
+
+
+
+class ShipperAreaResponse(BaseModel):
+    id: int
+    shipper_id: str
+    province_code: str
+    province_name: Optional[str] = None
+    ward_code: str
+    ward_name: Optional[str] = None
+    created_at: datetime
+    active_shipping_count: int = 0
+
+
+class AdminDeliveryShipperResponse(BaseModel):
+    userId: str
+    name: Optional[str] = None
+    phone: Optional[str] = None
+    role: str
+    status: UserStatus
+    areas: list[ShipperAreaResponse] = Field(default_factory=list)
+    active_shipping_count: int = 0
+
+
 # ==========================================
 # Query Parameters Schema
 # ==========================================

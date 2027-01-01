@@ -245,6 +245,16 @@ def test_04_get_user_stats(admin_client):
     assert stats["blocked"] >= 1
 
 
+def test_fixed_admin_user_routes_are_not_captured_by_dynamic_route(admin_client):
+    shippers = admin_client.get("/api/v1/admin/users/shippers")
+    assert shippers.status_code == 200
+    assert shippers.json()["data"][0]["role"] == "SHIPPER"
+
+    pending = admin_client.get("/api/v1/admin/users/areas/pending")
+    assert pending.status_code == 200
+    assert isinstance(pending.json()["data"], list)
+
+
 def test_05_get_user_by_id(admin_client, db_session):
     """Kiểm tra lấy chi tiết người dùng và trường hợp 404."""
     user = db_session.query(User).filter(User.username == "cust_free").first()

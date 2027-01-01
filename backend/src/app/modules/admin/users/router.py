@@ -8,6 +8,10 @@ from src.app.core.deps import require_role
 from src.app.core.response import ApiResponse, success_response
 from src.app.modules.admin.users import service
 from src.app.modules.admin.users.schema import (
+    AdminDeliveryShipperResponse,
+    ShipperAreaChangeRequestResponse,
+    ShipperAreaResponse,
+    ShipperAreaUpdateForm,
     SortDirection,
     UserBlockForm,
     UserDetailResponse,
@@ -26,6 +30,17 @@ router = APIRouter(
     tags=["Admin - Quản lý người dùng"],
     dependencies=[Depends(require_role("ADMIN"))],
 )
+
+
+@router.get(
+    "/shippers",
+    response_model=ApiResponse[list[AdminDeliveryShipperResponse]],
+)
+def get_delivery_shippers(db: Session = Depends(get_db)):
+    return success_response(
+        data=service.get_delivery_shippers(db),
+        message="Lấy danh sách shipper giao hàng thành công",
+    )
 
 
 @router.get(
@@ -70,6 +85,17 @@ def get_users(
 def get_user_stats(db: Session = Depends(get_db)):
     stats = service.get_user_stats(db=db)
     return success_response(data=stats, message="Lấy số liệu người dùng thành công")
+
+
+@router.get(
+    "/areas/pending",
+    response_model=ApiResponse[list[ShipperAreaChangeRequestResponse]],
+)
+def list_pending_shipper_area_requests(db: Session = Depends(get_db)):
+    return success_response(
+        data=service.get_pending_shipper_area_requests(db),
+        message="Lấy danh sách khu vực chờ duyệt thành công",
+    )
 
 
 @router.get(
@@ -175,3 +201,82 @@ def delete_user(
 ):
     service.delete_user(db=db, user_id=userId)
     return success_response(data=None, message="Xóa tài khoản người dùng thành công")
+
+
+@router.get(
+    "/{userId}/areas",
+    response_model=ApiResponse[list[ShipperAreaResponse]],
+    status_code=status.HTTP_200_OK,
+    summary="Lấy danh sách khu vực phụ trách của shipper",
+)
+def get_shipper_areas(
+    userId: str,
+    db: Session = Depends(get_db),
+):
+    areas = service.get_shipper_areas(db=db, user_id=userId)
+    return success_response(
+        data=areas,
+        message="Lấy danh sách khu vực phụ trách của shipper thành công",
+    )
+
+
+@router.put(
+    "/{userId}/areas",
+    response_model=ApiResponse[list[ShipperAreaResponse]],
+    status_code=status.HTTP_200_OK,
+    summary="Cập nhật danh sách khu vực phụ trách của shipper",
+)
+def update_shipper_areas(
+    userId: str,
+    form: ShipperAreaUpdateForm,
+    db: Session = Depends(get_db),
+):
+    areas = service.replace_shipper_areas(db=db, user_id=userId, form=form)
+    return success_response(
+        data=areas,
+        message="Cập nhật khu vực phụ trách cho shipper thành công",
+    )
+
+
+@router.delete(
+    "/{userId}/areas/{areaId}",
+    response_model=ApiResponse[None],
+    status_code=status.HTTP_200_OK,
+    summary="Gỡ một khu vực phụ trách của shipper",
+)
+def remove_shipper_area(
+    userId: str,
+    areaId: int,
+    db: Session = Depends(get_db),
+):
+    service.delete_shipper_area(db=db, user_id=userId, area_id=areaId)
+    return success_response(
+        data=None,
+        message="Đã gỡ khu vực phụ trách của shipper",
+    )
+
+
+@router.post(
+    "/areas/requests/{request_id}/approve",
+    response_model=ApiResponse[list[ShipperAreaResponse]],
+)
+def approve_shipper_area_request(
+    request_id: int,
+    db: Session = Depends(get_db),
+):
+    return success_response(
+        data=service.approve_shipper_area_request(db, request_id),
+        message="Đã duyệt khu vực giao hàng",
+    )
+
+
+@router.post(
+    "/areas/requests/{request_id}/reject",
+    response_model=ApiResponse[None],
+)
+def reject_shipper_area_request(
+    request_id: int,
+    db: Session = Depends(get_db),
+):
+    service.reject_shipper_area_request(db, request_id)
+    return success_response(data=None, message="Đã từ chối yêu cầu khu vực")
