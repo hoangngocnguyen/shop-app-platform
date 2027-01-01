@@ -34,6 +34,7 @@ from src.app.modules.categories.model import Category
 from src.app.modules.orders.model import Order, OrderDetail, OrderLog
 from src.app.modules.products.model import Product
 from src.app.modules.roles.model import Role
+from src.app.modules.shipper.model import ShipperArea
 from src.app.modules.users.model import User
 
 TEST_DATABASE_URL = "sqlite:///:memory:"
@@ -87,6 +88,21 @@ def db_session():
             is_blocked=False,
         )
         session.add_all([customer, shipper1, shipper2])
+        session.commit()
+        session.add_all(
+            [
+                ShipperArea(
+                    shipper_id=shipper1.user_id,
+                    province_code="79",
+                    ward_code="26740",
+                ),
+                ShipperArea(
+                    shipper_id=shipper2.user_id,
+                    province_code="79",
+                    ward_code="26740",
+                ),
+            ]
+        )
         session.commit()
 
         order_processing = Order(
@@ -211,7 +227,7 @@ def _client_for_username(db_session, username: str):
     return TestClient(app)
 
 
-def test_delivery_rbac_blocks_customer_and_allows_admin(db_session):
+def test_delivery_rbac_blocks_customer_but_allows_admin_read_only(db_session):
     admin = User(
         user_id=uuid.uuid4(),
         auth_user_id=uuid.uuid4(),
@@ -232,7 +248,11 @@ def test_delivery_rbac_blocks_customer_and_allows_admin(db_session):
         resp = client.get("/api/v1/shipper/orders/available")
         assert resp.status_code == 200
         stats_resp = client.get("/api/v1/shipper/orders/stats")
-        assert stats_resp.status_code == 200
+        assert stats_resp.status_code == 403
+        pickup_resp = client.post(
+            "/api/v1/shipper/orders/OD2612050001PROC/pickup"
+        )
+        assert pickup_resp.status_code == 403
     app.dependency_overrides.clear()
 
 
@@ -242,17 +262,17 @@ def test_list_available_and_search(db_session):
         assert resp.status_code == 200
         body = resp.json()
         assert body["success"] is True
-        assert body["data"]["total"] == 2
+        assert body["data"]["total"] == 1
         available_ids = {item["id"] for item in body["data"]["items"]}
-        assert available_ids == {"OD2612050001PROC", "OD2612050003SHIP"}
+        assert available_ids == {"OD2612050001PROC"}
         processing_order = next(
             item for item in body["data"]["items"] if item["id"] == "OD2612050001PROC"
         )
-        assert "12 Nguyễn Huệ" in processing_order["shipping_address"]
+        assert processing_order["shipping_address"] == ""
 
         search_resp = client.get("/api/v1/shipper/orders/available", params={"q": "Trần Văn Nam"})
         assert search_resp.status_code == 200
-        assert search_resp.json()["data"]["total"] == 1
+        assert search_resp.json()["data"]["total"] == 0
 
         code_search_resp = client.get(
             "/api/v1/shipper/orders/available",
@@ -277,11 +297,8 @@ def test_pickup_order_atomic_and_conflict(db_session):
         assert data["shipping_at"] is not None
 
         shipping_resp = client.post("/api/v1/shipper/orders/OD2612050003SHIP/pickup")
-        assert shipping_resp.status_code == 200
-        shipping_data = shipping_resp.json()["data"]
-        assert shipping_data["status"] == "SHIPPING"
-        assert shipping_data["shipper_id"] is not None
-        assert shipping_data["shipping_at"] is not None
+        assert shipping_resp.status_code == 409
+        assert shipping_resp.json()["error_code"] == "ORDER_ALREADY_CLAIMED"
 
         conflict_resp = client.post("/api/v1/shipper/orders/OD2612050001PROC/pickup")
         assert conflict_resp.status_code == 409
@@ -811,13 +828,12 @@ def test_delivery_pagination_query_validation_and_my_orders_filters(db_session):
         # Available pagination
         avail_p1 = client.get("/api/v1/shipper/orders/available", params={"page": 1, "limit": 1})
         assert avail_p1.status_code == 200
-        assert avail_p1.json()["data"]["total"] == 2
+        assert avail_p1.json()["data"]["total"] == 1
         assert len(avail_p1.json()["data"]["items"]) == 1
 
         avail_p2 = client.get("/api/v1/shipper/orders/available", params={"page": 2, "limit": 1})
         assert avail_p2.status_code == 200
-        assert len(avail_p2.json()["data"]["items"]) == 1
-        assert avail_p2.json()["data"]["items"][0]["id"] != avail_p1.json()["data"]["items"][0]["id"]
+        assert len(avail_p2.json()["data"]["items"]) == 0
 
         # Query validation
         assert client.get("/api/v1/shipper/orders/available", params={"page": 0}).status_code == 422

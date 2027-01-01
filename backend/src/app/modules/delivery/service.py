@@ -4,10 +4,11 @@ from fastapi import UploadFile
 from sqlalchemy.orm import Session
 
 from src.app.modules.delivery.action_service import DeliveryActionService
-from src.app.modules.delivery.helpers import to_shipper_order_out
+from src.app.modules.delivery.helpers import get_shipper_areas, to_shipper_order_out
 from src.app.modules.delivery.query_service import DeliveryQueryService
 from src.app.modules.delivery.schemas import (
     DeliveryFailReason,
+    ShipperAreaOut,
     ShipperOrderOut,
     ShipperStatsOut,
 )
@@ -24,21 +25,37 @@ class DeliveryService:
         return DeliveryQueryService.get_stats(db, shipper_id)
 
     @staticmethod
+    def get_my_areas(db: Session, shipper_id: UUID) -> list[ShipperAreaOut]:
+        return get_shipper_areas(db, shipper_id)
+
+    @staticmethod
     def get_available_orders(
         db: Session,
         q: str | None,
         page: int,
         limit: int,
-    ) -> tuple[list[ShipperOrderOut], int]:
-        return DeliveryQueryService.get_available_orders(db, q, page, limit)
+        shipper_id: UUID | None = None,
+        enforce_area: bool = True,
+    ) -> tuple[list[ShipperOrderOut], int, bool]:
+        return DeliveryQueryService.get_available_orders(
+            db,
+            q,
+            page,
+            limit,
+            shipper_id=shipper_id,
+            enforce_area=enforce_area,
+        )
 
     @staticmethod
     def pickup_order(
         db: Session,
         order_id: str,
         shipper_id: UUID,
+        enforce_area: bool = True,
     ) -> ShipperOrderOut:
-        return DeliveryActionService.pickup_order(db, order_id, shipper_id)
+        return DeliveryActionService.pickup_order(
+            db, order_id, shipper_id, enforce_area=enforce_area
+        )
 
     @staticmethod
     def get_my_orders(

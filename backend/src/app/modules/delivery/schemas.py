@@ -37,6 +37,20 @@ class ShipperOrderItemOut(BaseModel):
     price: Decimal
 
 
+class ShipperAreaOut(BaseModel):
+    """Khu vực (tỉnh/phường) được phân công cho shipper."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    shipper_id: UUID
+    province_code: str
+    province_name: str | None = None
+    ward_code: str
+    ward_name: str | None = None
+    created_at: datetime
+
+
 class ShipperOrderOut(BaseModel):
     """DTO đơn hàng dành cho giao diện Shipper."""
 
@@ -48,6 +62,10 @@ class ShipperOrderOut(BaseModel):
     recipient_name: str
     recipient_phone: str
     shipping_address: str
+    shipping_province_code: str | None = None
+    shipping_province_name: str | None = None
+    shipping_ward_code: str | None = None
+    shipping_ward_name: str | None = None
     total_amount: Decimal
     payment_method: str
     payment_status: str | None = None
@@ -68,6 +86,7 @@ class PaginatedShipperOrders(BaseModel):
     total: int
     page: int
     limit: int
+    has_assigned_areas: bool = True
 
 
 class ShipperStatsOut(BaseModel):

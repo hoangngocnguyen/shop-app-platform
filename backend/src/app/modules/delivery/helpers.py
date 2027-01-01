@@ -1,22 +1,28 @@
 from collections.abc import Awaitable, Callable
 from decimal import Decimal
 from typing import Any
+from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from fastapi import UploadFile
 from sqlalchemy import or_, select, update
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from src.app.core.exceptions import (
     AppException,
     BadRequestException,
     NotFoundException,
 )
-from src.app.modules.delivery.schemas import ShipperOrderItemOut, ShipperOrderOut
+from src.app.modules.delivery.schemas import (
+    ShipperAreaOut,
+    ShipperOrderItemOut,
+    ShipperOrderOut,
+)
 from src.app.modules.media.cloudinary_folders import DELIVERY_PROOF
 from src.app.modules.orders.enums.order_enums import OrderStatus
 from src.app.modules.orders.model import Order, OrderDetail, OrderLog
 from src.app.modules.orders.order_utils import get_order_address
+from src.app.modules.shipper.model import ShipperArea
 
 ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
 MAX_IMAGE_SIZE = 5 * 1024 * 1024  # 5MB
@@ -89,7 +95,41 @@ async def upload_delivery_proof(
     return str(proof_url)
 
 
-def to_shipper_order_out(order: Order) -> ShipperOrderOut:
+def get_shipper_areas(db: Session, shipper_id: UUID) -> list[ShipperAreaOut]:
+    """Lấy danh sách khu vực (tỉnh/phường) đã phân công cho shipper."""
+    stmt = (
+        select(ShipperArea)
+        .options(joinedload(ShipperArea.province), joinedload(ShipperArea.ward))
+        .where(ShipperArea.shipper_id == shipper_id)
+        .order_by(ShipperArea.province_code.asc(), ShipperArea.ward_code.asc())
+    )
+    rows = list(db.scalars(stmt).all())
+    return [
+        ShipperAreaOut(
+            id=row.id,
+            shipper_id=row.shipper_id,
+            province_code=row.province_code,
+            province_name=row.province.name if row.province else None,
+            ward_code=row.ward_code,
+            ward_name=row.ward.name if row.ward else None,
+            created_at=row.created_at,
+        )
+        for row in rows
+    ]
+
+
+def get_shipper_area_pairs(db: Session, shipper_id: UUID) -> list[tuple[str, str]]:
+    """Lấy danh sách cặp (province_code, ward_code) shipper được phụ trách."""
+    stmt = select(ShipperArea.province_code, ShipperArea.ward_code).where(
+        ShipperArea.shipper_id == shipper_id
+    )
+    return [(str(prov), str(ward)) for prov, ward in db.execute(stmt).all()]
+
+
+def to_shipper_order_out(
+    order: Order,
+    include_customer_details: bool = True,
+) -> ShipperOrderOut:
     """Chuyển đổi ORM Order sang DTO cho Shipper kèm danh sách kiện hàng."""
     items: list[ShipperOrderItemOut] = []
     total_items = 0
@@ -117,9 +157,13 @@ def to_shipper_order_out(order: Order) -> ShipperOrderOut:
         id=order.order_id,
         order_code=order.order_id,
         status=order.status,
-        recipient_name=order.shipping_recipient_name,
-        recipient_phone=order.shipping_phone,
-        shipping_address=get_order_address(order),
+        recipient_name=order.shipping_recipient_name if include_customer_details else "",
+        recipient_phone=order.shipping_phone if include_customer_details else "",
+        shipping_address=get_order_address(order) if include_customer_details else "",
+        shipping_province_code=order.shipping_province_code,
+        shipping_province_name=order.shipping_province_name,
+        shipping_ward_code=order.shipping_ward_code,
+        shipping_ward_name=order.shipping_ward_name,
         total_amount=order.total,
         payment_method=order.payment_method,
         payment_status=order.payment_status,

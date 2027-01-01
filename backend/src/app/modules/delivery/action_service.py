@@ -3,7 +3,7 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import UploadFile
-from sqlalchemy import func, or_, update
+from sqlalchemy import func, or_, tuple_, update
 from sqlalchemy.orm import Session
 
 from src.app.core.exceptions import (
@@ -16,6 +16,7 @@ from src.app.modules.delivery.helpers import (
     UploadImageFn,
     commit_shipping_transition,
     get_order_with_items,
+    get_shipper_area_pairs,
     to_shipper_order_out,
     upload_delivery_proof,
     validate_proof_image,
@@ -61,22 +62,38 @@ class DeliveryActionService:
         db: Session,
         order_id: str,
         shipper_id: UUID,
+        enforce_area: bool = True,
     ) -> ShipperOrderOut:
-        """Nhận đơn nguyên tử chống race condition khi nhiều shipper bấm cùng lúc."""
+        """Nhận đơn nguyên tử (PROCESSING + chưa có shipper + đúng khu vực) chống race condition."""
+        area_pairs: list[tuple[str, str]] = []
+        if enforce_area:
+            area_pairs = get_shipper_area_pairs(db, shipper_id)
+            if not area_pairs:
+                raise ForbiddenException(
+                    message="Bạn chưa được gán khu vực phụ trách giao hàng. Vui lòng liên hệ quản trị viên.",
+                    error_code="SHIPPER_AREA_NOT_ASSIGNED",
+                )
+
+        where_clauses: list[Any] = [
+            Order.order_id == order_id,
+            Order.status == OrderStatus.PROCESSING.value,
+            or_(Order.shipper_id.is_(None), Order.shipper_id == shipper_id),
+            or_(
+                Order.payment_method == PaymentMethod.COD.value,
+                Order.payment_status == PaymentStatus.PAID.value,
+            ),
+        ]
+        if enforce_area:
+            where_clauses.append(
+                tuple_(Order.shipping_province_code, Order.shipping_ward_code).in_(
+                    area_pairs
+                )
+            )
+
         now_time = datetime.now(UTC)
         stmt = (
             update(Order)
-            .where(
-                Order.order_id == order_id,
-                Order.status.in_(
-                    [OrderStatus.PROCESSING.value, OrderStatus.SHIPPING.value]
-                ),
-                Order.shipper_id.is_(None),
-                or_(
-                    Order.payment_method == PaymentMethod.COD.value,
-                    Order.payment_status == PaymentStatus.PAID.value,
-                ),
-            )
+            .where(*where_clauses)
             .values(
                 status=OrderStatus.SHIPPING.value,
                 shipper_id=shipper_id,
@@ -90,8 +107,18 @@ class DeliveryActionService:
             if not order:
                 raise NotFoundException("Đơn hàng", order_id)
             if (
-                order.status
-                in {OrderStatus.PROCESSING.value, OrderStatus.SHIPPING.value}
+                enforce_area
+                and order.status == OrderStatus.PROCESSING.value
+                and order.shipper_id is None
+                and (order.shipping_province_code, order.shipping_ward_code)
+                not in set(area_pairs)
+            ):
+                raise ForbiddenException(
+                    message="Đơn hàng không thuộc khu vực phụ trách giao hàng của bạn.",
+                    error_code="AREA_NOT_ALLOWED",
+                )
+            if (
+                order.status == OrderStatus.PROCESSING.value
                 and order.shipper_id is None
                 and order.payment_method != PaymentMethod.COD.value
                 and order.payment_status != PaymentStatus.PAID.value

@@ -3,12 +3,13 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, tuple_
 from sqlalchemy.orm import Session
 
 from src.app.modules.delivery.helpers import (
     VIETNAM_TZ,
     build_order_search_filter,
+    get_shipper_area_pairs,
     order_with_items_options,
     to_shipper_order_out,
 )
@@ -62,6 +63,7 @@ class DeliveryQueryService:
             select(func.coalesce(func.sum(Order.total), 0)).where(
                 *delivered_today_filters,
                 Order.payment_method == PaymentMethod.COD.value,
+                Order.payment_status == PaymentStatus.PAID.value,
             )
         )
         cod_collected_today = Decimal(str(cod_sum or 0)).quantize(Decimal("0.01"))
@@ -78,18 +80,42 @@ class DeliveryQueryService:
         q: str | None,
         page: int,
         limit: int,
-    ) -> tuple[list[ShipperOrderOut], int]:
+        shipper_id: UUID | None = None,
+        enforce_area: bool = True,
+    ) -> tuple[list[ShipperOrderOut], int, bool]:
         filters: list[Any] = [
-            Order.status.in_(
-                [OrderStatus.PROCESSING.value, OrderStatus.SHIPPING.value]
-            ),
-            Order.shipper_id.is_(None),
+            Order.status == OrderStatus.PROCESSING.value,
             or_(
                 Order.payment_method == PaymentMethod.COD.value,
                 Order.payment_status == PaymentStatus.PAID.value,
             ),
         ]
+        if shipper_id is not None:
+            filters.append(
+                or_(Order.shipper_id.is_(None), Order.shipper_id == shipper_id)
+            )
+        else:
+            filters.append(Order.shipper_id.is_(None))
+
+        has_assigned_areas = True
+        if enforce_area and shipper_id is not None:
+            area_pairs = get_shipper_area_pairs(db, shipper_id)
+            if not area_pairs:
+                return [], 0, False
+            filters.append(
+                tuple_(Order.shipping_province_code, Order.shipping_ward_code).in_(
+                    area_pairs
+                )
+            )
+
         search_filter = build_order_search_filter(q)
+        if search_filter is not None:
+            keyword = q.strip().lstrip("#").strip() if q else ""
+            search_filter = or_(
+                Order.order_id.ilike(f"%{keyword}%"),
+                Order.shipping_ward_name.ilike(f"%{keyword}%"),
+                Order.shipping_province_name.ilike(f"%{keyword}%"),
+            )
         if search_filter is not None:
             filters.append(search_filter)
 
@@ -103,7 +129,10 @@ class DeliveryQueryService:
             .limit(limit)
         )
         items = list(db.scalars(stmt).all())
-        return [to_shipper_order_out(order) for order in items], total
+        return [
+            to_shipper_order_out(order, include_customer_details=False)
+            for order in items
+        ], total, has_assigned_areas
 
     @staticmethod
     def get_my_orders(
@@ -130,6 +159,7 @@ class DeliveryQueryService:
             filters.append(
                 Order.status.in_(
                     [
+                        OrderStatus.PROCESSING.value,
                         OrderStatus.SHIPPING.value,
                         OrderStatus.DELIVERED.value,
                         OrderStatus.COMPLETED.value,
