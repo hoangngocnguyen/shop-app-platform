@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -9,7 +9,6 @@ import {
   Copy,
   Pencil,
   Plus,
-  RefreshCw,
   Search,
   Trash2,
   X,
@@ -336,22 +335,6 @@ export default function FlashSaleCampaignListPage() {
               aria-hidden="true"
             />
           </div>
-
-          <div className="hidden h-5 w-px bg-surface-border sm:block" />
-
-          <button
-            type="button"
-            onClick={() => void load(page)}
-            disabled={loading}
-            title="Làm mới danh sách"
-            aria-label="Làm mới danh sách"
-            className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-surface-border bg-surface-card text-text-sub transition hover:bg-surface-hover hover:text-text-main disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <RefreshCw
-              className={`size-4 ${loading ? "animate-spin text-primary" : ""}`}
-              aria-hidden="true"
-            />
-          </button>
 
           <button
             type="button"

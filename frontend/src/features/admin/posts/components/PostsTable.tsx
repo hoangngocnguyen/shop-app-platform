@@ -248,12 +248,12 @@ export function PostsTable({
             <table className="w-full table-fixed divide-y divide-surface-border text-left text-sm">
               <thead className="bg-surface-bg text-xs font-semibold uppercase tracking-wider text-text-sub">
                 <tr>
-                  <th className="w-[38%] px-4 py-3.5">Bài viết</th>
-                  <th className="w-[15%] px-4 py-3.5">Chủ đề</th>
-                  <th className="w-[17%] px-4 py-3.5">Tác giả</th>
-                  <th className="w-[13%] px-4 py-3.5">Trạng thái</th>
-                  <th className="w-[9%] px-4 py-3.5">Ngày tạo</th>
-                  <th className="w-[168px] px-4 py-3.5 text-right">Thao tác</th>
+                  <th className="w-[34%] whitespace-nowrap px-4 py-3.5">Bài viết</th>
+                  <th className="w-[14%] whitespace-nowrap px-4 py-3.5">Chủ đề</th>
+                  <th className="w-[15%] whitespace-nowrap px-4 py-3.5">Tác giả</th>
+                  <th className="w-[14%] whitespace-nowrap px-4 py-3.5">Trạng thái</th>
+                  <th className="w-[11%] whitespace-nowrap px-4 py-3.5">Ngày tạo</th>
+                  <th className="w-[148px] whitespace-nowrap px-4 py-3.5 text-right">Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-surface-border">

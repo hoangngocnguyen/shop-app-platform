@@ -25,9 +25,11 @@ import { syncChatProducts } from "@/features/chat/api";
 export default function ProductManagementPage() {
   const {
     adminProducts,
+    stockStats,
     categories,
     isLoading,
     fetchAdminProducts,
+    fetchStockStats,
     fetchCategories,
     createProduct,
     updateProduct,
@@ -78,10 +80,11 @@ export default function ProductManagementPage() {
     }
   }, [isSyncingAi]);
 
-  // Fetch categories on mount
+  // Fetch categories & stock stats on mount
   useEffect(() => {
     fetchCategories();
-  }, [fetchCategories]);
+    fetchStockStats();
+  }, [fetchCategories, fetchStockStats]);
 
   // Load products when query parameters change
   const loadProducts = useCallback(() => {
@@ -93,7 +96,8 @@ export default function ProductManagementPage() {
       page,
       page_size: pageSize,
     });
-  }, [search, stockStatus, categoryId, sortBy, page, pageSize, fetchAdminProducts]);
+    fetchStockStats();
+  }, [search, stockStatus, categoryId, sortBy, page, pageSize, fetchAdminProducts, fetchStockStats]);
 
   useEffect(() => {
     loadProducts();
@@ -228,6 +232,7 @@ export default function ProductManagementPage() {
       {/* 1. Thống kê tồn kho nhanh */}
       <ProductStats
         data={adminProducts}
+        stockStats={stockStats}
         activeStockStatus={stockStatus}
         onSelectStockStatus={handleStockStatusChange}
       />
