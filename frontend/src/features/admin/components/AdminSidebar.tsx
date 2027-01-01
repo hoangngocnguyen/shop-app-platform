@@ -15,7 +15,6 @@ import {
   Store,
   ChevronLeft,
   ChevronRight,
-  Sparkles,
   ChartNoAxesCombined,
   Newspaper,
   Zap,
@@ -53,9 +52,8 @@ const NAV_ITEMS: AdminNavItem[] = [
   {
     id: "delivery",
     label: "Giao hàng",
-    href: ROUTES.SHIPPER.ORDERS,
+    href: ROUTES.ADMIN.DELIVERY,
     icon: Truck,
-    openInNewTab: true,
   },
   {
     id: "flash-sales",

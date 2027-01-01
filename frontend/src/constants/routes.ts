@@ -44,6 +44,7 @@ export const ROUTES = {
     BANNERS: '/admin/banners',
     POSTS: '/admin/posts',
     ORDERS: '/admin/orders',
+    DELIVERY: '/admin/delivery',
     FLASH_SALES: '/admin/flash-sale',
     STATISTICS: '/admin/statistics',
     USERS: '/admin/users',
