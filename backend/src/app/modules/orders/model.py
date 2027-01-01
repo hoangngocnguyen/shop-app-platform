@@ -9,6 +9,7 @@ from sqlalchemy import (
     Boolean,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     Numeric,
     String,
@@ -44,6 +45,14 @@ class Order(Base):
     """Model đại diện cho đơn hàng, lưu snapshot địa chỉ giao hàng tại thời điểm đặt hàng."""
 
     __tablename__ = "orders"
+    __table_args__ = (
+        Index(
+            "ix_orders_status_shipping_area",
+            "status",
+            "shipping_province_code",
+            "shipping_ward_code",
+        ),
+    )
 
     order_id: Mapped[str] = mapped_column(
         String(30),
