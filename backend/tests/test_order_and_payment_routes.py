@@ -325,27 +325,13 @@ def test_admin_order_routes_and_bulk_transitions(order_payment_db):
     assert res_detail.status_code == 200
     assert res_detail.json()["data"]["order_id"] == order_pending.order_id
 
-    # 2. Single transitions: PENDING -> CONFIRMED -> SHIPPING -> DELIVERED
+    # 2. Admin xác nhận PENDING -> PROCESSING; luồng giao do shipper thực hiện.
     res_confirm = client.patch(
         f"/api/v1/admin/orders/{order_pending.order_id}/confirm",
         json={"note": "Xác nhận đơn"},
     )
     assert res_confirm.status_code == 200
     assert res_confirm.json()["data"]["status"] == OrderStatus.PROCESSING.value
-
-    res_ship = client.patch(
-        f"/api/v1/admin/orders/{order_pending.order_id}/shipping",
-        json={"note": "Giao cho shipper"},
-    )
-    assert res_ship.status_code == 200
-    assert res_ship.json()["data"]["status"] == OrderStatus.SHIPPING.value
-
-    res_deliv = client.patch(
-        f"/api/v1/admin/orders/{order_pending.order_id}/delivered",
-        json={"note": "Giao thành công"},
-    )
-    assert res_deliv.status_code == 200
-    assert res_deliv.json()["data"]["status"] == OrderStatus.DELIVERED.value
 
     # 3. Bulk confirm + Admin cancel (restores stock)
     res_bulk = client.patch(
