@@ -51,8 +51,11 @@ export interface AdminOrderSummary {
     shipping_recipient_name: string;
     shipping_phone: string;
     shipping_address_line?: string;
-    shipping_ward_name?: string;
+    shipping_province_code?: string | null;
+    shipping_ward_code?: string | null;
+    shipping_ward_name?: string | null;
     shipping_province_name: string;
+    has_assigned_shipper?: boolean;
     user_id?: string;
     customer_id?: string;
     customer_name?: string | null;
@@ -136,6 +139,19 @@ export type AdminOrderSortBy =
 /**
  * Tham số query lọc và phân trang danh sách đơn hàng Admin
  */
+export interface UnassignedAreaItem {
+    province_code: string;
+    province_name: string;
+    ward_code: string;
+    ward_name: string;
+    order_count: number;
+}
+
+export interface UnassignedAreaAlert {
+    total_orders: number;
+    areas: UnassignedAreaItem[];
+}
+
 export interface AdminOrderQueryParams {
     page?: number;
     page_size?: number;
@@ -144,6 +160,7 @@ export interface AdminOrderQueryParams {
     payment_status?: PaymentStatus | null;
     search?: string | null;
     sort_by?: AdminOrderSortBy | string;
+    unassigned_area?: boolean;
 }
 
 /**

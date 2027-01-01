@@ -13,6 +13,7 @@ import type {
     OrderStatusCount,
     PaymentMethod,
     PaymentStatus,
+    UnassignedAreaAlert,
 } from "../types";
 import { parseErrorMessage } from "@/lib/axios/parseError";
 import { toast } from "@/common/stores/useToastStore";
@@ -27,6 +28,7 @@ interface AdminOrderState {
 
     // ---------- Thống kê Tabs & Danh mục lý do ----------
     statistics: OrderStatusCount[];
+    unassignedAreaAlert: UnassignedAreaAlert;
     cancellationReasons: CancellationReasonOption<AdminCancelReason>[];
 
     // ---------- Xem chi tiết đơn hàng ----------
@@ -39,6 +41,7 @@ interface AdminOrderState {
     selectedStatus: OrderStatus | "ALL";
     selectedPaymentMethod: PaymentMethod | "ALL";
     selectedPaymentStatus: PaymentStatus | "ALL";
+    unassignedAreaOnly: boolean;
     searchQuery: string;
     sortBy: AdminOrderSortBy;
 
@@ -52,6 +55,7 @@ interface AdminOrderState {
     setSelectedStatus: (status: OrderStatus | "ALL") => void;
     setSelectedPaymentMethod: (method: PaymentMethod | "ALL") => void;
     setSelectedPaymentStatus: (status: PaymentStatus | "ALL") => void;
+    setUnassignedAreaOnly: (enabled: boolean) => void;
     setSearchQuery: (query: string) => void;
     setSortBy: (sortBy: AdminOrderSortBy) => void;
     setPage: (page: number) => void;
@@ -66,19 +70,12 @@ interface AdminOrderState {
     // ---------- Async Actions ----------
     fetchOrders: () => Promise<void>;
     fetchStatistics: () => Promise<void>;
+    fetchUnassignedAreaAlerts: () => Promise<void>;
     fetchCancellationReasons: () => Promise<void>;
     fetchOrderDetail: (orderId: string) => Promise<void>;
     clearSelectedOrder: () => void;
 
     confirmOrders: (
-        orderIds: string[],
-        note?: string
-    ) => Promise<BulkOrderActionResponse | null>;
-    startShippingOrders: (
-        orderIds: string[],
-        note?: string
-    ) => Promise<BulkOrderActionResponse | null>;
-    completeDeliveryOrders: (
         orderIds: string[],
         note?: string
     ) => Promise<BulkOrderActionResponse | null>;
@@ -98,12 +95,14 @@ export const useAdminOrderStore = create<AdminOrderState>((set, get) => ({
     pageSize: 10,
     totalPages: 0,
     statistics: [],
+    unassignedAreaAlert: { total_orders: 0, areas: [] },
     cancellationReasons: [],
     selectedOrder: null,
     selectedOrderIds: [],
     selectedStatus: "ALL",
     selectedPaymentMethod: "ALL",
     selectedPaymentStatus: "ALL",
+    unassignedAreaOnly: false,
     searchQuery: "",
     sortBy: "order_date_desc",
     isLoading: false,
@@ -116,7 +115,7 @@ export const useAdminOrderStore = create<AdminOrderState>((set, get) => ({
     // =========================================================================
 
     setSelectedStatus: (status) => {
-        set({ selectedStatus: status, page: 1, selectedOrderIds: [] });
+        set({ selectedStatus: status, unassignedAreaOnly: false, page: 1, selectedOrderIds: [] });
         get().fetchOrders();
     },
 
@@ -127,6 +126,16 @@ export const useAdminOrderStore = create<AdminOrderState>((set, get) => ({
 
     setSelectedPaymentStatus: (status) => {
         set({ selectedPaymentStatus: status, page: 1, selectedOrderIds: [] });
+        get().fetchOrders();
+    },
+
+    setUnassignedAreaOnly: (enabled) => {
+        set({
+            unassignedAreaOnly: enabled,
+            selectedStatus: enabled ? "PROCESSING" : get().selectedStatus,
+            page: 1,
+            selectedOrderIds: [],
+        });
         get().fetchOrders();
     },
 
@@ -155,6 +164,7 @@ export const useAdminOrderStore = create<AdminOrderState>((set, get) => ({
             selectedStatus: "ALL",
             selectedPaymentMethod: "ALL",
             selectedPaymentStatus: "ALL",
+            unassignedAreaOnly: false,
             searchQuery: "",
             sortBy: "order_date_desc",
             page: 1,
@@ -162,6 +172,7 @@ export const useAdminOrderStore = create<AdminOrderState>((set, get) => ({
         });
         get().fetchOrders();
         get().fetchStatistics();
+        get().fetchUnassignedAreaAlerts();
     },
 
     // =========================================================================
@@ -223,6 +234,7 @@ export const useAdminOrderStore = create<AdminOrderState>((set, get) => ({
             selectedStatus,
             selectedPaymentMethod,
             selectedPaymentStatus,
+            unassignedAreaOnly,
             searchQuery,
             sortBy,
         } = get();
@@ -236,7 +248,9 @@ export const useAdminOrderStore = create<AdminOrderState>((set, get) => ({
                 sort_by: sortBy,
             };
 
-            if (selectedStatus !== "ALL") {
+            if (unassignedAreaOnly) {
+                params.unassigned_area = true;
+            } else if (selectedStatus !== "ALL") {
                 params.order_status = selectedStatus;
             }
             if (selectedPaymentMethod !== "ALL") {
@@ -270,6 +284,15 @@ export const useAdminOrderStore = create<AdminOrderState>((set, get) => ({
             set({ statistics: stats });
         } catch (error: unknown) {
             console.error("Lỗi khi tải thống kê đơn hàng:", error);
+        }
+    },
+
+    fetchUnassignedAreaAlerts: async () => {
+        try {
+            const alert = await adminOrderApi.getUnassignedAreaAlerts();
+            set({ unassignedAreaAlert: alert });
+        } catch (error: unknown) {
+            console.error("Lỗi khi tải cảnh báo đơn chưa có shipper khu vực:", error);
         }
     },
 
@@ -330,84 +353,6 @@ export const useAdminOrderStore = create<AdminOrderState>((set, get) => ({
             const message = parseErrorMessage(
                 error,
                 "Không thể thực hiện xác nhận đơn hàng"
-            );
-            set({ isActionLoading: false });
-            toast.error(message);
-            return null;
-        }
-    },
-
-    startShippingOrders: async (orderIds: string[], note?: string) => {
-        if (!orderIds.length) return null;
-        set({ isActionLoading: true });
-
-        try {
-            const res = await adminOrderApi.startShippingOrders({
-                order_ids: orderIds,
-                note,
-            });
-
-            if (res.failure_count === 0) {
-                toast.success(
-                    `Đã chuyển vận chuyển ${res.success_count} đơn hàng`
-                );
-            } else if (res.success_count > 0) {
-                toast.warning(
-                    `Chuyển vận chuyển ${res.success_count} thành công, ${res.failure_count} thất bại`
-                );
-            } else {
-                toast.error(
-                    `Chuyển vận chuyển thất bại: ${res.results[0]?.message || "Lỗi không xác định"}`
-                );
-            }
-
-            set({ isActionLoading: false, selectedOrderIds: [] });
-            get().fetchOrders();
-            get().fetchStatistics();
-            return res;
-        } catch (error: unknown) {
-            const message = parseErrorMessage(
-                error,
-                "Không thể chuyển đơn hàng sang vận chuyển"
-            );
-            set({ isActionLoading: false });
-            toast.error(message);
-            return null;
-        }
-    },
-
-    completeDeliveryOrders: async (orderIds: string[], note?: string) => {
-        if (!orderIds.length) return null;
-        set({ isActionLoading: true });
-
-        try {
-            const res = await adminOrderApi.completeDeliveryOrders({
-                order_ids: orderIds,
-                note,
-            });
-
-            if (res.failure_count === 0) {
-                toast.success(
-                    `Đã xác nhận giao thành công ${res.success_count} đơn hàng`
-                );
-            } else if (res.success_count > 0) {
-                toast.warning(
-                    `Giao thành công ${res.success_count}, thất bại ${res.failure_count}`
-                );
-            } else {
-                toast.error(
-                    `Xác nhận giao hàng thất bại: ${res.results[0]?.message || "Lỗi không xác định"}`
-                );
-            }
-
-            set({ isActionLoading: false, selectedOrderIds: [] });
-            get().fetchOrders();
-            get().fetchStatistics();
-            return res;
-        } catch (error: unknown) {
-            const message = parseErrorMessage(
-                error,
-                "Không thể xác nhận giao hàng"
             );
             set({ isActionLoading: false });
             toast.error(message);

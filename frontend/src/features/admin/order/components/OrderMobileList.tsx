@@ -26,8 +26,6 @@ export interface OrderMobileListProps {
   onToggleSelect: (orderId: string) => void;
   onViewDetail: (orderId: string) => void;
   onConfirm: (orderId: string) => void;
-  onStartShipping: (orderId: string) => void;
-  onCompleteDelivery: (orderId: string) => void;
   onCancelOrder: (orderId: string) => void;
 }
 
@@ -41,8 +39,6 @@ export const OrderMobileList: React.FC<OrderMobileListProps> = ({
   onToggleSelect,
   onViewDetail,
   onConfirm,
-  onStartShipping,
-  onCompleteDelivery,
   onCancelOrder,
 }) => {
   return (
@@ -131,8 +127,6 @@ export const OrderMobileList: React.FC<OrderMobileListProps> = ({
                     isActionLoading={isActionLoading}
                     onViewDetail={onViewDetail}
                     onConfirm={onConfirm}
-                    onStartShipping={onStartShipping}
-                    onCompleteDelivery={onCompleteDelivery}
                     onCancelOrder={onCancelOrder}
                   />
                 </div>

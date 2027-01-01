@@ -10,18 +10,40 @@ import type {
     OrderStatusCount,
     PaginatedAdminOrderResponse,
     SingleOrderActionResponse,
+    UnassignedAreaAlert,
 } from "../types";
 
 /**
  * Service API tích hợp toàn bộ các endpoint quản trị đơn hàng (/api/v1/admin/orders).
  */
 export const adminOrderApi = {
+    reassignOrder: async (
+        orderId: string,
+        shipperId: string | null,
+        reason: string,
+    ): Promise<SingleOrderActionResponse> => {
+        const response = await api.patch<SingleOrderActionResponse>(
+            `/admin/orders/${encodeURIComponent(orderId)}/reassign`,
+            { shipper_id: shipperId, reason },
+        );
+        return response.data;
+    },
+
     /**
      * GET /admin/orders/statistics
      * Thống kê số lượng đơn theo từng trạng thái phục vụ hiển thị Badge trên các Tabs.
      */
     getStatistics: async (): Promise<OrderStatusCount[]> => {
         const response = await api.get<OrderStatusCount[]>("/admin/orders/statistics");
+        return response.data;
+    },
+
+    /**
+     * GET /admin/orders/unassigned-areas
+     * Cảnh báo các đơn PROCESSING thuộc khu vực chưa có shipper phụ trách.
+     */
+    getUnassignedAreaAlerts: async (): Promise<UnassignedAreaAlert> => {
+        const response = await api.get<UnassignedAreaAlert>("/admin/orders/unassigned-areas");
         return response.data;
     },
 
@@ -76,63 +98,12 @@ export const adminOrderApi = {
     },
 
     /**
-     * PATCH /admin/orders/shipping
-     * Chuyển đơn hàng sang trạng thái vận chuyển hàng loạt (PROCESSING -> SHIPPING).
-     */
-    startShippingOrders: async (
-        payload: BulkOrderActionPayload
-    ): Promise<BulkOrderActionResponse> => {
-        const response = await api.patch<BulkOrderActionResponse>(
-            "/admin/orders/shipping",
-            payload
-        );
-        return response.data;
-    },
-
-    /**
-     * PATCH /admin/orders/delivered
-     * Xác nhận đơn hàng đã giao thành công hàng loạt (SHIPPING -> DELIVERED).
-     * Tự động cập nhật COD -> PAID và ghi nhận thời điểm delivered_at.
-     */
-    completeDeliveryOrders: async (
-        payload: BulkOrderActionPayload
-    ): Promise<BulkOrderActionResponse> => {
-        const response = await api.patch<BulkOrderActionResponse>(
-            "/admin/orders/delivered",
-            payload
-        );
-        return response.data;
-    },
-
-    /**
      * PATCH /admin/orders/{orderId}/confirm
      * Xác nhận đơn lẻ 1 đơn hàng.
      */
     confirmOrderSingle: async (orderId: string): Promise<SingleOrderActionResponse> => {
         const response = await api.patch<SingleOrderActionResponse>(
             `/admin/orders/${encodeURIComponent(orderId)}/confirm`
-        );
-        return response.data;
-    },
-
-    /**
-     * PATCH /admin/orders/{orderId}/shipping
-     * Chuyển giao hàng đơn lẻ 1 đơn hàng.
-     */
-    startShippingOrderSingle: async (orderId: string): Promise<SingleOrderActionResponse> => {
-        const response = await api.patch<SingleOrderActionResponse>(
-            `/admin/orders/${encodeURIComponent(orderId)}/shipping`
-        );
-        return response.data;
-    },
-
-    /**
-     * PATCH /admin/orders/{orderId}/delivered
-     * Xác nhận đã giao đơn lẻ 1 đơn hàng.
-     */
-    completeDeliveryOrderSingle: async (orderId: string): Promise<SingleOrderActionResponse> => {
-        const response = await api.patch<SingleOrderActionResponse>(
-            `/admin/orders/${encodeURIComponent(orderId)}/delivered`
         );
         return response.data;
     },

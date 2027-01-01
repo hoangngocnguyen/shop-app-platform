@@ -6,9 +6,7 @@ import {
   CheckCircle2,
   Loader2,
   Package,
-  PackageCheck,
   ShieldAlert,
-  Truck,
   XCircle,
 } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
@@ -16,6 +14,8 @@ import { useAdminOrderStore } from "../stores";
 import { getPaymentMethodLabel } from "../utils/orderFormat";
 import { ORDER_STATUS } from "@/features/orders/types";
 import { AdminOrderReviewsPanel } from "@/features/reviews/components/AdminOrderReviewsPanel";
+import { adminOrderApi } from "../api";
+import { toast } from "@/common/stores/useToastStore";
 import {
   formatMoney,
   getOrderStatusClass,
@@ -39,8 +39,6 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
     selectedOrder: order,
     isDetailLoading,
     confirmOrders,
-    startShippingOrders,
-    completeDeliveryOrders,
     isActionLoading,
   } = useAdminOrderStore();
 
@@ -63,17 +61,29 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
   };
 
   const handleQuickAction = async (
-    action: "confirm" | "shipping" | "delivered",
+    action: "confirm",
   ) => {
     if (!order) return;
     if (action === "confirm") {
       await confirmOrders([order.order_id]);
-    } else if (action === "shipping") {
-      await startShippingOrders([order.order_id]);
-    } else if (action === "delivered") {
-      await completeDeliveryOrders([order.order_id]);
     }
     onClose();
+  };
+
+  const handleReassign = async () => {
+    if (!order) return;
+    const shipperId = window.prompt("Nhập ID tài khoản shipper nhận đơn (để trống để gỡ shipper):");
+    const reason = window.prompt("Nhập lý do chuyển đơn:");
+    if (!reason?.trim()) return;
+
+    try {
+      await adminOrderApi.reassignOrder(order.order_id, shipperId?.trim() || null, reason.trim());
+      toast.success(shipperId?.trim() ? "Đã gán/chuyển đơn cho shipper." : "Đã gỡ shipper khỏi đơn.");
+      await useAdminOrderStore.getState().fetchOrderDetail(order.order_id);
+      useAdminOrderStore.getState().fetchOrders();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Không thể chuyển đơn.");
+    }
   };
 
   return (
@@ -359,29 +369,18 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                 </button>
               )}
 
-              {order.status === ORDER_STATUS.PROCESSING && (
+              {(order.status === ORDER_STATUS.PROCESSING ||
+                order.status === ORDER_STATUS.SHIPPING) && (
                 <button
                   type="button"
                   disabled={isActionLoading}
-                  onClick={() => handleQuickAction("shipping")}
-                  className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-contrast transition-colors hover:bg-primary-hover disabled:opacity-50 sm:text-sm"
+                  onClick={() => void handleReassign()}
+                  className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-status-warning/30 bg-status-warning-bg px-4 text-xs font-semibold text-status-warning transition-colors hover:opacity-90 disabled:opacity-50 sm:text-sm"
                 >
-                  <Truck className="size-4" aria-hidden="true" />
-                  <span>Bắt đầu giao</span>
+                  Gán / chuyển / gỡ shipper
                 </button>
               )}
 
-              {order.status === ORDER_STATUS.SHIPPING && (
-                <button
-                  type="button"
-                  disabled={isActionLoading}
-                  onClick={() => handleQuickAction("delivered")}
-                  className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-status-success px-4 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50 sm:text-sm"
-                >
-                  <PackageCheck className="size-4" aria-hidden="true" />
-                  <span>Đã giao thành công</span>
-                </button>
-              )}
             </div>
           </div>
         </div>

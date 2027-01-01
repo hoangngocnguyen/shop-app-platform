@@ -29,8 +29,6 @@ export const OrderTable: React.FC<OrderTableProps> = ({
     setPage,
     setPageSize,
     confirmOrders,
-    startShippingOrders,
-    completeDeliveryOrders,
     isActionLoading,
   } = useAdminOrderStore();
 
@@ -48,8 +46,6 @@ export const OrderTable: React.FC<OrderTableProps> = ({
     onToggleSelect: toggleSelectOrder,
     onViewDetail,
     onConfirm: (id: string) => confirmOrders([id]),
-    onStartShipping: (id: string) => startShippingOrders([id]),
-    onCompleteDelivery: (id: string) => completeDeliveryOrders([id]),
     onCancelOrder,
   };
 

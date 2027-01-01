@@ -5,8 +5,6 @@ import {
   CheckCircle2,
   Eye,
   MoreVertical,
-  PackageCheck,
-  Truck,
   XCircle,
 } from "lucide-react";
 import { ORDER_STATUS } from "@/features/orders/types";
@@ -18,8 +16,6 @@ export interface OrderRowActionsProps {
   isActionLoading: boolean;
   onViewDetail: (orderId: string) => void;
   onConfirm: (orderId: string) => void;
-  onStartShipping: (orderId: string) => void;
-  onCompleteDelivery: (orderId: string) => void;
   onCancelOrder: (orderId: string) => void;
 }
 
@@ -29,8 +25,6 @@ export const OrderRowActions: React.FC<OrderRowActionsProps> = ({
   isActionLoading,
   onViewDetail,
   onConfirm,
-  onStartShipping,
-  onCompleteDelivery,
   onCancelOrder,
 }) => {
   const [open, setOpen] = useState(false);
@@ -98,36 +92,6 @@ export const OrderRowActions: React.FC<OrderRowActionsProps> = ({
             >
               <CheckCircle2 className="size-3.5" aria-hidden="true" />
               <span>Xác nhận đơn</span>
-            </button>
-          )}
-
-          {order.status === ORDER_STATUS.PROCESSING && (
-            <button
-              type="button"
-              disabled={isActionLoading}
-              onClick={() => {
-                setOpen(false);
-                onStartShipping(order.order_id);
-              }}
-              className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-primary transition-colors hover:bg-primary-light/40 disabled:opacity-50"
-            >
-              <Truck className="size-3.5" aria-hidden="true" />
-              <span>Bắt đầu giao hàng</span>
-            </button>
-          )}
-
-          {order.status === ORDER_STATUS.SHIPPING && (
-            <button
-              type="button"
-              disabled={isActionLoading}
-              onClick={() => {
-                setOpen(false);
-                onCompleteDelivery(order.order_id);
-              }}
-              className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-status-success transition-colors hover:bg-status-success-bg disabled:opacity-50"
-            >
-              <PackageCheck className="size-3.5" aria-hidden="true" />
-              <span>Hoàn tất giao hàng</span>
             </button>
           )}
 

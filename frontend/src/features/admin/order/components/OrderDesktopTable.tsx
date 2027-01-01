@@ -26,8 +26,6 @@ export interface OrderDesktopTableProps {
   onToggleSelect: (orderId: string) => void;
   onViewDetail: (orderId: string) => void;
   onConfirm: (orderId: string) => void;
-  onStartShipping: (orderId: string) => void;
-  onCompleteDelivery: (orderId: string) => void;
   onCancelOrder: (orderId: string) => void;
 }
 
@@ -41,8 +39,6 @@ export const OrderDesktopTable: React.FC<OrderDesktopTableProps> = ({
   onToggleSelect,
   onViewDetail,
   onConfirm,
-  onStartShipping,
-  onCompleteDelivery,
   onCancelOrder,
 }) => {
   return (
@@ -315,8 +311,6 @@ export const OrderDesktopTable: React.FC<OrderDesktopTableProps> = ({
                       isActionLoading={isActionLoading}
                       onViewDetail={onViewDetail}
                       onConfirm={onConfirm}
-                      onStartShipping={onStartShipping}
-                      onCompleteDelivery={onCompleteDelivery}
                       onCancelOrder={onCancelOrder}
                     />
                   </td>

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { CheckCircle2, Truck, PackageCheck, X, AlertTriangle } from "lucide-react";
+import { CheckCircle2, X, AlertTriangle } from "lucide-react";
 import { useAdminOrderStore } from "../stores";
 import { ORDER_STATUS } from "@/features/orders/types";
 
@@ -11,13 +11,11 @@ export const OrderBulkToolbar: React.FC = () => {
         selectedStatus,
         clearSelection,
         confirmOrders,
-        startShippingOrders,
-        completeDeliveryOrders,
         isActionLoading,
     } = useAdminOrderStore();
 
     const [confirmAction, setConfirmAction] = useState<
-        "confirm" | "shipping" | "delivered" | null
+        "confirm" | null
     >(null);
 
     if (selectedOrderIds.length === 0) return null;
@@ -29,10 +27,6 @@ export const OrderBulkToolbar: React.FC = () => {
 
         if (confirmAction === "confirm") {
             await confirmOrders(selectedOrderIds);
-        } else if (confirmAction === "shipping") {
-            await startShippingOrders(selectedOrderIds);
-        } else if (confirmAction === "delivered") {
-            await completeDeliveryOrders(selectedOrderIds);
         }
         setConfirmAction(null);
     };
@@ -64,32 +58,6 @@ export const OrderBulkToolbar: React.FC = () => {
                             >
                                 <CheckCircle2 className="w-4 h-4" />
                                 <span>Xác nhận ({count})</span>
-                            </button>
-                        )}
-
-                        {/* Chỉ bắt đầu giao các đơn đang xử lý */}
-                        {selectedStatus === ORDER_STATUS.PROCESSING && (
-                            <button
-                                type="button"
-                                disabled={isActionLoading}
-                                onClick={() => setConfirmAction("shipping")}
-                                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-primary hover:bg-primary-hover rounded-xl shadow-xs transition-all active:scale-95 cursor-pointer disabled:opacity-50"
-                            >
-                                <Truck className="w-4 h-4" />
-                                <span>Giao hàng ({count})</span>
-                            </button>
-                        )}
-
-                        {/* Chỉ hoàn tất các đơn đang giao */}
-                        {selectedStatus === ORDER_STATUS.SHIPPING && (
-                            <button
-                                type="button"
-                                disabled={isActionLoading}
-                                onClick={() => setConfirmAction("delivered")}
-                                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-status-success hover:bg-status-success/90 rounded-xl shadow-xs transition-all active:scale-95 cursor-pointer disabled:opacity-50"
-                            >
-                                <PackageCheck className="w-4 h-4" />
-                                <span>Đã giao ({count})</span>
                             </button>
                         )}
 
@@ -135,10 +103,6 @@ export const OrderBulkToolbar: React.FC = () => {
                         <p className="text-sm text-text-sub mb-6">
                             {confirmAction === "confirm" &&
                                 "Bạn có chắc chắn muốn xác nhận xử lý cho các đơn hàng này? Đối với các đơn chuyển khoản VietQR, hệ thống sẽ tự động cập nhật thanh toán thành công."}
-                            {confirmAction === "shipping" &&
-                                "Bạn có chắc chắn muốn chuyển các đơn hàng này sang trạng thái đang vận chuyển?"}
-                            {confirmAction === "delivered" &&
-                                "Bạn có chắc chắn muốn chuyển các đơn hàng này sang trạng thái đã giao thành công? Các đơn COD sẽ tự động cập nhật thành đã thanh toán."}
                         </p>
 
                         <div className="flex items-center justify-end gap-2.5">
