@@ -10,4 +10,5 @@ export * from './OrderListStates';
 export * from './OrderStatusBadge';
 export * from './ProofImagePicker';
 export * from './ShipperPagination';
+export * from './ShipperAreaRequestCard';
 export * from './ShipperStatsCards';

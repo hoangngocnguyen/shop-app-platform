@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { toast } from '@/common/stores/useToastStore';
+import { useAuthStore } from '@/features/auth/stores/useAuthStore';
 import { parseErrorMessage } from '@/lib/axios/parseError';
 import { shipperApi } from '../api';
 import {
@@ -133,7 +134,11 @@ export const useShipperStore = create<ShipperState>((set, get) => ({
   },
 
   refreshAll: async () => {
-    await Promise.all([get().fetchStats(), get().fetchOrders()]);
+    const roleCode = useAuthStore.getState().user?.role?.code?.toUpperCase() ?? '';
+    await Promise.all([
+      roleCode === 'SHIPPER' ? get().fetchStats() : Promise.resolve(),
+      get().fetchOrders(),
+    ]);
   },
 
   pickupOrder: async (orderId) => {

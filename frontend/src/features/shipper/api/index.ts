@@ -6,6 +6,7 @@ import {
   ShipperOrder,
   ShipperStats,
 } from '../types';
+import type { ShipperAreaInput } from '@/features/admin/user/types';
 
 function normalizeOrderSearchQuery(query?: string): string | undefined {
   const trimmed = query?.trim();
@@ -13,6 +14,10 @@ function normalizeOrderSearchQuery(query?: string): string | undefined {
 }
 
 export const shipperApi = {
+  requestAreaChange: async (areas: ShipperAreaInput[]): Promise<void> => {
+    await api.put('/shipper/orders/areas/request', { areas });
+  },
+
   getStats: async (): Promise<ShipperStats> => {
     try {
       const response = await api.get<ShipperStats>('/shipper/orders/stats');

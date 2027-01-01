@@ -2,14 +2,18 @@
 
 import { useEffect } from 'react';
 import { ClipboardList, PackageSearch, RefreshCw } from 'lucide-react';
+import { useAuthStore } from '@/features/auth/stores/useAuthStore';
 import {
   AvailableOrdersTab,
   MyDeliveriesTab,
+  ShipperAreaRequestCard,
   ShipperStatsCards,
   useShipperStore,
 } from '@/features/shipper';
 
 export default function ShipperOrdersPage() {
+  const roleCode = useAuthStore((state) => state.user?.role?.code?.toUpperCase() ?? '');
+  const isAdmin = roleCode === 'ADMIN';
   const { activeTab, stats, loading, statsLoading, setActiveTab, refreshAll } =
     useShipperStore();
   const isRefreshing = loading || statsLoading;
@@ -26,7 +30,9 @@ export default function ShipperOrdersPage() {
             Đơn hàng giao nhận
           </h2>
           <p className="mt-0.5 text-sm text-text-sub">
-            Nhận đơn, gọi khách và cập nhật trạng thái giao hàng.
+            {isAdmin
+              ? 'Chế độ quan sát: xem đơn chờ giao, không thể nhận hoặc cập nhật giao hàng.'
+              : 'Nhận đơn, gọi khách và cập nhật trạng thái giao hàng.'}
           </p>
         </div>
 
@@ -44,7 +50,9 @@ export default function ShipperOrdersPage() {
         </button>
       </header>
 
-      <ShipperStatsCards />
+      {!isAdmin && <ShipperAreaRequestCard />}
+
+      {!isAdmin && <ShipperStatsCards />}
 
       <section aria-labelledby="orders-heading" className="space-y-3">
         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between">
@@ -74,7 +82,7 @@ export default function ShipperOrdersPage() {
                 Icon: ClipboardList,
                 badge: stats.shipping_count > 0 ? stats.shipping_count : null,
               },
-            ].map(({ id, title, Icon, badge }) => {
+            ].filter(({ id }) => !isAdmin || id === 'available').map(({ id, title, Icon, badge }) => {
               const isActive = activeTab === id;
 
               return (

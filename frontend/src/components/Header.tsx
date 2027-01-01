@@ -236,14 +236,14 @@ export default function Header() {
                         Quản trị viên
                       </span>
                     )}
-                    {isShipper && (
+                    {(isShipper || isAdmin) && (
                       <span className="mt-1 inline-block rounded bg-primary-light px-1.5 py-0.5 text-[10px] font-semibold text-primary">
                         Shipper
                       </span>
                     )}
                   </div>
 
-                  {(isShipper || isAdmin) && (
+                  {isShipper && (
                     <Link
                       href={ROUTES.SHIPPER.ORDERS}
                       onClick={() => setIsUserMenuOpen(false)}

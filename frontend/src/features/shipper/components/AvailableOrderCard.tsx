@@ -10,7 +10,7 @@ interface AvailableOrderCardProps {
   isSubmitting: boolean;
   isAnySubmitting: boolean;
   onInspect: (order: ShipperOrder) => void;
-  onPickup: (orderId: string) => void;
+  onPickup?: (orderId: string) => void;
 }
 
 export function AvailableOrderCard({
@@ -147,15 +147,17 @@ export function AvailableOrderCard({
           <Package aria-hidden="true" className="size-4" />
           Xem chi tiết
         </button>
-        <button
-          type="button"
-          disabled={isAnySubmitting}
-          onClick={() => onPickup(order.id)}
-          className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-primary px-3.5 text-xs font-bold text-primary-contrast shadow-brand-sm transition hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring-brand disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <Truck aria-hidden="true" className="size-4" />
-          {isSubmitting ? 'Đang nhận đơn...' : 'Nhận đơn'}
-        </button>
+        {onPickup && (
+          <button
+            type="button"
+            disabled={isAnySubmitting}
+            onClick={() => onPickup(order.id)}
+            className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-primary px-3.5 text-xs font-bold text-primary-contrast shadow-brand-sm transition hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring-brand disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Truck aria-hidden="true" className="size-4" />
+            {isSubmitting ? 'Đang nhận đơn...' : 'Nhận đơn'}
+          </button>
+        )}
       </footer>
     </article>
   );

@@ -2,6 +2,7 @@
 
 import { PackageSearch, RefreshCw, Search, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { useAuthStore } from '@/features/auth/stores/useAuthStore';
 import { SHIPPER_PAGE_SIZE, useShipperStore } from '../stores';
 import { ShipperOrder } from '../types';
 import { extractRouteKeyword } from '../utils';
@@ -11,6 +12,8 @@ import { OrderErrorBanner, OrderListSkeleton } from './OrderListStates';
 import { ShipperPagination } from './ShipperPagination';
 
 export function AvailableOrdersTab() {
+  const roleCode = useAuthStore((state) => state.user?.role?.code?.toUpperCase() ?? '');
+  const canPickup = roleCode === 'SHIPPER';
   const {
     orders,
     search,
@@ -164,7 +167,7 @@ export function AvailableOrdersTab() {
               isSubmitting={submittingId === order.id}
               isAnySubmitting={Boolean(submittingId)}
               onInspect={setInspectingOrder}
-              onPickup={(orderId) => void handlePickup(orderId)}
+              onPickup={canPickup ? (orderId) => void handlePickup(orderId) : undefined}
             />
           ))}
         </div>

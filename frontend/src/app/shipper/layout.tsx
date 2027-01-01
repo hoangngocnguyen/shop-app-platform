@@ -108,7 +108,7 @@ export default function ShipperLayout({ children }: { children: ReactNode }) {
               Không có quyền truy cập
             </h2>
             <p className="mt-2 text-sm text-text-sub">
-              Khu vực này chỉ dành cho tài khoản Shipper hoặc Quản trị viên.
+              Khu vực này dành cho tài khoản Shipper và Quản trị viên theo dõi.
             </p>
             <Link
               href={ROUTES.HOME}
