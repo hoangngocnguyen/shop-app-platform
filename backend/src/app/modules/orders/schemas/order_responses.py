@@ -288,6 +288,23 @@ class OrderStatusCountDTO(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class UnassignedAreaItemDTO(BaseModel):
+    """Khu vực có đơn PROCESSING chờ giao nhưng chưa có shipper hoạt động phụ trách."""
+
+    province_code: str
+    province_name: str
+    ward_code: str
+    ward_name: str
+    order_count: int = Field(default=0, ge=0)
+
+
+class UnassignedAreaAlertResponse(BaseModel):
+    """Tổng hợp cảnh báo đơn mồ côi theo khu vực cho Admin."""
+
+    total_orders: int = Field(default=0, ge=0)
+    areas: list[UnassignedAreaItemDTO] = Field(default_factory=list)
+
+
 class AdminOrderSummaryResponse(BaseModel):
     """Thông tin tóm tắt đơn hàng dành cho Admin."""
 
@@ -299,7 +316,20 @@ class AdminOrderSummaryResponse(BaseModel):
     customer_email: str | None = Field(default=None, description="Email người mua")
     shipping_recipient_name: str = Field(..., description="Tên người nhận hàng")
     shipping_phone: str = Field(..., description="Số điện thoại người nhận")
+    shipping_province_code: str | None = Field(
+        default=None, description="Mã tỉnh/thành phố nhận hàng"
+    )
     shipping_province_name: str = Field(..., description="Tỉnh/Thành phố nhận hàng")
+    shipping_ward_code: str | None = Field(
+        default=None, description="Mã phường/xã nhận hàng"
+    )
+    shipping_ward_name: str | None = Field(
+        default=None, description="Phường/Xã nhận hàng"
+    )
+    has_assigned_shipper: bool = Field(
+        default=True,
+        description="False nếu đơn PROCESSING chưa có shipper nào phụ trách khu vực này",
+    )
     status: OrderStatus = Field(..., description="Trạng thái hiện tại của đơn hàng")
     payment_method: PaymentMethod = Field(..., description="Phương thức thanh toán")
     payment_status: PaymentStatus = Field(..., description="Trạng thái thanh toán")
@@ -316,6 +346,9 @@ class AdminOrderSummaryResponse(BaseModel):
     delivered_at: datetime | None = Field(
         default=None, description="Thời gian giao hàng thành công"
     )
+    shipper_id: UUID | None = None
+    shipper_name: str | None = None
+    shipping_at: datetime | None = None
     cancel_reason: str | None = Field(default=None, description="Lý do hủy đơn nếu có")
     cancelled_by_type: CancelledByType | str | None = Field(
         default=None,

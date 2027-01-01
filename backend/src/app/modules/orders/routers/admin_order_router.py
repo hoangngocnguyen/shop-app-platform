@@ -25,6 +25,7 @@ from src.app.modules.orders.repositories.repository import OrderRepository
 from src.app.modules.orders.schemas.order_requests import (
     AdminCancelOrderRequest,
     BulkOrderActionRequest,
+    ReassignOrderRequest,
 )
 from src.app.modules.orders.schemas.order_responses import (
     AdminOrderSummaryResponse,
@@ -33,6 +34,7 @@ from src.app.modules.orders.schemas.order_responses import (
     OrderActionResponse,
     OrderDetailResponse,
     OrderStatusCountDTO,
+    UnassignedAreaAlertResponse,
 )
 from src.app.modules.orders.services.admin_order_service import AdminOrderService
 from src.app.modules.reviews.schema import OrderReviewsResponse
@@ -88,6 +90,22 @@ def get_admin_cancellation_reasons() -> ApiResponse[CancellationReasonCatalogRes
 
 
 @admin_order_router.get(
+    "/unassigned-areas",
+    response_model=ApiResponse[UnassignedAreaAlertResponse],
+    status_code=status.HTTP_200_OK,
+    summary="Cảnh báo các đơn PROCESSING thuộc khu vực chưa có shipper phụ trách",
+)
+def get_unassigned_area_orders(
+    service: AdminOrderService = Depends(get_admin_order_service),
+) -> ApiResponse[UnassignedAreaAlertResponse]:
+    alerts = service.get_unassigned_area_alerts()
+    return success_response(
+        data=alerts,
+        message="Lấy cảnh báo đơn hàng chưa có shipper phụ trách khu vực thành công",
+    )
+
+
+@admin_order_router.get(
     "",
     response_model=ApiResponse[PaginatedResponse[AdminOrderSummaryResponse]],
     status_code=status.HTTP_200_OK,
@@ -122,6 +140,13 @@ def get_admin_orders(
         default="order_date_desc",
         description="Tiêu chí sắp xếp: order_date_desc, order_date_asc, total_desc, total_asc",
     ),
+    unassigned_area: bool = Query(
+        default=False,
+        description="Chỉ lấy các đơn PROCESSING chờ giao chưa có shipper phụ trách khu vực",
+    ),
+    shipper_id: UUID | None = Query(default=None, description="Lọc theo shipper phụ trách"),
+    province_code: str | None = Query(default=None, description="Lọc theo mã tỉnh/thành"),
+    ward_code: str | None = Query(default=None, description="Lọc theo mã phường/xã"),
     service: AdminOrderService = Depends(get_admin_order_service),
 ) -> ApiResponse[PaginatedResponse[AdminOrderSummaryResponse]]:
     """Endpoint lấy danh sách đơn hàng cho Admin."""
@@ -133,6 +158,10 @@ def get_admin_orders(
         sort_by=sort_by,
         page=page,
         page_size=page_size,
+        unassigned_area=unassigned_area,
+        shipper_id=shipper_id,
+        province_code=province_code,
+        ward_code=ward_code,
     )
     return success_response(
         data=result,
@@ -174,116 +203,6 @@ def confirm_orders_bulk(
     )
 
 
-@admin_order_router.patch(
-    "/shipping",
-    response_model=ApiResponse[BulkOrderActionResponse],
-    status_code=status.HTTP_200_OK,
-    summary="Chuyển hàng loạt đơn hàng sang vận chuyển (Admin)",
-    description=(
-        "Chuyển trạng thái các đơn hàng từ PROCESSING sang SHIPPING. "
-        "Nhận vào một mảng order_ids (1 hoặc nhiều phần tử). "
-        "Ghi nhật ký order_logs tương ứng."
-    ),
-)
-def start_shipping_orders_bulk(
-    payload: BulkOrderActionRequest,
-    background_tasks: BackgroundTasks,
-    current_admin_id: UUID = Depends(get_current_user_id),
-    db: Session = Depends(get_db),
-    service: AdminOrderService = Depends(get_admin_order_service),
-    email_sender: IEmailSender = Depends(get_email_sender),
-) -> ApiResponse[BulkOrderActionResponse]:
-    """Endpoint chuyển sang giao hàng hàng loạt."""
-    result = service.start_shipping_orders(
-        admin_id=current_admin_id,
-        order_ids=payload.order_ids,
-        note=payload.note,
-    )
-    successful_order_ids = [item.order_id for item in result.results if item.success]
-    if successful_order_ids:
-        orders = (
-            db.query(Order)
-            .options(
-                joinedload(Order.user),
-                joinedload(Order.order_details).joinedload(OrderDetail.product),
-            )
-            .filter(Order.order_id.in_(successful_order_ids))
-            .all()
-        )
-        for order in orders:
-            if order.user and order.user.email:
-                email_sender.send_order_shipping(
-                    to_email=str(order.user.email),
-                    customer_name=order.user.name or "Quý khách",
-                    order_code=order.order_id,
-                    tracking_code=None,
-                    shipping_address=get_order_address(order),
-                    total_amount=f"{order.total:,.0f}",
-                    items=get_order_email_items(order),
-                    background_tasks=background_tasks,
-                )
-    return success_response(
-        data=result,
-        message=f"Đã xử lý chuyển vận chuyển cho {result.total_requested} đơn hàng (Thành công: {result.success_count}, Thất bại: {result.failure_count})",
-    )
-
-
-@admin_order_router.patch(
-    "/delivered",
-    response_model=ApiResponse[BulkOrderActionResponse],
-    status_code=status.HTTP_200_OK,
-    summary="Xác nhận hàng loạt đơn hàng đã giao thành công (Admin)",
-    description=(
-        "Chuyển trạng thái các đơn hàng từ SHIPPING sang DELIVERED. "
-        "Nhận vào một mảng order_ids (1 hoặc nhiều phần tử). "
-        "Tự động cập nhật delivered_at = now(). "
-        "Đối với đơn COD hoặc chưa thanh toán, tự động chuyển payment_status = PAID. "
-        "Ghi nhật ký order_logs tương ứng."
-    ),
-)
-def complete_delivery_orders_bulk(
-    payload: BulkOrderActionRequest,
-    background_tasks: BackgroundTasks,
-    current_admin_id: UUID = Depends(get_current_user_id),
-    db: Session = Depends(get_db),
-    service: AdminOrderService = Depends(get_admin_order_service),
-    email_sender: IEmailSender = Depends(get_email_sender),
-) -> ApiResponse[BulkOrderActionResponse]:
-    """Endpoint xác nhận đã giao hàng hàng loạt."""
-    result = service.complete_delivery_orders(
-        admin_id=current_admin_id,
-        order_ids=payload.order_ids,
-        note=payload.note,
-    )
-    successful_order_ids = [item.order_id for item in result.results if item.success]
-    if successful_order_ids:
-        orders = (
-            db.query(Order)
-            .options(
-                joinedload(Order.user),
-                joinedload(Order.order_details).joinedload(OrderDetail.product),
-            )
-            .filter(Order.order_id.in_(successful_order_ids))
-            .all()
-        )
-        delivered_str = datetime.now().strftime("%d/%m/%Y %H:%M")
-        for order in orders:
-            if order.user and order.user.email:
-                email_sender.send_order_delivered(
-                    to_email=str(order.user.email),
-                    customer_name=order.user.name or "Quý khách",
-                    order_code=order.order_id,
-                    delivered_at=delivered_str,
-                    total_amount=f"{order.total:,.0f}",
-                    items=get_order_email_items(order),
-                    background_tasks=background_tasks,
-                )
-    return success_response(
-        data=result,
-        message=f"Đã xử lý xác nhận giao hàng cho {result.total_requested} đơn hàng (Thành công: {result.success_count}, Thất bại: {result.failure_count})",
-    )
-
-
 # ==============================================================================
 # 3. SINGLE ACTIONS (XEM CHI TIẾT & THAO TÁC TRÊN 1 ĐƠN HÀNG)
 # ==============================================================================
@@ -306,6 +225,26 @@ def get_admin_order_detail(
         data=result,
         message="Lấy chi tiết đơn hàng thành công",
     )
+
+
+@admin_order_router.patch(
+    "/{order_id}/reassign",
+    response_model=ApiResponse[OrderActionResponse],
+    status_code=status.HTTP_200_OK,
+    summary="Chuyển đơn đang giao sang shipper khác",
+)
+def reassign_order(
+    order_id: str = Path(..., description="ID đơn hàng cần chuyển"),
+    payload: ReassignOrderRequest = ...,
+    current_admin_id: UUID = Depends(get_current_user_id),
+    service: AdminOrderService = Depends(get_admin_order_service),
+) -> ApiResponse[OrderActionResponse]:
+    result = service.reassign_order(
+        admin_id=current_admin_id,
+        order_id=order_id,
+        request=payload,
+    )
+    return success_response(data=result, message="Đã chuyển đơn cho shipper khác.")
 
 
 @admin_order_router.patch(
@@ -342,128 +281,6 @@ def confirm_order_single(
             message=bulk_res.results[0].message,
         ),
         message="Xác nhận đơn hàng thành công",
-    )
-
-
-@admin_order_router.patch(
-    "/{order_id}/shipping",
-    response_model=ApiResponse[OrderActionResponse],
-    status_code=status.HTTP_200_OK,
-    summary="Chuyển đơn lẻ sang vận chuyển (Admin)",
-    description="Chuyển một đơn hàng cụ thể từ PROCESSING sang SHIPPING.",
-)
-def start_shipping_order_single(
-    order_id: str = Path(..., description="ID của đơn hàng cần chuyển giao"),
-    background_tasks: BackgroundTasks = BackgroundTasks(),
-    current_admin_id: UUID = Depends(get_current_user_id),
-    db: Session = Depends(get_db),
-    service: AdminOrderService = Depends(get_admin_order_service),
-    email_sender: IEmailSender = Depends(get_email_sender),
-) -> ApiResponse[OrderActionResponse]:
-    """Endpoint chuyển vận chuyển đơn lẻ."""
-    bulk_res = service.start_shipping_orders(
-        admin_id=current_admin_id,
-        order_ids=[order_id],
-    )
-    if not bulk_res.results or not bulk_res.results[0].success:
-        err_msg = (
-            bulk_res.results[0].message
-            if bulk_res.results
-            else "Không thể chuyển giao hàng"
-        )
-        raise AppException(
-            status_code=409, message=err_msg, error_code="INVALID_ORDER_STATE"
-        )
-
-    order = (
-        db.query(Order)
-        .options(
-            joinedload(Order.user),
-            joinedload(Order.order_details).joinedload(OrderDetail.product),
-        )
-        .filter(Order.order_id == order_id)
-        .first()
-    )
-    if order and order.user and order.user.email:
-        email_sender.send_order_shipping(
-            to_email=str(order.user.email),
-            customer_name=order.user.name or "Quý khách",
-            order_code=order_id,
-            tracking_code=None,
-            shipping_address=get_order_address(order) or "",
-            total_amount=f"{order.total:,.0f}",
-            items=get_order_email_items(order),
-            background_tasks=background_tasks,
-        )
-
-    return success_response(
-        data=OrderActionResponse(
-            order_id=order_id,
-            status=OrderStatus.SHIPPING,
-            message=bulk_res.results[0].message,
-        ),
-        message="Chuyển đơn hàng sang trạng thái vận chuyển thành công",
-    )
-
-
-@admin_order_router.patch(
-    "/{order_id}/delivered",
-    response_model=ApiResponse[OrderActionResponse],
-    status_code=status.HTTP_200_OK,
-    summary="Xác nhận đơn lẻ đã giao thành công (Admin)",
-    description="Xác nhận một đơn hàng cụ thể từ SHIPPING sang DELIVERED.",
-)
-def complete_delivery_order_single(
-    order_id: str = Path(..., description="ID của đơn hàng cần xác nhận đã giao"),
-    background_tasks: BackgroundTasks = BackgroundTasks(),
-    current_admin_id: UUID = Depends(get_current_user_id),
-    db: Session = Depends(get_db),
-    service: AdminOrderService = Depends(get_admin_order_service),
-    email_sender: IEmailSender = Depends(get_email_sender),
-) -> ApiResponse[OrderActionResponse]:
-    """Endpoint xác nhận giao thành công đơn lẻ."""
-    bulk_res = service.complete_delivery_orders(
-        admin_id=current_admin_id,
-        order_ids=[order_id],
-    )
-    if not bulk_res.results or not bulk_res.results[0].success:
-        err_msg = (
-            bulk_res.results[0].message
-            if bulk_res.results
-            else "Không thể xác nhận giao hàng"
-        )
-        raise AppException(
-            status_code=409, message=err_msg, error_code="INVALID_ORDER_STATE"
-        )
-
-    order = (
-        db.query(Order)
-        .options(
-            joinedload(Order.user),
-            joinedload(Order.order_details).joinedload(OrderDetail.product),
-        )
-        .filter(Order.order_id == order_id)
-        .first()
-    )
-    if order and order.user and order.user.email:
-        delivered_str = datetime.now().strftime("%d/%m/%Y %H:%M")
-        email_sender.send_order_delivered(
-            to_email=str(order.user.email),
-            customer_name=order.user.name or "Quý khách",
-            order_code=order_id,
-            delivered_at=delivered_str,
-            total_amount=f"{order.total:,.0f}",
-            items=get_order_email_items(order),
-            background_tasks=background_tasks,
-        )
-
-    return success_response(
-        data=OrderActionResponse(
-            order_id=order_id,
-            status=OrderStatus.DELIVERED,
-            message=bulk_res.results[0].message,
-        ),
-        message="Xác nhận giao hàng thành công",
     )
 
 

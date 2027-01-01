@@ -1,4 +1,5 @@
 from decimal import Decimal
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -75,6 +76,13 @@ class AdminCancelOrderRequest(BaseModel):
             }
         }
     )
+
+
+class ReassignOrderRequest(BaseModel):
+    """Yêu cầu chuyển đơn sang shipper khác trong trường hợp ngoại lệ."""
+
+    shipper_id: UUID | None = Field(default=None, description="ID tài khoản shipper nhận đơn; null để gỡ")
+    reason: str = Field(..., min_length=3, max_length=500, description="Lý do chuyển đơn")
 
 
 class SystemCancelOrderRequest(BaseModel):

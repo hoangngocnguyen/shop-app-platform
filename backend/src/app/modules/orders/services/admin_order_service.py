@@ -16,7 +16,7 @@ from src.app.modules.orders.enums.order_enums import (
 )
 from src.app.modules.orders.repositories.repository import OrderRepository
 from src.app.modules.orders.schemas.checkout_schema import CheckoutItemResponse
-from src.app.modules.orders.schemas.order_requests import AdminCancelOrderRequest
+from src.app.modules.orders.schemas.order_requests import AdminCancelOrderRequest, ReassignOrderRequest
 from src.app.modules.orders.schemas.order_responses import (
     AdminOrderSummaryResponse,
     BulkOrderActionResponse,
@@ -26,7 +26,10 @@ from src.app.modules.orders.schemas.order_responses import (
     OrderItemSummaryResponse,
     OrderLogResponse,
     OrderStatusCountDTO,
+    UnassignedAreaAlertResponse,
+    UnassignedAreaItemDTO,
 )
+from src.app.modules.users.model import User
 
 
 def _safe_order_status(val: Any) -> OrderStatus:
@@ -64,9 +67,83 @@ class AdminOrderService:
     def __init__(self, repository: OrderRepository) -> None:
         self.repository = repository
 
+    def reassign_order(
+        self,
+        admin_id: UUID,
+        order_id: str,
+        request: ReassignOrderRequest,
+    ) -> OrderActionResponse:
+        order = self.repository.get_admin_order_by_id(order_id)
+        if not order:
+            raise NotFoundException("Đơn hàng", order_id)
+        if order.status not in {OrderStatus.PROCESSING.value, OrderStatus.SHIPPING.value}:
+            raise AppException(
+                status_code=409,
+                message="Chỉ có thể gán/chuyển/gỡ shipper khi đơn ở PROCESSING hoặc SHIPPING.",
+                error_code="INVALID_ORDER_STATE",
+            )
+
+        target = (
+            self.repository.db.get(User, request.shipper_id)
+            if request.shipper_id is not None
+            else None
+        )
+        if request.shipper_id is not None and (
+            not target or not target.role or target.role.code.upper() != "SHIPPER"
+        ):
+            raise AppException(
+                status_code=400,
+                message="Tài khoản nhận đơn không phải Shipper.",
+                error_code="INVALID_SHIPPER",
+            )
+        if target is not None and target.is_blocked:
+            raise AppException(
+                status_code=400,
+                message="Shipper nhận đơn đang bị khóa.",
+                error_code="SHIPPER_BLOCKED",
+            )
+
+        old_shipper_id = order.shipper_id
+        order.shipper_id = target.user_id if target is not None else None
+        if target is None:
+            order.status = OrderStatus.PROCESSING.value
+            order.shipping_at = None
+        order.updated_at = datetime.now(UTC)
+        clean_reason = request.reason.strip()
+        self.repository.add_order_log(
+            order_id=order.order_id,
+            status=OrderStatus.SHIPPING.value,
+            description=(
+                f"Admin gỡ shipper khỏi đơn: {clean_reason}"
+                if target is None
+                else f"Admin gán/chuyển đơn cho shipper: {clean_reason}"
+            ),
+            user_id=admin_id,
+            extra_data={
+                "action": "REASSIGN_SHIPPER",
+                "from_shipper_id": str(old_shipper_id) if old_shipper_id else None,
+                "to_shipper_id": str(target.user_id) if target is not None else None,
+                "reason": clean_reason,
+            },
+        )
+        self.repository.commit()
+        return OrderActionResponse(
+            order_id=order.order_id,
+            status=OrderStatus.SHIPPING,
+            message="Đã chuyển đơn cho shipper khác.",
+        )
+
     # ==========================================================================
     # 1. QUERIES (DANH SÁCH & CHI TIẾT & THỐNG KÊ TAB)
     # ==========================================================================
+
+    def get_unassigned_area_alerts(self) -> UnassignedAreaAlertResponse:
+        """Lấy cảnh báo các đơn PROCESSING chờ giao ở khu vực chưa có shipper phụ trách."""
+        total_orders, areas = self.repository.get_unassigned_area_summary()
+        return UnassignedAreaAlertResponse(
+            total_orders=total_orders,
+            areas=[UnassignedAreaItemDTO(**area) for area in areas],
+        )
 
     def get_admin_orders(
         self,
@@ -77,6 +154,10 @@ class AdminOrderService:
         sort_by: str = "order_date_desc",
         page: int = 1,
         page_size: int = 10,
+        unassigned_area: bool = False,
+        shipper_id: UUID | None = None,
+        province_code: str | None = None,
+        ward_code: str | None = None,
     ) -> PaginatedResponse[AdminOrderSummaryResponse]:
         """
         Lấy danh sách tất cả đơn hàng cho Admin (hỗ trợ phân trang, lọc và tìm kiếm đa năng).
@@ -96,6 +177,26 @@ class AdminOrderService:
             sort_by=sort_by,
             page=page,
             page_size=page_size,
+            unassigned_area=unassigned_area,
+            shipper_id=shipper_id,
+            province_code=province_code,
+            ward_code=ward_code,
+        )
+
+        pending_dispatch_pairs = [
+            (o.shipping_province_code, o.shipping_ward_code)
+            for o in orders
+            if o.status == OrderStatus.PROCESSING.value
+            and o.shipper_id is None
+            and (
+                o.payment_method == PaymentMethod.COD.value
+                or o.payment_status == PaymentStatus.PAID.value
+            )
+        ]
+        covered_pairs = (
+            self.repository.get_covered_area_pairs(pending_dispatch_pairs)
+            if pending_dispatch_pairs
+            else set()
         )
 
         items_response: list[AdminOrderSummaryResponse] = []
@@ -118,9 +219,28 @@ class AdminOrderService:
 
             customer_name = None
             customer_email = None
+            shipper_name = None
+            shipper_id = order.shipper_id
+            if order.shipper_id:
+                shipper = self.repository.db.get(User, order.shipper_id)
+                shipper_name = shipper.name if shipper else None
             if order.user:
                 customer_name = order.user.name or order.user.username
                 customer_email = order.user.email
+
+            needs_area_check = (
+                order.status == OrderStatus.PROCESSING.value
+                and order.shipper_id is None
+                and (
+                    order.payment_method == PaymentMethod.COD.value
+                    or order.payment_status == PaymentStatus.PAID.value
+                )
+            )
+            has_assigned_shipper = (
+                (order.shipping_province_code, order.shipping_ward_code) in covered_pairs
+                if needs_area_check
+                else True
+            )
 
             items_response.append(
                 AdminOrderSummaryResponse(
@@ -130,7 +250,11 @@ class AdminOrderService:
                     customer_email=customer_email,
                     shipping_recipient_name=order.shipping_recipient_name,
                     shipping_phone=order.shipping_phone,
+                    shipping_province_code=order.shipping_province_code,
                     shipping_province_name=order.shipping_province_name,
+                    shipping_ward_code=order.shipping_ward_code,
+                    shipping_ward_name=order.shipping_ward_name,
+                    has_assigned_shipper=has_assigned_shipper,
                     status=_safe_order_status(order.status),
                     payment_method=_safe_payment_method(order.payment_method),
                     payment_status=_safe_payment_status(order.payment_status),
@@ -141,6 +265,9 @@ class AdminOrderService:
                     order_date=order.order_date,
                     created_at=order.order_date,
                     delivered_at=order.delivered_at,
+                    shipper_id=shipper_id,
+                    shipper_name=shipper_name,
+                    shipping_at=order.shipping_at,
                     cancel_reason=order.cancel_reason,
                     cancelled_by_type=order.cancelled_by_type,
                     items=item_summaries,
@@ -324,168 +451,6 @@ class AdminOrderService:
                     previous_status=OrderStatus.PENDING.value,
                     current_status=OrderStatus.PROCESSING.value,
                     message="Xác nhận đơn hàng thành công.",
-                )
-            )
-
-        if success_count > 0:
-            self.repository.commit()
-
-        return BulkOrderActionResponse(
-            total_requested=len(unique_order_ids),
-            success_count=success_count,
-            failure_count=len(unique_order_ids) - success_count,
-            results=results,
-        )
-
-    def start_shipping_orders(
-        self,
-        admin_id: UUID,
-        order_ids: list[str],
-        note: str | None = None,
-    ) -> BulkOrderActionResponse:
-        """
-        Admin chuyển trạng thái sang giao hàng (PROCESSING -> SHIPPING).
-        Hỗ trợ danh sách 1 hoặc nhiều đơn hàng.
-        - Ghi log vào order_logs.
-        """
-        results: list[BulkOrderActionResultItem] = []
-        success_count = 0
-
-        unique_order_ids = list(dict.fromkeys(order_ids))
-        orders = self.repository.get_orders_by_ids(unique_order_ids, for_update=True)
-        order_map = {o.order_id: o for o in orders}
-
-        now_time = datetime.now(UTC)
-
-        for oid in unique_order_ids:
-            order = order_map.get(oid)
-            if not order:
-                results.append(
-                    BulkOrderActionResultItem(
-                        order_id=oid,
-                        success=False,
-                        message="Đơn hàng không tồn tại trong hệ thống.",
-                    )
-                )
-                continue
-
-            if order.status != OrderStatus.PROCESSING.value:
-                prev_status = order.status
-                results.append(
-                    BulkOrderActionResultItem(
-                        order_id=oid,
-                        success=False,
-                        previous_status=prev_status,
-                        current_status=prev_status,
-                        message=f"Không thể chuyển sang giao hàng cho đơn đang ở trạng thái '{prev_status}'. Chỉ áp dụng cho đơn 'PROCESSING'.",
-                    )
-                )
-                continue
-
-            order.status = OrderStatus.SHIPPING.value
-            order.updated_at = now_time
-
-            log_desc = note.strip() if note and note.strip() else "Đơn hàng bắt đầu vận chuyển"
-            self.repository.add_order_log(
-                order_id=order.order_id,
-                status=OrderStatus.SHIPPING.value,
-                description=log_desc,
-                user_id=admin_id,
-            )
-
-            success_count += 1
-            results.append(
-                BulkOrderActionResultItem(
-                    order_id=oid,
-                    success=True,
-                    previous_status=OrderStatus.PROCESSING.value,
-                    current_status=OrderStatus.SHIPPING.value,
-                    message="Chuyển đơn hàng sang trạng thái vận chuyển thành công.",
-                )
-            )
-
-        if success_count > 0:
-            self.repository.commit()
-
-        return BulkOrderActionResponse(
-            total_requested=len(unique_order_ids),
-            success_count=success_count,
-            failure_count=len(unique_order_ids) - success_count,
-            results=results,
-        )
-
-    def complete_delivery_orders(
-        self,
-        admin_id: UUID,
-        order_ids: list[str],
-        note: str | None = None,
-    ) -> BulkOrderActionResponse:
-        """
-        Admin xác nhận đơn hàng đã giao thành công (SHIPPING -> DELIVERED).
-        Hỗ trợ danh sách 1 hoặc nhiều đơn hàng.
-        - Tự động set delivered_at = now().
-        - Nếu đơn là COD hoặc chưa thanh toán, tự động set payment_status = PAID.
-        - Ghi log vào order_logs.
-        """
-        results: list[BulkOrderActionResultItem] = []
-        success_count = 0
-
-        unique_order_ids = list(dict.fromkeys(order_ids))
-        orders = self.repository.get_orders_by_ids(unique_order_ids, for_update=True)
-        order_map = {o.order_id: o for o in orders}
-
-        now_time = datetime.now(UTC)
-
-        for oid in unique_order_ids:
-            order = order_map.get(oid)
-            if not order:
-                results.append(
-                    BulkOrderActionResultItem(
-                        order_id=oid,
-                        success=False,
-                        message="Đơn hàng không tồn tại trong hệ thống.",
-                    )
-                )
-                continue
-
-            if order.status != OrderStatus.SHIPPING.value:
-                prev_status = order.status
-                results.append(
-                    BulkOrderActionResultItem(
-                        order_id=oid,
-                        success=False,
-                        previous_status=prev_status,
-                        current_status=prev_status,
-                        message=f"Không thể xác nhận giao thành công cho đơn đang ở trạng thái '{prev_status}'. Chỉ áp dụng cho đơn 'SHIPPING'.",
-                    )
-                )
-                continue
-
-            order.status = OrderStatus.DELIVERED.value
-            order.delivered_at = now_time
-            order.updated_at = now_time
-
-            # Đơn hàng COD hoặc chưa thanh toán được thanh toán khi nhận hàng
-            if order.payment_status != PaymentStatus.PAID.value:
-                order.payment_status = PaymentStatus.PAID.value
-                order.payment_date = now_time
-
-            log_desc = note.strip() if note and note.strip() else "Giao hàng thành công"
-            self.repository.add_order_log(
-                order_id=order.order_id,
-                status=OrderStatus.DELIVERED.value,
-                description=log_desc,
-                user_id=admin_id,
-            )
-
-            success_count += 1
-            results.append(
-                BulkOrderActionResultItem(
-                    order_id=oid,
-                    success=True,
-                    previous_status=OrderStatus.SHIPPING.value,
-                    current_status=OrderStatus.DELIVERED.value,
-                    message="Xác nhận giao hàng thành công.",
                 )
             )
 

@@ -630,11 +630,17 @@ class OrderService:
             )
 
         now = datetime.now(UTC)
+        should_mark_cod_paid = (
+            order.payment_method == PaymentMethod.COD.value
+            and order.payment_status != PaymentStatus.PAID.value
+        )
         updated_order = self.repository.update_order_status(
             order=order,
             new_status=OrderStatus.COMPLETED.value,
             description="Người dùng xác nhận đã nhận hàng thành công.",
             completed_date=now,
+            payment_status=PaymentStatus.PAID.value if should_mark_cod_paid else None,
+            payment_date=now if should_mark_cod_paid else None,
         )
 
         return OrderActionResponse(

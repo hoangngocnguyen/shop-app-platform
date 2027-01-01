@@ -4,14 +4,28 @@ from datetime import UTC, datetime
 from typing import Any, cast
 from uuid import UUID
 
-from sqlalchemy import CursorResult, case, delete, desc, func, or_, select, update
+from sqlalchemy import (
+    CursorResult,
+    case,
+    delete,
+    desc,
+    exists,
+    func,
+    or_,
+    select,
+    tuple_,
+    update,
+)
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from src.app.modules.carts.model import Cart, CartItem
 from src.app.modules.orders.model import Order, OrderDetail, OrderLog
 from src.app.modules.products.model import Product
 from src.app.modules.reviews.model import Review
+from src.app.modules.roles.model import Role
+from src.app.modules.shipper.model import ShipperArea
 from src.app.modules.shipping_addresses.model import ShippingAddress
+from src.app.modules.users.model import User
 
 
 class OrderRepository:
@@ -258,6 +272,82 @@ class OrderRepository:
 
         return orders, total_items, total_pages
 
+    @staticmethod
+    def _no_active_shipper_for_order_area():
+        """Điều kiện SQL: không có shipper đang hoạt động nào phụ trách (province, ward) của đơn."""
+        return ~exists(
+            select(1)
+            .select_from(ShipperArea)
+            .join(User, User.user_id == ShipperArea.shipper_id)
+            .join(Role, Role.id == User.role_id)
+            .where(
+                ShipperArea.province_code == Order.shipping_province_code,
+                ShipperArea.ward_code == Order.shipping_ward_code,
+                func.upper(Role.code) == "SHIPPER",
+                User.is_blocked.is_(False),
+            )
+        )
+
+    def get_covered_area_pairs(
+        self, pairs: Sequence[tuple[str, str]]
+    ) -> set[tuple[str, str]]:
+        """Trả về tập (province_code, ward_code) có ít nhất 1 shipper hoạt động phụ trách."""
+        unique_pairs = list(dict.fromkeys(pairs))
+        if not unique_pairs:
+            return set()
+        stmt = (
+            select(ShipperArea.province_code, ShipperArea.ward_code)
+            .join(User, User.user_id == ShipperArea.shipper_id)
+            .join(Role, Role.id == User.role_id)
+            .where(
+                func.upper(Role.code) == "SHIPPER",
+                User.is_blocked.is_(False),
+                tuple_(ShipperArea.province_code, ShipperArea.ward_code).in_(
+                    unique_pairs
+                ),
+            )
+            .distinct()
+        )
+        return {(str(prov), str(ward)) for prov, ward in self.db.execute(stmt).all()}
+
+    def get_unassigned_area_summary(self) -> tuple[int, list[dict[str, Any]]]:
+        """Tổng hợp các đơn PROCESSING chờ giao chưa gán shipper nằm ở khu vực chưa có shipper."""
+        stmt = (
+            select(
+                Order.shipping_province_code,
+                Order.shipping_province_name,
+                Order.shipping_ward_code,
+                Order.shipping_ward_name,
+                func.count(Order.order_id),
+            )
+            .where(
+                Order.status == "PROCESSING",
+                Order.shipper_id.is_(None),
+                or_(Order.payment_method == "COD", Order.payment_status == "PAID"),
+                self._no_active_shipper_for_order_area(),
+            )
+            .group_by(
+                Order.shipping_province_code,
+                Order.shipping_province_name,
+                Order.shipping_ward_code,
+                Order.shipping_ward_name,
+            )
+            .order_by(func.count(Order.order_id).desc())
+        )
+        rows = self.db.execute(stmt).all()
+        areas = [
+            {
+                "province_code": str(prov_code),
+                "province_name": str(prov_name or prov_code),
+                "ward_code": str(ward_code),
+                "ward_name": str(ward_name or ward_code),
+                "order_count": int(cnt),
+            }
+            for prov_code, prov_name, ward_code, ward_name, cnt in rows
+        ]
+        total_orders = sum(a["order_count"] for a in areas)
+        return total_orders, areas
+
     def get_admin_orders_paginated(
         self,
         status: str | None = None,
@@ -267,17 +357,35 @@ class OrderRepository:
         sort_by: str = "order_date_desc",
         page: int = 1,
         page_size: int = 10,
+        unassigned_area: bool = False,
+        shipper_id: UUID | None = None,
+        province_code: str | None = None,
+        ward_code: str | None = None,
     ) -> tuple[list[Order], int, int]:
         """
         Lấy danh sách tất cả đơn hàng cho Admin, hỗ trợ lọc đa tiêu chí
-        (trạng thái đơn, PTTT, trạng thái TT) và tìm kiếm (mã đơn, tên/sđt người nhận, tên sản phẩm).
+        (trạng thái đơn, PTTT, trạng thái TT, đơn chưa có shipper khu vực) và tìm kiếm.
         """
         base_query = select(Order).options(
             selectinload(Order.order_details).joinedload(OrderDetail.product),
             joinedload(Order.user),
         )
 
-        if status and status.upper() != "ALL":
+        if shipper_id is not None:
+            base_query = base_query.where(Order.shipper_id == shipper_id)
+        if province_code:
+            base_query = base_query.where(Order.shipping_province_code == province_code)
+        if ward_code:
+            base_query = base_query.where(Order.shipping_ward_code == ward_code)
+
+        if unassigned_area:
+            base_query = base_query.where(
+                Order.status == "PROCESSING",
+                Order.shipper_id.is_(None),
+                or_(Order.payment_method == "COD", Order.payment_status == "PAID"),
+                self._no_active_shipper_for_order_area(),
+            )
+        elif status and status.upper() != "ALL":
             base_query = base_query.where(Order.status == status.upper())
 
         if payment_method:
@@ -413,12 +521,18 @@ class OrderRepository:
         new_status: str,
         description: str,
         completed_date: datetime | None = None,
+        payment_status: str | None = None,
+        payment_date: datetime | None = None,
     ) -> Order:
         """Cập nhật trạng thái đơn hàng thông thường và ghi nhật ký log."""
         order.status = new_status
         order.updated_at = datetime.now(UTC)
         if completed_date:
             order.delivered_at = completed_date
+        if payment_status is not None:
+            order.payment_status = payment_status
+        if payment_date is not None:
+            order.payment_date = payment_date
 
         self.add_order_log(
             order_id=order.order_id,

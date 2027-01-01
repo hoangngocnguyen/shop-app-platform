@@ -325,34 +325,20 @@ def test_04_bulk_and_single_confirm_orders(admin_client, db_session):
     assert res_conflict.status_code == 409
 
 
-def test_05_start_shipping_orders(admin_client, db_session):
-    """Kiểm tra chuyển đơn hàng sang trạng thái vận chuyển (PROCESSING -> SHIPPING)."""
-    # Đơn 2 đang ở PROCESSING
+def test_05_admin_cannot_start_shipping_without_shipper(admin_client):
+    """Admin không được chuyển PROCESSING sang SHIPPING khi chưa có shipper."""
     payload = {
         "order_ids": ["OD2611040002BBBBBB"],
-        "note": "Đã bàn giao bưu tá Viettel Post",
+        "note": "Thử chuyển vận chuyển",
     }
     response = admin_client.patch("/api/v1/admin/orders/shipping", json=payload)
-    assert response.status_code == 200
-    result = response.json()["data"]
-    assert result["success_count"] == 1
-
-    order = db_session.query(Order).filter(Order.order_id == "OD2611040002BBBBBB").first()
-    assert order.status == "SHIPPING"
+    assert response.status_code == 405
 
 
-def test_06_complete_delivery_orders_cod_paid(admin_client, db_session):
-    """Kiểm tra xác nhận đã giao (SHIPPING -> DELIVERED), tự động cập nhật COD -> PAID."""
-    # Đơn 3 đang ở SHIPPING, COD, PENDING
+def test_06_admin_cannot_complete_delivery(admin_client):
+    """Admin không được xác nhận giao hàng thay shipper."""
     response = admin_client.patch("/api/v1/admin/orders/OD2611040003CCCCCC/delivered")
-    assert response.status_code == 200
-
-    order = db_session.query(Order).filter(Order.order_id == "OD2611040003CCCCCC").first()
-    assert order.status == "DELIVERED"
-    assert order.delivered_at is not None
-    # COD tự động chuyển sang PAID khi giao hàng thành công
-    assert order.payment_status == "PAID"
-    assert order.payment_date is not None
+    assert response.status_code == 404
 
 
 def test_07_admin_cancel_order(admin_client, db_session):
