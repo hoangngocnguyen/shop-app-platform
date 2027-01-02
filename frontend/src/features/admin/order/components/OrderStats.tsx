@@ -85,40 +85,38 @@ export const OrderStats: React.FC = () => {
 
     return (
         <div className="w-full space-y-3">
-            {/* Thanh cuộn ngang các Tabs trạng thái */}
-            <div className="overflow-x-auto pb-1 scrollbar-none">
-                <div className="inline-flex min-w-full items-center gap-1.5 rounded-2xl border border-surface-border bg-surface-card p-1.5 shadow-xs">
-                    {STAT_TABS.map((tab) => {
-                        const isActive = selectedStatus === tab.id;
-                        const count = countMap[tab.id] ?? 0;
-                        const Icon = tab.icon;
+            {/* Thanh Tabs trạng thái */}
+            <div className="flex w-full flex-wrap items-center justify-between gap-1 rounded-2xl border border-surface-border bg-surface-card p-1.5 shadow-xs sm:gap-1.5">
+                {STAT_TABS.map((tab) => {
+                    const isActive = selectedStatus === tab.id;
+                    const count = countMap[tab.id] ?? 0;
+                    const Icon = tab.icon;
 
-                        return (
-                            <button
-                                key={tab.id}
-                                type="button"
-                                onClick={() => setSelectedStatus(tab.id)}
-                                className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all whitespace-nowrap cursor-pointer ${
+                    return (
+                        <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => setSelectedStatus(tab.id)}
+                            className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold transition-all whitespace-nowrap cursor-pointer sm:px-3 sm:py-2 sm:text-sm ${
+                                isActive
+                                    ? tab.activeClass
+                                    : "text-text-sub hover:bg-surface-hover hover:text-text-main"
+                            }`}
+                        >
+                            <Icon className="h-4 w-4 shrink-0" />
+                            <span>{tab.label}</span>
+                            <span
+                                className={`ml-0.5 rounded-full px-1.5 py-0.5 text-[11px] font-bold transition-colors ${
                                     isActive
-                                        ? tab.activeClass
-                                        : "text-text-sub hover:bg-surface-hover hover:text-text-main"
+                                        ? "bg-white/25 text-white"
+                                        : tab.badgeBg
                                 }`}
                             >
-                                <Icon className="w-4 h-4 shrink-0" />
-                                <span>{tab.label}</span>
-                                <span
-                                    className={`ml-1 rounded-full px-2 py-0.5 text-[11px] font-bold transition-colors ${
-                                        isActive
-                                            ? "bg-white/25 text-white"
-                                            : tab.badgeBg
-                                    }`}
-                                >
-                                    {count}
-                                </span>
-                            </button>
-                        );
-                    })}
-                </div>
+                                {count}
+                            </span>
+                        </button>
+                    );
+                })}
             </div>
         </div>
     );

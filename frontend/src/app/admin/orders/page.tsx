@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { RefreshCw } from "lucide-react";
 import {
   OrderStats,
   OrderFilters,
@@ -24,7 +23,6 @@ export default function AdminOrdersPage() {
     fetchStatistics,
     fetchCancellationReasons,
     fetchOrderDetail,
-    isLoading,
     selectedStatus,
     selectedPaymentMethod,
     selectedPaymentStatus,
@@ -103,10 +101,6 @@ export default function AdminOrdersPage() {
     page,
   ]);
 
-  const handleRefresh = async () => {
-    await Promise.all([fetchOrders(), fetchStatistics()]);
-  };
-
   const handleViewDetail = (orderId: string) => {
     fetchOrderDetail(orderId);
     setIsDetailModalOpen(true);
@@ -119,26 +113,8 @@ export default function AdminOrdersPage() {
 
   return (
     <div className="w-full space-y-4 pb-12">
-      {/* Thanh trạng thái + nút làm mới */}
-<div className="flex items-center justify-between gap-3">
-  <div className="min-w-0 flex-1">
-    <OrderStats />
-  </div>
-
-  <button
-    type="button"
-    onClick={handleRefresh}
-    disabled={isLoading}
-    title="Làm mới dữ liệu"
-    aria-label="Làm mới dữ liệu"
-    className="inline-flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-2xl border border-surface-border bg-surface-card text-text-sub transition hover:bg-surface-hover hover:text-text-main disabled:cursor-not-allowed disabled:opacity-50"
-  >
-    <RefreshCw
-      className={`size-4 ${isLoading ? "animate-spin text-primary" : ""}`}
-      aria-hidden="true"
-    />
-  </button>
-</div>
+      {/* Thanh trạng thái */}
+      <OrderStats />
 
       {/* Bộ lọc tìm kiếm */}
       <OrderFilters />

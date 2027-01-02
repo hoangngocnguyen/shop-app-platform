@@ -390,3 +390,16 @@ def test_create_product_always_initializes_quantity_zero(admin_client):
     assert res.status_code == 201
     created = res.json()["data"]
     assert created["quantity"] == 0
+
+
+def test_admin_product_stock_stats_counts_all_products(admin_client):
+    # DB seed ban đầu có p1 (quantity=0 -> out_of_stock) và p2 (quantity=5 -> low_stock)
+    res_stats = admin_client.get("/api/v1/admin/products/stock-stats")
+    assert res_stats.status_code == 200
+    stats = res_stats.json()["data"]
+    assert stats == {
+        "total_products": 2,
+        "in_stock": 0,
+        "low_stock": 1,
+        "out_of_stock": 1,
+    }

@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 
 from fastapi import UploadFile
-from sqlalchemy import delete, func, select
+from sqlalchemy import case, delete, func, select
 from sqlalchemy.orm import Session, joinedload
 
 from src.app.core.exceptions import (
@@ -29,6 +29,7 @@ from src.app.modules.products.model import Product
 from src.app.modules.products.schema import (
     PriceOptionDTO,
     ProductCreate,
+    ProductStockStatsResponse,
     ProductUpdate,
 )
 
@@ -332,6 +333,39 @@ class ProductService:
 
         # Bước 6: Phân trang
         return paginate_query(db=db, query=query, pagination=pagination)
+
+    @staticmethod
+    def get_admin_stock_stats(db: Session) -> ProductStockStatsResponse:
+        """
+        Thống kê số lượng sản phẩm theo 3 ngưỡng tồn kho trên toàn bộ bảng products.
+        """
+        row = db.execute(
+            select(
+                func.count(Product.product_id).label("total_products"),
+                func.coalesce(
+                    func.sum(case((Product.quantity > 5, 1), else_=0)), 0
+                ).label("in_stock"),
+                func.coalesce(
+                    func.sum(
+                        case(
+                            ((Product.quantity > 0) & (Product.quantity <= 5), 1),
+                            else_=0,
+                        )
+                    ),
+                    0,
+                ).label("low_stock"),
+                func.coalesce(
+                    func.sum(case((Product.quantity == 0, 1), else_=0)), 0
+                ).label("out_of_stock"),
+            )
+        ).one()
+
+        return ProductStockStatsResponse(
+            total_products=int(row.total_products or 0),
+            in_stock=int(row.in_stock or 0),
+            low_stock=int(row.low_stock or 0),
+            out_of_stock=int(row.out_of_stock or 0),
+        )
 
     @staticmethod
     async def create_product(

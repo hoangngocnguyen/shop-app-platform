@@ -35,7 +35,7 @@ export default function ConfirmContainer() {
     const Icon = variantStyles.icon;
 
     return (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-xs transition-opacity">
+        <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-xs transition-opacity">
             <div className="w-full max-w-md bg-surface-card rounded-t-2xl sm:rounded-2xl border border-surface-border shadow-brand-md overflow-hidden animate-in fade-in slide-in-from-bottom-5 sm:zoom-in-95 duration-200">
                 {/* Header */}
                 <div className="flex items-center justify-between p-4 border-b border-surface-border">

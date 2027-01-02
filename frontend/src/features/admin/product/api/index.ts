@@ -12,6 +12,7 @@ import {
     BulkDeleteProductRequest,
     DeleteProductResponse,
     BulkDeleteProductResponse,
+    ProductStockStatsResponse,
 } from "../types";
 
 export type {
@@ -27,6 +28,7 @@ export type {
     BulkDeleteProductRequest,
     DeleteProductResponse,
     BulkDeleteProductResponse,
+    ProductStockStatsResponse,
 };
 
 export const adminProductApi = {
@@ -41,6 +43,17 @@ export const adminProductApi = {
         } catch {
             return [];
         }
+    },
+
+    /**
+     * Lấy thống kê tồn kho toàn bộ sản phẩm cho Admin.
+     * GET /admin/products/stock-stats
+     */
+    getStockStats: async (): Promise<ProductStockStatsResponse> => {
+        const response = await api.get<ProductStockStatsResponse>(
+            "/admin/products/stock-stats"
+        );
+        return response.data;
     },
 
     /**

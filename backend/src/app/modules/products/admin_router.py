@@ -21,6 +21,7 @@ from src.app.modules.products.schema import (
     BulkDeleteProductRequest,
     ProductCreate,
     ProductResponse,
+    ProductStockStatsResponse,
     ProductUpdate,
 )
 from src.app.modules.products.service import ProductService
@@ -168,6 +169,23 @@ admin_product_router = APIRouter(
     tags=["Admin Products - Quản trị Sản phẩm"],
     dependencies=[Depends(require_role("ADMIN"))],
 )
+
+
+@admin_product_router.get(
+    "/stock-stats",
+    response_model=ApiResponse[ProductStockStatsResponse],
+    status_code=status.HTTP_200_OK,
+    summary="Thống kê tồn kho toàn bộ sản phẩm (Admin)",
+    description="Trả về tổng số sản phẩm và số lượng theo từng ngưỡng tồn kho (an toàn > 5, sắp hết 1..5, hết hàng = 0).",
+)
+def admin_get_product_stock_stats(
+    db: Session = Depends(get_db),
+) -> ApiResponse[ProductStockStatsResponse]:
+    stats = ProductService.get_admin_stock_stats(db=db)
+    return success_response(
+        data=stats,
+        message="Lấy thống kê tồn kho sản phẩm thành công",
+    )
 
 
 @admin_product_router.get(
