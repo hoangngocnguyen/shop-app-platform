@@ -30,6 +30,23 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
   sync_failed: 'Không thể đồng bộ tài khoản. Vui lòng thử lại hoặc liên hệ hỗ trợ.',
 };
 
+function translateAuthError(message: string): string {
+  const normalized = message.trim().toLowerCase();
+  if (
+    normalized.includes('invalid login credentials') ||
+    normalized.includes('invalid credentials')
+  ) {
+    return 'Email hoặc mật khẩu không đúng.';
+  }
+  if (normalized.includes('email not confirmed')) {
+    return 'Email chưa được xác nhận. Vui lòng kiểm tra hộp thư.';
+  }
+  if (normalized.includes('too many requests')) {
+    return 'Bạn đã thử đăng nhập quá nhiều lần. Vui lòng thử lại sau.';
+  }
+  return 'Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin.';
+}
+
 function getInitialErrorMsg(searchParams: ReturnType<typeof useSearchParams>): string {
   const errorCode = searchParams.get('error');
   return (errorCode && AUTH_ERROR_MESSAGES[errorCode]) ? AUTH_ERROR_MESSAGES[errorCode] : '';
@@ -79,7 +96,7 @@ export function LoginForm() {
       });
 
       if (error) {
-        setErrorMsg(error.message);
+        setErrorMsg(translateAuthError(error.message));
         return;
       }
 
