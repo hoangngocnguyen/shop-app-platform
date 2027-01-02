@@ -147,7 +147,7 @@ export function AvailableOrdersTab() {
           <p className="mx-auto mt-1.5 max-w-md text-sm leading-6 text-text-sub">
             {search.trim()
               ? 'Thử tìm bằng mã đơn, số điện thoại hoặc tên phường/quận khác.'
-              : 'Đơn đang chờ lấy hàng (PROCESSING) chưa có shipper nhận sẽ hiển thị tại đây.'}
+              : 'Đơn đang chờ lấy hàng chưa có shipper nhận sẽ hiển thị tại đây.'}
           </p>
           <button
             type="button"
