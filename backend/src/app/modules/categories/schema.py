@@ -110,6 +110,7 @@ class CategoryStatsDTO(CategoryResponse):
     Schema trả về cho trang quản trị danh mục kèm số lượng sản phẩm.
     """
 
+    parent_name: str | None = None
     product_count: int = Field(
         default=0,
         description="Số lượng sản phẩm thuộc danh mục này",

@@ -11,6 +11,7 @@ import {
   Plus,
   RotateCcw,
 } from "lucide-react";
+import { categoryLabel } from "../categoryLabel";
 import { CategoryResponse, ProductResponse } from "../types";
 import { formatPrice } from "../utils/formatPrice";
 
@@ -41,12 +42,6 @@ export const ProductGrid: React.FC<ProductGridProps> = ({
   onResetFilters,
   hasActiveFilters = false,
 }) => {
-  const getCategoryName = (catId?: number | null) => {
-    if (!catId) return "Chưa phân loại";
-    const found = categories.find((c) => c.category_id === catId);
-    return found ? found.category_name : `Danh mục #${catId}`;
-  };
-
   if (isLoading) {
     return (
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
@@ -201,7 +196,7 @@ export const ProductGrid: React.FC<ProductGridProps> = ({
             <div className="p-4 flex-1 flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between text-[11px] text-text-muted mb-1">
-                  <span>{getCategoryName(product.category_id)}</span>
+                  <span>{categoryLabel(product, categories)}</span>
                   <span className="font-mono">#{product.product_id}</span>
                 </div>
 

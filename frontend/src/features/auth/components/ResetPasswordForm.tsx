@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore, type ChangeEvent, type ClipboardEvent, type KeyboardEvent } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
@@ -10,6 +10,11 @@ import { ROUTES } from '@/constants/routes';
 import { toast } from '@/common/stores/useToastStore';
 import { parseErrorMessage } from '@/lib/axios/parseError';
 import { resetPassword } from '../api/auth';
+import {
+  hasPasswordWhitespace,
+  NO_WHITESPACE_PASSWORD_MESSAGE,
+  stripPasswordWhitespace,
+} from '../utils/password';
 import {
   resetPasswordSchema,
   type ResetPasswordFormValues,
@@ -47,6 +52,10 @@ export function ResetPasswordForm() {
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [whitespaceNotices, setWhitespaceNotices] = useState<{
+    password?: string;
+    confirmPassword?: string;
+  }>({});
   const [errorMsg, setErrorMsg] = useState('');
   const [isSuccess, setIsSuccess] = useState(false);
 
@@ -59,6 +68,46 @@ export function ResetPasswordForm() {
     defaultValues: {
       password: '',
       confirmPassword: '',
+    },
+  });
+
+  const passwordRegister = register('password');
+  const confirmPasswordRegister = register('confirmPassword');
+
+  const getNoWhitespaceHandlers = (
+    field: 'password' | 'confirmPassword',
+    fieldRegister: typeof passwordRegister | typeof confirmPasswordRegister,
+  ) => ({
+    onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => {
+      if (hasPasswordWhitespace(event.key)) {
+        event.preventDefault();
+        setWhitespaceNotices((prev) => ({
+          ...prev,
+          [field]: NO_WHITESPACE_PASSWORD_MESSAGE,
+        }));
+      }
+    },
+    onPaste: (event: ClipboardEvent<HTMLInputElement>) => {
+      if (hasPasswordWhitespace(event.clipboardData.getData('text'))) {
+        setWhitespaceNotices((prev) => ({
+          ...prev,
+          [field]: NO_WHITESPACE_PASSWORD_MESSAGE,
+        }));
+      }
+    },
+    onChange: (event: ChangeEvent<HTMLInputElement>) => {
+      if (hasPasswordWhitespace(event.target.value)) {
+        event.target.value = stripPasswordWhitespace(event.target.value);
+        setWhitespaceNotices((prev) => ({
+          ...prev,
+          [field]: NO_WHITESPACE_PASSWORD_MESSAGE,
+        }));
+      } else {
+        setWhitespaceNotices((prev) =>
+          prev[field] ? { ...prev, [field]: undefined } : prev,
+        );
+      }
+      void fieldRegister.onChange(event);
     },
   });
 
@@ -219,7 +268,8 @@ export function ResetPasswordForm() {
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="new-password"
                   disabled={isSubmitting || !token}
-                  {...register('password')}
+                  {...passwordRegister}
+                  {...getNoWhitespaceHandlers('password', passwordRegister)}
                   placeholder="••••••••"
                   className={`w-full rounded-xl border bg-surface-bg/70 px-4 py-3 text-sm text-text-main placeholder-text-muted shadow-sm backdrop-blur-sm transition-all duration-200 outline-none hover:-translate-y-0.5 hover:shadow-md focus:-translate-y-0.5 focus:bg-surface-card focus:shadow-md focus:ring-4 disabled:opacity-60 ${
                     errors.password
@@ -275,6 +325,11 @@ export function ResetPasswordForm() {
                   )}
                 </button>
               </div>
+              {whitespaceNotices.password && (
+                <p role="status" className="mt-1.5 text-xs font-medium text-status-warning">
+                  {whitespaceNotices.password}
+                </p>
+              )}
               {errors.password && (
                 <p className="mt-1.5 text-xs font-medium text-status-error">
                   {errors.password.message}
@@ -296,7 +351,8 @@ export function ResetPasswordForm() {
                   type={showConfirmPassword ? 'text' : 'password'}
                   autoComplete="new-password"
                   disabled={isSubmitting || !token}
-                  {...register('confirmPassword')}
+                  {...confirmPasswordRegister}
+                  {...getNoWhitespaceHandlers('confirmPassword', confirmPasswordRegister)}
                   placeholder="••••••••"
                   className={`w-full rounded-xl border bg-surface-bg/70 px-4 py-3 text-sm text-text-main placeholder-text-muted shadow-sm backdrop-blur-sm transition-all duration-200 outline-none hover:-translate-y-0.5 hover:shadow-md focus:-translate-y-0.5 focus:bg-surface-card focus:shadow-md focus:ring-4 disabled:opacity-60 ${
                     errors.confirmPassword
@@ -352,6 +408,11 @@ export function ResetPasswordForm() {
                   )}
                 </button>
               </div>
+              {whitespaceNotices.confirmPassword && (
+                <p role="status" className="mt-1.5 text-xs font-medium text-status-warning">
+                  {whitespaceNotices.confirmPassword}
+                </p>
+              )}
               {errors.confirmPassword && (
                 <p className="mt-1.5 text-xs font-medium text-status-error">
                   {errors.confirmPassword.message}

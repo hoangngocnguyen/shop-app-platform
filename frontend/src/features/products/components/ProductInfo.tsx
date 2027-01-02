@@ -6,6 +6,11 @@ import { Star, ShoppingCart, Zap, Plus, Minus, Check, ShieldAlert } from "lucide
 import { ProductDetailResponse } from "../types";
 import { formatPrice } from "@/lib/formatPrice";
 import { useAuthStore } from "@/features/auth/stores/useAuthStore";
+import {
+    buildLoginUrl,
+    clearPendingCartAction,
+    savePendingCartAction,
+} from "@/features/auth/utils/redirect";
 import { useCartStore } from "@/features/cart/stores";
 import { toast } from "@/common/stores/useToastStore";
 import { ROUTES } from "@/constants/routes";
@@ -36,13 +41,12 @@ export default function ProductInfo({ product }: ProductInfoProps) {
         });
     };
 
-    const canProceedToPurchase = () => {
-        if (!isAuthenticated()) {
-            toast.warning("Vui lòng đăng nhập để tiếp tục mua hàng!");
-            router.push(ROUTES.AUTH.LOGIN);
-            return false;
-        }
+    const redirectToLogin = (nextPath: string, message: string) => {
+        toast.warning(message);
+        router.push(buildLoginUrl(nextPath));
+    };
 
+    const ensureStockAvailable = () => {
         if (isOutOfStock) {
             toast.error("Sản phẩm hiện tại đã hết hàng!");
             return false;
@@ -52,7 +56,16 @@ export default function ProductInfo({ product }: ProductInfoProps) {
     };
 
     const handleAddToCart = async () => {
-        if (!canProceedToPurchase()) return;
+        if (!isAuthenticated()) {
+            savePendingCartAction({
+                productId: product.product_id,
+                quantity,
+                productName: product.product_name,
+            });
+            redirectToLogin(ROUTES.CART, "Vui lòng đăng nhập để thêm sản phẩm vào giỏ hàng!");
+            return;
+        }
+        if (!ensureStockAvailable()) return;
 
         try {
             setIsAdding(true);
@@ -78,16 +91,22 @@ export default function ProductInfo({ product }: ProductInfoProps) {
     };
 
     const handleBuyNow = () => {
-        if (!canProceedToPurchase()) return;
-
         const params = new URLSearchParams({
             checkout_type: "BUY_NOW",
             product_id: String(product.product_id),
             quantity: String(quantity),
         });
+        const checkoutUrl = `${ROUTES.CHECKOUT}?${params.toString()}`;
+
+        if (!isAuthenticated()) {
+            clearPendingCartAction();
+            redirectToLogin(checkoutUrl, "Vui lòng đăng nhập để tiếp tục mua hàng!");
+            return;
+        }
+        if (!ensureStockAvailable()) return;
 
         toast.success("Đang chuyển đến thanh toán...");
-        router.push(`${ROUTES.CHECKOUT}?${params.toString()}`);
+        router.push(checkoutUrl);
     };
 
     return (

@@ -8,6 +8,10 @@ import { formatPrice } from "@/lib/formatPrice";
 import { ROUTES } from "@/constants/routes";
 import { useCartStore } from "@/features/cart/stores";
 import { useAuthStore } from "@/features/auth/stores/useAuthStore";
+import {
+    buildLoginUrl,
+    savePendingCartAction,
+} from "@/features/auth/utils/redirect";
 import { toast } from "@/common/stores/useToastStore";
 import { useRouter } from "next/navigation";
 import formatSold from "@/common/utils/formatSold";
@@ -42,8 +46,13 @@ export default function ProductCard({ product }: ProductCardProps) {
         if (isAdding) return;
 
         if (!isAuthenticated()) {
+            savePendingCartAction({
+                productId: product.product_id,
+                quantity: 1,
+                productName: product.product_name,
+            });
             toast.warning("Vui lòng đăng nhập để thêm sản phẩm vào giỏ hàng!");
-            router.push(ROUTES.AUTH.LOGIN);
+            router.push(buildLoginUrl(ROUTES.CART));
             return;
         }
 

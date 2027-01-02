@@ -1,12 +1,14 @@
 
+import { Suspense } from 'react';
 import { AuthBackground, LoginForm } from '@/features/auth';
 
 
 export default function LoginPage() {
   return (
     <AuthBackground>
-      
-      <LoginForm />
+      <Suspense fallback={null}>
+        <LoginForm />
+      </Suspense>
     </AuthBackground>
   );
 }

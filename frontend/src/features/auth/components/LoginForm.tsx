@@ -9,6 +9,19 @@ import { Mascot } from 'page-mascot';
 import { ROUTES } from '@/constants/routes';
 import { toast } from '@/common/stores/useToastStore';
 import { useAuthStore } from '@/features/auth/stores/useAuthStore';
+import {
+  buildRegisterUrl,
+  clearPendingCartAction,
+  consumePendingCartAction,
+  resolvePostLoginRedirect,
+  sanitizeNextPath,
+} from '@/features/auth/utils/redirect';
+import { useCartStore } from '@/features/cart/stores';
+import {
+  hasPasswordWhitespace,
+  NO_WHITESPACE_PASSWORD_MESSAGE,
+  stripPasswordWhitespace,
+} from '@/features/auth/utils/password';
 import { createClient } from '@/lib/supabase/client';
 import { loginSchema, type LoginFormValues } from '../schemas/auth-schema';
 
@@ -24,8 +37,11 @@ function getInitialErrorMsg(searchParams: ReturnType<typeof useSearchParams>): s
 
 export function LoginForm() {
   const searchParams = useSearchParams();
+  const nextPath = sanitizeNextPath(searchParams.get('next'));
+  const registerHref = buildRegisterUrl(nextPath);
 
   const [showPassword, setShowPassword] = useState(false);
+  const [passwordWhitespaceNotice, setPasswordWhitespaceNotice] = useState('');
   // Khởi tạo trực tiếp từ searchParams – tránh useEffect + setState gây cascading render
   const [errorMsg, setErrorMsg] = useState(() => getInitialErrorMsg(searchParams));
   const [successMsg, setSuccessMsg] = useState('');
@@ -47,6 +63,8 @@ export function LoginForm() {
       password: '',
     },
   });
+
+  const passwordRegister = register('password');
 
   const onSubmit = async (values: LoginFormValues) => {
     setErrorMsg('');
@@ -73,15 +91,33 @@ export function LoginForm() {
         return;
       }
 
-      toast.success('Đăng nhập thành công.', 'Thành công');
-      const roleCode = user.role?.code?.toUpperCase();
-      router.replace(
-        roleCode === 'ADMIN'
-          ? ROUTES.ADMIN.DASHBOARD
-          : roleCode === 'SHIPPER'
-            ? ROUTES.SHIPPER.ORDERS
-            : ROUTES.HOME,
-      );
+      if (nextPath === ROUTES.CART) {
+        const pendingAction = consumePendingCartAction();
+        if (pendingAction) {
+          const updatedCart = await useCartStore.getState().addToCart({
+            product_id: pendingAction.productId,
+            quantity: pendingAction.quantity,
+          });
+          if (updatedCart) {
+            toast.success(
+              pendingAction.productName
+                ? `Đã thêm "${pendingAction.productName}" vào giỏ hàng!`
+                : 'Đã thêm sản phẩm vào giỏ hàng!',
+            );
+          } else {
+            toast.error(
+              useCartStore.getState().error || 'Không thể thêm sản phẩm vào giỏ hàng!',
+            );
+          }
+        } else {
+          toast.success('Đăng nhập thành công.', 'Thành công');
+        }
+      } else {
+        clearPendingCartAction();
+        toast.success('Đăng nhập thành công.', 'Thành công');
+      }
+
+      router.replace(resolvePostLoginRedirect(user.role?.code, nextPath));
     } catch (submitError) {
       setErrorMsg(
         submitError instanceof Error
@@ -96,17 +132,21 @@ export function LoginForm() {
   const handleFormSubmit = (event: FormEvent<HTMLFormElement>) => {
     const formData = new FormData(event.currentTarget);
     setValue('email', String(formData.get('email') ?? ''));
-    setValue('password', String(formData.get('password') ?? ''));
+    setValue('password', stripPasswordWhitespace(String(formData.get('password') ?? '')));
     void handleSubmit(onSubmit)(event);
   };
 
   const handleGoogleLogin = async () => {
     try {
       const supabase = createClient();
+      const callbackUrl = new URL(ROUTES.AUTH.CALLBACK, window.location.origin);
+      if (nextPath) {
+        callbackUrl.searchParams.set('next', nextPath);
+      }
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}${ROUTES.AUTH.CALLBACK}`,
+          redirectTo: callbackUrl.toString(),
         },
       });
 
@@ -233,7 +273,27 @@ export function LoginForm() {
               type={showPassword ? 'text' : 'password'}
               autoComplete="current-password"
               disabled={isSubmitting || Boolean(successMsg)}
-              {...register('password')}
+              {...passwordRegister}
+              onKeyDown={(event) => {
+                if (hasPasswordWhitespace(event.key)) {
+                  event.preventDefault();
+                  setPasswordWhitespaceNotice(NO_WHITESPACE_PASSWORD_MESSAGE);
+                }
+              }}
+              onPaste={(event) => {
+                if (hasPasswordWhitespace(event.clipboardData.getData('text'))) {
+                  setPasswordWhitespaceNotice(NO_WHITESPACE_PASSWORD_MESSAGE);
+                }
+              }}
+              onChange={(event) => {
+                if (hasPasswordWhitespace(event.target.value)) {
+                  event.target.value = stripPasswordWhitespace(event.target.value);
+                  setPasswordWhitespaceNotice(NO_WHITESPACE_PASSWORD_MESSAGE);
+                } else if (passwordWhitespaceNotice) {
+                  setPasswordWhitespaceNotice('');
+                }
+                void passwordRegister.onChange(event);
+              }}
               placeholder="••••••••"
               className={`w-full rounded-xl border bg-surface-bg/70 px-4 py-3 text-sm text-text-main placeholder-text-muted shadow-sm backdrop-blur-sm transition-all duration-200 outline-none hover:-translate-y-0.5 hover:shadow-md focus:-translate-y-0.5 focus:bg-surface-card focus:shadow-md focus:ring-4 disabled:opacity-60 ${
                 errors.password
@@ -244,6 +304,7 @@ export function LoginForm() {
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
+              aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
               className="absolute right-3.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-text-muted transition-all duration-200 hover:scale-110 hover:text-text-main"
             >
               {showPassword ? (
@@ -259,6 +320,28 @@ export function LoginForm() {
               )}
             </button>
           </div>
+          {passwordWhitespaceNotice && (
+            <p
+              role="status"
+              className="mt-1.5 flex items-start gap-1.5 text-xs font-medium text-status-warning"
+            >
+              <svg
+                className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                aria-hidden="true"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"
+                />
+              </svg>
+              <span>{passwordWhitespaceNotice}</span>
+            </p>
+          )}
           {errors.password && (
             <p className="mt-1.5 text-xs text-status-error font-medium">
               {errors.password.message}
@@ -332,7 +415,7 @@ export function LoginForm() {
       <p className="relative mt-8 text-center text-xs text-text-sub">
         Chưa có tài khoản?{' '}
         <Link
-          href={ROUTES.AUTH.REGISTER}
+          href={registerHref}
           className="inline-block font-semibold text-accent transition-all duration-200 hover:-translate-y-0.5 hover:text-accent-hover hover:underline"
         >
           Đăng ký ngay

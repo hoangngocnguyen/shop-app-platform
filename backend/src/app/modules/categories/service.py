@@ -1,6 +1,6 @@
 import math
 from sqlalchemy import delete, func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 from src.app.core.exceptions import (
     BadRequestException,
@@ -85,16 +85,20 @@ class CategoryService:
         from src.app.modules.products.model import Product
 
         # Bước 1: Tạo câu truy vấn cơ sở Join Product để đếm product_count
+        parent = aliased(Category)
         base_query = (
             select(
                 Category.category_id,
                 Category.category_name,
                 Category.parent_id,
+                parent.category_name.label("parent_name"),
                 Category.slug,
                 func.count(Product.product_id).label("product_count"),
             )
+            .select_from(Category)
+            .outerjoin(parent, Category.parent_id == parent.category_id)
             .outerjoin(Product, Category.category_id == Product.category_id)
-            .group_by(Category.category_id)
+            .group_by(Category.category_id, parent.category_name)
         )
 
         # Bước 2: Áp dụng tìm kiếm theo tên nếu có
@@ -123,6 +127,7 @@ class CategoryService:
                 category_id=r.category_id,
                 category_name=r.category_name,
                 parent_id=r.parent_id,
+                parent_name=r.parent_name,
                 slug=r.slug,
                 product_count=r.product_count,
             )
@@ -240,6 +245,8 @@ class CategoryService:
                     message=f"Danh mục cha với ID {payload.parent_id} không tồn tại",
                 )
             category.parent_id = payload.parent_id
+        elif "parent_id" in payload.model_fields_set:
+            category.parent_id = None
 
         # Bước 4: Lưu thay đổi
         db.commit()

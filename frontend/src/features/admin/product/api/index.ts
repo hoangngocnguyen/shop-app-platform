@@ -37,12 +37,8 @@ export const adminProductApi = {
      * GET /categories
      */
     getCategories: async (): Promise<CategoryResponse[]> => {
-        try {
-            const response = await api.get<CategoryResponse[]>("/categories");
-            return response.data || [];
-        } catch {
-            return [];
-        }
+        const response = await api.get<CategoryResponse[]>("/categories");
+        return response.data || [];
     },
 
     /**

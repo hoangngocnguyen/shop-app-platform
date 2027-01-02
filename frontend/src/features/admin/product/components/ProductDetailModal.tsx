@@ -10,6 +10,7 @@ import {
   AlertTriangle,
   XCircle,
 } from "lucide-react";
+import { categoryLabel } from "../categoryLabel";
 import { CategoryResponse, ProductResponse } from "../types";
 import { formatPrice } from "../utils/formatPrice";
 import ReactMarkdown from "react-markdown";
@@ -32,9 +33,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
 }) => {
   if (!isOpen || !product) return null;
 
-  const categoryName =
-    categories.find((c) => c.category_id === product.category_id)
-      ?.category_name || "Chưa phân loại";
+  const categoryName = categoryLabel(product, categories);
 
   const isOutOfStock = product.quantity === 0;
   const isLowStock = product.quantity > 0 && product.quantity <= 5;

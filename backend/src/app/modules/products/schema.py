@@ -1,7 +1,7 @@
 from decimal import Decimal
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import AliasChoices, AliasPath, BaseModel, ConfigDict, Field, model_validator
 
 from src.app.modules.categories.schema import CategoryResponse
 from src.app.modules.flash_sales.schema import ProductFlashSaleInfo
@@ -140,6 +140,10 @@ class PublicProductDetailResponse(PublicProductResponse):
 class ProductResponse(ProductBase):
     """Schema đầy đủ sản phẩm dùng cho Admin (bao gồm số lượng tồn kho quantity)."""
 
+    category_name: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("category_name", AliasPath("category", "category_name")),
+    )
     quantity: int = Field(
         default=0,
         description="Số lượng sản phẩm còn lại trong kho",

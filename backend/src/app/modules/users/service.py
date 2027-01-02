@@ -41,6 +41,16 @@ class UserProfileService:
 
         update_data = data.model_dump(exclude_unset=True)
 
+        if "name" in update_data and (
+            update_data["name"] is None or not str(update_data["name"]).strip()
+        ):
+            raise CustomException(message="Họ và tên không được để trống")
+
+        if "phone" in update_data and (
+            update_data["phone"] is None or not str(update_data["phone"]).strip()
+        ):
+            raise CustomException(message="Số điện thoại không được để trống")
+
         # Validate username nếu có trong payload
         if "username" in update_data and update_data["username"] != user.username:
             stmt = select(User).where(

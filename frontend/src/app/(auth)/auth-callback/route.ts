@@ -2,27 +2,10 @@ import { createClient } from "@/lib/supabase/server";
 import { syncUser } from "@/features/auth/api/auth";
 import { NextResponse } from "next/server";
 import { ROUTES } from "@/constants/routes";
-
-/**
- * Sanitize giá trị `next` từ query string để chặn open redirect.
- * Chỉ cần đảm bảo path ở lại cùng origin:
- * - Decode trước để bắt bypass kiểu %2F%2F
- * - Phải bắt đầu bằng "/" nhưng KHÔNG được bắt đầu bằng "//" (protocol-relative URL)
- */
-function sanitizeNextPath(raw: string | null): string {
-  if (!raw) return "/";
-
-  let decoded: string;
-  try {
-    decoded = decodeURIComponent(raw);
-  } catch {
-    return "/";
-  }
-
-  if (!decoded.startsWith("/") || decoded.startsWith("//")) return "/";
-
-  return decoded;
-}
+import {
+  resolvePostLoginRedirect,
+  sanitizeNextPath,
+} from "@/features/auth/utils/redirect";
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
@@ -51,8 +34,8 @@ export async function GET(request: Request) {
     return NextResponse.redirect(loginUrl.toString());
   }
 
-  // OAuth cũng chọn đích theo role giống đăng nhập email/password.
-  let destination = next;
+  // OAuth cũng chọn đích theo `next` (nếu có & đủ quyền) và role giống đăng nhập email/password.
+  let roleCode = "";
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
   if (apiUrl) {
     try {
@@ -62,15 +45,14 @@ export async function GET(request: Request) {
       });
       if (meResponse.ok) {
         const payload = await meResponse.json();
-        if (payload?.data?.role?.code?.toUpperCase() === "ADMIN") {
-          destination = ROUTES.ADMIN.DASHBOARD;
-        }
+        roleCode = payload?.data?.role?.code ?? "";
       }
     } catch {
       // Giữ đích OAuth mặc định nếu không đọc được thông tin bổ sung.
     }
   }
 
+  const destination = resolvePostLoginRedirect(roleCode, next);
   return NextResponse.redirect(`${origin}${destination}`);
 }
 

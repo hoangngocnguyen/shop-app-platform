@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { useCartStore } from "@/features/cart/stores";
+import { consumePendingCartAction } from "@/features/auth/utils/redirect";
 import {
   CartEmptyState,
   CartItemRow,
@@ -22,16 +23,44 @@ export default function CartPage() {
     isLoading,
     error,
     fetchCart,
+    addToCart,
     updateCartItem,
     deleteCartItem,
     deleteMultipleCartItems,
   } = useCartStore();
 
   const [selectedItemIds, setSelectedItemIds] = useState<number[]>([]);
+  const hasInitializedRef = useRef(false);
 
   useEffect(() => {
-    fetchCart();
-  }, [fetchCart]);
+    if (hasInitializedRef.current) return;
+    hasInitializedRef.current = true;
+
+    const pendingAction = consumePendingCartAction();
+    if (!pendingAction) {
+      void fetchCart();
+      return;
+    }
+
+    // Hỗ trợ thêm sản phẩm đang chờ sau luồng đăng nhập OAuth quay về /cart
+    void (async () => {
+      const updatedCart = await addToCart({
+        product_id: pendingAction.productId,
+        quantity: pendingAction.quantity,
+      });
+      if (updatedCart) {
+        toast.success(
+          pendingAction.productName
+            ? `Đã thêm "${pendingAction.productName}" vào giỏ hàng!`
+            : "Đã thêm sản phẩm vào giỏ hàng!",
+        );
+      } else {
+        const errorMessage = useCartStore.getState().error;
+        toast.error(errorMessage || "Không thể thêm sản phẩm vào giỏ hàng!");
+        await fetchCart();
+      }
+    })();
+  }, [addToCart, fetchCart]);
 
   const items = cart?.items ?? [];
 

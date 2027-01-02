@@ -9,6 +9,7 @@ import {
   ShoppingBag,
   Trash2,
 } from "lucide-react";
+import { categoryLabel } from "../categoryLabel";
 import { CategoryResponse, ProductResponse } from "../types";
 import { formatPrice } from "../utils/formatPrice";
 
@@ -111,12 +112,6 @@ export const ProductTable: React.FC<ProductTableProps> = ({
 
   const isInitialLoading = isLoading && products.length === 0;
   const isEmpty = !isLoading && products.length === 0;
-
-  const getCategoryName = (catId?: number | null) => {
-    if (!catId) return "Chưa phân loại";
-    const found = categories.find((c) => c.category_id === catId);
-    return found ? found.category_name : `Danh mục #${catId}`;
-  };
 
   const getPriceMeta = (product: ProductResponse) => {
     const numPrice = Number(product.price) || 0;
@@ -267,7 +262,7 @@ export const ProductTable: React.FC<ProductTableProps> = ({
 
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[11px] text-text-muted">
-                    {getCategoryName(product.category_id)}
+                    {categoryLabel(product, categories)}
                   </p>
 
                   <button
@@ -428,10 +423,10 @@ export const ProductTable: React.FC<ProductTableProps> = ({
 
                   <td className="px-3 py-3 align-middle">
                     <p
-                      title={getCategoryName(product.category_id)}
+                      title={categoryLabel(product, categories)}
                       className="break-words text-sm text-text-main"
                     >
-                      {getCategoryName(product.category_id)}
+                      {categoryLabel(product, categories)}
                     </p>
                   </td>
 

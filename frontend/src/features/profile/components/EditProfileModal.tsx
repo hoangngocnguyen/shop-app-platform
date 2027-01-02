@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -24,6 +24,7 @@ interface EditProfileModalProps {
 
 export default function EditProfileModal({ isOpen, onClose }: EditProfileModalProps) {
   const { profile, updateProfile } = useProfileStore();
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const {
     register,
@@ -53,11 +54,26 @@ export default function EditProfileModal({ isOpen, onClose }: EditProfileModalPr
 
   if (!isOpen) return null;
 
+  const handleClose = () => {
+    setSubmitError(null);
+    onClose();
+  };
+
   const onSubmit = async (data: ProfileFormOutput) => {
+    setSubmitError(null);
     const res = await updateProfile(data);
     if (res) {
-      onClose();
+      handleClose();
+      return;
     }
+
+    const isOffline = typeof navigator !== "undefined" && !navigator.onLine;
+    const storeError = useProfileStore.getState().error;
+    setSubmitError(
+      isOffline
+        ? "Không thể lưu, vui lòng kiểm tra kết nối mạng."
+        : storeError || "Không thể cập nhật thông tin cá nhân. Vui lòng thử lại.",
+    );
   };
 
   return (
@@ -83,7 +99,7 @@ export default function EditProfileModal({ isOpen, onClose }: EditProfileModalPr
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             className="text-text-muted hover:text-text-main p-2 rounded-2xl hover:bg-surface-hover transition-all duration-200 cursor-pointer"
             title="Đóng"
           >
@@ -92,11 +108,21 @@ export default function EditProfileModal({ isOpen, onClose }: EditProfileModalPr
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit(onSubmit)} className="relative p-6 sm:p-7 space-y-4.5">
+        <form onSubmit={handleSubmit(onSubmit)} noValidate className="relative p-6 sm:p-7 space-y-4.5">
+          {submitError && (
+            <div
+              role="alert"
+              className="flex items-start gap-2.5 rounded-2xl border border-status-error/25 bg-status-error-bg px-4 py-3 text-xs font-medium text-status-error sm:text-sm"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{submitError}</span>
+            </div>
+          )}
+
           {/* Họ và tên */}
           <div>
             <label className="block text-xs font-bold text-text-sub mb-1.5 uppercase tracking-wider">
-              Họ và tên
+              Họ và tên <span className="text-status-error">*</span>
             </label>
             <div className="relative flex items-center group/field">
               <div className="absolute left-4 text-primary/80 pointer-events-none flex items-center justify-center transition-all duration-300 group-hover/field:-translate-y-0.5 group-hover/field:text-primary group-focus-within/field:text-primary z-10">
@@ -153,7 +179,7 @@ export default function EditProfileModal({ isOpen, onClose }: EditProfileModalPr
             {/* Số điện thoại */}
             <div>
               <label className="block text-xs font-bold text-text-sub mb-1.5 uppercase tracking-wider">
-                Số điện thoại
+                Số điện thoại <span className="text-status-error">*</span>
               </label>
               <div className="relative flex items-center group/field">
                 <div className="absolute left-4 text-primary/80 pointer-events-none flex items-center justify-center transition-all duration-300 group-hover/field:-translate-y-0.5 group-hover/field:text-primary group-focus-within/field:text-primary z-10">
@@ -210,7 +236,7 @@ export default function EditProfileModal({ isOpen, onClose }: EditProfileModalPr
           <div className="flex justify-end gap-3 pt-2">
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleClose}
               className="px-4 py-2.5 rounded-2xl border border-surface-border bg-surface-bg text-text-sub font-medium transition-all duration-200 hover:border-surface-border/80 hover:bg-surface-hover hover:text-text-main cursor-pointer"
             >
               Hủy
