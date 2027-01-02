@@ -122,7 +122,7 @@ export default function EditProfileModal({ isOpen, onClose }: EditProfileModalPr
           {/* Họ và tên */}
           <div>
             <label className="block text-xs font-bold text-text-sub mb-1.5 uppercase tracking-wider">
-              Họ và tên <span className="text-status-error">*</span>
+              Họ và tên
             </label>
             <div className="relative flex items-center group/field">
               <div className="absolute left-4 text-primary/80 pointer-events-none flex items-center justify-center transition-all duration-300 group-hover/field:-translate-y-0.5 group-hover/field:text-primary group-focus-within/field:text-primary z-10">
@@ -179,7 +179,7 @@ export default function EditProfileModal({ isOpen, onClose }: EditProfileModalPr
             {/* Số điện thoại */}
             <div>
               <label className="block text-xs font-bold text-text-sub mb-1.5 uppercase tracking-wider">
-                Số điện thoại <span className="text-status-error">*</span>
+                  Số điện thoại
               </label>
               <div className="relative flex items-center group/field">
                 <div className="absolute left-4 text-primary/80 pointer-events-none flex items-center justify-center transition-all duration-300 group-hover/field:-translate-y-0.5 group-hover/field:text-primary group-focus-within/field:text-primary z-10">

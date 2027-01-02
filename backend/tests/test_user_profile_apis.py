@@ -195,14 +195,14 @@ def test_update_my_profile_validation_errors(db_session):
     tomorrow = (datetime.now(UTC).date() + timedelta(days=1)).isoformat()
 
     with _client_for_user(db_session, user1) as client:
-        # Họ tên / số điện thoại bỏ trống hoặc null -> 400
-        for bad_name in (None, "   "):
-            res_name = client.patch("/api/v1/users/me", json={"name": bad_name})
-            assert res_name.status_code == 400
+        # Họ tên / số điện thoại được phép rỗng hoặc null.
+        for empty_name in (None, "", "   "):
+            res_name = client.patch("/api/v1/users/me", json={"name": empty_name})
+            assert res_name.status_code == 200
 
-        for bad_phone in (None, "", "   "):
-            res_empty_phone = client.patch("/api/v1/users/me", json={"phone": bad_phone})
-            assert res_empty_phone.status_code == 400
+        for empty_phone in (None, "", "   "):
+            res_empty_phone = client.patch("/api/v1/users/me", json={"phone": empty_phone})
+            assert res_empty_phone.status_code == 200
 
         # Số điện thoại sai định dạng (CustomException trong validator -> 400)
         for bad_phone in ("1234567890", "090123", "090123456a"):
@@ -214,7 +214,6 @@ def test_update_my_profile_validation_errors(db_session):
         assert res_dob.status_code == 400
 
         # Ràng buộc Pydantic Field -> 422
-        assert client.patch("/api/v1/users/me", json={"name": ""}).status_code == 422
         assert client.patch("/api/v1/users/me", json={"username": "ab"}).status_code == 422
         assert client.patch("/api/v1/users/me", json={"date_of_birth": "not-a-date"}).status_code == 422
 

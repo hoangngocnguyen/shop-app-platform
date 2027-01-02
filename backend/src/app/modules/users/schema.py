@@ -14,7 +14,6 @@ class UserProfileResponse(BaseModel):
     user_id: UUID
     name: str | None = Field(
         default=None,
-        min_length=1,
         max_length=255,
     )
     username: str | None = Field(
@@ -57,7 +56,6 @@ class UpdateUserRequest(BaseModel):
 
     name: str | None = Field(
         default=None,
-        min_length=1,
         max_length=255,
     )
     username: str | None = Field(
@@ -70,19 +68,18 @@ class UpdateUserRequest(BaseModel):
 
     @field_validator("name")
     @classmethod
-    def validate_name(cls, value: str | None) -> str:
-        if value is None or not value.strip():
-            raise CustomException(message="Họ và tên không được để trống")
-
-        return value.strip()
+    def validate_name(cls, value: str | None) -> str | None:
+        return value.strip() if value is not None and value.strip() else None
 
     @field_validator("phone")
     @classmethod
-    def validate_phone(cls, value: str | None) -> str:
-        if value is None or not value.strip():
-            raise CustomException(message="Số điện thoại không được để trống")
+    def validate_phone(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
 
         stripped = value.strip()
+        if not stripped:
+            return None
         if not stripped.isdigit() or len(stripped) != 10 or not stripped.startswith("0"):
             raise CustomException(
                 message="Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng 0"
