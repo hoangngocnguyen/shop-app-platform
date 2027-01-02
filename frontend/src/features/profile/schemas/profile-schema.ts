@@ -6,9 +6,8 @@ export const profileSchema = z.object({
     name: z
         .string()
         .trim()
-        .min(1, "Vui lòng nhập họ và tên")
-        .min(2, "Họ và tên phải có ít nhất 2 ký tự")
-        .max(50, "Họ và tên không được vượt quá 50 ký tự"),
+        .max(50, "Họ và tên không được vượt quá 50 ký tự")
+        .transform((val) => (val === "" ? null : val)),
     username: z
         .string()
         .trim()
@@ -24,8 +23,11 @@ export const profileSchema = z.object({
     phone: z
         .string()
         .trim()
-        .min(1, "Vui lòng nhập số điện thoại")
-        .regex(VIETNAM_PHONE_REGEX, "Số điện thoại không đúng định dạng Việt Nam"),
+        .refine(
+            (val) => val === "" || VIETNAM_PHONE_REGEX.test(val),
+            "Số điện thoại không đúng định dạng Việt Nam",
+        )
+        .transform((val) => (val === "" ? null : val)),
     date_of_birth: z
         .string()
         .refine((val) => !val || new Date(val) <= new Date(), {
