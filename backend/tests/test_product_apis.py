@@ -424,6 +424,7 @@ def test_admin_get_products_filters_and_sorting(db_session):
         assert res_cat.status_code == 200
         assert len(res_cat.json()["data"]["items"]) == 1
         assert res_cat.json()["data"]["items"][0]["quantity"] == 20
+        assert res_cat.json()["data"]["items"][0]["category_name"] == "Âm thanh"
 
         # stock_status=all, sort quantity_asc & quantity_desc, price_asc & price_desc
         res_q_asc = client.get(
@@ -471,6 +472,7 @@ def test_admin_create_product_edges(db_session):
             )
         assert res_ok.status_code == 201
         created = res_ok.json()["data"]
+        assert created["category_name"] == "Âm thanh"
         assert Decimal(str(created["sale_price"])) == Decimal("500000")
         assert created["discount_percent"] == 0
         assert created["quantity"] == 0
@@ -579,11 +581,12 @@ def test_admin_update_product_edges_and_flash_sale_conflict(db_session):
         ):
             res_ok = client.put(
                 "/api/v1/admin/products/3",
-                data={"product_name": "Loa BassBoost V2"},
+                data={"product_name": "Loa BassBoost V2", "category_id": "1"},
                 files={"file": ("s3.png", b"imgdata", "image/png")},
             )
         assert res_ok.status_code == 200
         assert res_ok.json()["data"]["product_name"] == "Loa BassBoost V2"
+        assert res_ok.json()["data"]["category_name"] == "Điện thoại"
         assert res_ok.json()["data"]["image_public_id"] == "products/s3"
         mock_del.assert_awaited_once_with("products/speaker")
 

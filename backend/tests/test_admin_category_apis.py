@@ -181,6 +181,7 @@ def test_admin_get_categories_search_sort_and_pagination(db_session):
         assert body["total"] == 3
         assert body["total_pages"] == 2
         assert [c["category_id"] for c in body["items"]] == [3, 2]
+        assert [c["parent_name"] for c in body["items"]] == [None, "Điện thoại"]
 
         # Trang 2
         res_p2 = client.get("/api/v1/admin/categories", params={"page": 2, "page_size": 2})
@@ -202,6 +203,7 @@ def test_admin_get_categories_search_sort_and_pagination(db_session):
         items = res_search.json()["data"]["items"]
         assert len(items) == 1
         assert items[0]["product_count"] == 1
+        assert items[0]["parent_name"] == "Điện thoại"
 
         # Validation lỗi phân trang -> 422
         assert client.get("/api/v1/admin/categories", params={"page": 0}).status_code == 422
@@ -278,6 +280,8 @@ def test_admin_update_category_edges(db_session):
         )
         assert res_same_name.status_code == 200
         assert res_same_name.json()["data"]["parent_id"] == 1
+        cleared = client.put("/api/v1/admin/categories/3", json={"parent_id": None})
+        assert cleared.json()["data"]["parent_id"] is None
 
         # Đổi tên danh mục kích hoạt safe_sync_category_product_embeddings
         with patch(
@@ -289,6 +293,7 @@ def test_admin_update_category_edges(db_session):
                 json={"category_name": "Điện thoại Android"},
             )
         assert res_rename.status_code == 200
+        assert res_rename.json()["data"]["parent_id"] == 1
         assert res_rename.json()["data"]["slug"] == "dien-thoai-android"
         mock_sync.assert_awaited_once()
 

@@ -6,6 +6,7 @@ export interface Category {
 }
 
 export interface CategoryStats extends Category {
+  parent_name?: string | null;
   product_count: number;
 }
 

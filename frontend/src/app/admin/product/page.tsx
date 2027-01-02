@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { CheckCircle2, Trash2 } from "lucide-react";
 import { useProductStore } from "@/features/admin/product/stores";
 import {
   ProductCreate,
@@ -82,7 +82,9 @@ export default function ProductManagementPage() {
 
   // Fetch categories & stock stats on mount
   useEffect(() => {
-    fetchCategories();
+    void fetchCategories(true).then((options) => {
+      if (options === null) toast.error("Không thể tải danh sách danh mục.");
+    });
     fetchStockStats();
   }, [fetchCategories, fetchStockStats]);
 
@@ -96,8 +98,12 @@ export default function ProductManagementPage() {
       page,
       page_size: pageSize,
     });
+  }, [search, stockStatus, categoryId, sortBy, page, pageSize, fetchAdminProducts]);
+
+  const refreshProducts = () => {
+    loadProducts();
     fetchStockStats();
-  }, [search, stockStatus, categoryId, sortBy, page, pageSize, fetchAdminProducts, fetchStockStats]);
+  };
 
   useEffect(() => {
     loadProducts();
@@ -172,7 +178,7 @@ export default function ProductManagementPage() {
           toast.success("Cập nhật thông tin sản phẩm thành công!");
           setIsModalOpen(false);
           setProductToEdit(null);
-          loadProducts();
+          refreshProducts();
         } else {
           toast.error("Không thể cập nhật sản phẩm. Vui lòng thử lại!");
         }
@@ -182,7 +188,7 @@ export default function ProductManagementPage() {
           toast.success("Thêm sản phẩm mới thành công!");
           setIsModalOpen(false);
           setProductToEdit(null);
-          loadProducts();
+          refreshProducts();
         } else {
           toast.error("Không thể thêm sản phẩm. Vui lòng thử lại!");
         }
@@ -202,7 +208,7 @@ export default function ProductManagementPage() {
           setSelectedIds([]);
           setIsBulkDelete(false);
           setIsDeleteModalOpen(false);
-          loadProducts();
+          refreshProducts();
         } else {
           toast.error("Không thể xóa các sản phẩm đã chọn.");
         }
@@ -212,7 +218,7 @@ export default function ProductManagementPage() {
           toast.success(`Đã xóa sản phẩm "${productToDelete.product_name}"!`);
           setProductToDelete(null);
           setIsDeleteModalOpen(false);
-          loadProducts();
+          refreshProducts();
         } else {
           toast.error("Không thể xóa sản phẩm.");
         }
@@ -252,7 +258,7 @@ export default function ProductManagementPage() {
         onViewModeChange={setViewMode}
         onResetFilters={handleResetFilters}
         isLoading={isLoading}
-        onRefresh={loadProducts}
+        onRefresh={refreshProducts}
         onSyncAi={handleSyncAi}
         isSyncingAi={isSyncingAi}
         onAddNew={() => {

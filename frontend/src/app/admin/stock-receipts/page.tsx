@@ -66,7 +66,9 @@ export default function StockReceiptsManagementPage() {
   const [isDetailOpen, setIsDetailOpen] = useState(false);
 
   useEffect(() => {
-    fetchCategories();
+    void fetchCategories(true).then((options) => {
+      if (options === null) toast.error("Không thể tải danh sách danh mục.");
+    });
   }, [fetchCategories]);
 
   useEffect(() => {

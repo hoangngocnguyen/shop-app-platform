@@ -125,7 +125,7 @@ export function CategoryTable({
               const parentName =
                 cat.parent_id == null
                   ? null
-                  : (parentNameById.get(cat.parent_id) ?? `ID ${cat.parent_id}`);
+                  : (cat.parent_name?.trim() || parentNameById.get(cat.parent_id) || `ID ${cat.parent_id}`);
 
               return (
                 <article
@@ -208,7 +208,7 @@ export function CategoryTable({
                   const parentName =
                     cat.parent_id == null
                       ? null
-                      : (parentNameById.get(cat.parent_id) ?? `ID ${cat.parent_id}`);
+                      : (cat.parent_name?.trim() || parentNameById.get(cat.parent_id) || `ID ${cat.parent_id}`);
 
                   return (
                     <tr

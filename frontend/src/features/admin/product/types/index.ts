@@ -83,6 +83,7 @@ export interface CategoryResponse {
 export interface ProductResponse extends ProductBase {
     product_id: number;
     quantity: number;
+    category_name?: string | null;
     category_id?: number | null;
     discount_percent?: number | null;
     rating?: number | null;
