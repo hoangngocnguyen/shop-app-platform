@@ -12,7 +12,7 @@ import {
 import { useProductStore } from "@/features/products/stores";
 import { FeaturedPostsSection } from "@/features/posts/components/FeaturedPostsSection";
 import { EmptyState, Button } from "@/components/ui";
-import { AlertCircle, ChevronDown, CheckCircle2, PackageSearch } from "lucide-react";
+import { AlertCircle, ChevronDown, CheckCircle2, PackageSearch, Search, X } from "lucide-react";
 import { StorefrontBanners } from "@/features/banners/components/StorefrontBanners";
 import { HomeFlashSaleSection } from "@/features/flash-sale/components";
 
@@ -29,6 +29,7 @@ export default function HomePage() {
     fetchProducts,
     loadMoreProducts,
     filterParams,
+    setFilter,
     resetFilter,
   } = useProductStore();
 
@@ -60,6 +61,8 @@ export default function HomePage() {
   }, [page, totalPages, isLoadingMore, isLoading, loadMoreProducts]);
 
   const remainingCount = Math.max(0, total - products.length);
+  const activeSearchTerm = filterParams.search?.trim() || "";
+  const isSearchActive = activeSearchTerm.length > 0;
 
   return (
     <div className="min-h-screen bg-surface-bg flex flex-col justify-between selection:bg-primary selection:text-primary-contrast">
@@ -68,8 +71,44 @@ export default function HomePage() {
 
       {/* NỘI DUNG CHÍNH */}
       <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-        <StorefrontBanners />
-        <HomeFlashSaleSection />
+        {/* Ẩn mượt Banner & Flash Sale (fade out + trượt lên) khi đang có từ khóa tìm kiếm */}
+        <div
+          aria-hidden={isSearchActive}
+          className={`grid transition-all duration-300 ease-out ${
+            isSearchActive
+              ? "grid-rows-[0fr] -translate-y-3 opacity-0 pointer-events-none"
+              : "grid-rows-[1fr] translate-y-0 opacity-100"
+          }`}
+        >
+          <div className="overflow-hidden">
+            <StorefrontBanners />
+            <HomeFlashSaleSection />
+          </div>
+        </div>
+
+        {/* Thanh trạng thái khi đang tìm kiếm */}
+        {isSearchActive && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-primary/20 bg-primary-light/40 px-4 py-3 text-xs sm:text-sm">
+            <div className="flex items-center gap-2 text-text-main">
+              <Search className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+              <span>
+                Kết quả tìm kiếm cho{" "}
+                <strong className="text-primary">&ldquo;{activeSearchTerm}&rdquo;</strong>
+                {!isLoading && (
+                  <span className="ml-1.5 text-text-sub">({total} sản phẩm)</span>
+                )}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setFilter({ search: undefined })}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-surface-border bg-surface-card px-2.5 py-1 text-xs font-semibold text-text-sub transition-colors hover:border-primary/40 hover:text-primary"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Xóa tìm kiếm</span>
+            </button>
+          </div>
+        )}
 
         {/* 1. THANH TAB DANH MỤC */}
         <CategoryTabs />
