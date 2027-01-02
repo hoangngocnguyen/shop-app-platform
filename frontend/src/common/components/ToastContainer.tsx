@@ -75,7 +75,7 @@ export default function ToastContainer() {
     if (toasts.length === 0) return null;
 
     return (
-        <div className="fixed top-5 right-5 z-50 flex flex-col gap-2.5 pointer-events-auto">
+        <div className="fixed top-5 right-5 z-[90] flex flex-col gap-2.5 pointer-events-auto">
             {toasts.map((item) => (
                 <ToastItem key={item.id} toast={item} />
             ))}

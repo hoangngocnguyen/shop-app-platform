@@ -156,6 +156,15 @@ class ProductDetailResponse(ProductResponse):
     )
 
 
+class ProductStockStatsResponse(BaseModel):
+    """Thống kê tổng hợp tồn kho toàn bộ sản phẩm cho Admin."""
+
+    total_products: int = Field(default=0, description="Tổng số sản phẩm")
+    in_stock: int = Field(default=0, description="Số sản phẩm tồn kho an toàn (> 5)")
+    low_stock: int = Field(default=0, description="Số sản phẩm sắp hết hàng (1..5)")
+    out_of_stock: int = Field(default=0, description="Số sản phẩm hết hàng (= 0)")
+
+
 class PriceOptionDTO(BaseModel):
     """Schema đại diện cho một dải giá lọc nhanh."""
 

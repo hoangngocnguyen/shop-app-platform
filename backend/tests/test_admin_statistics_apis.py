@@ -162,12 +162,13 @@ def db_session():
     session.add_all([p1, p2, p3])
     session.commit()
 
-    # 4. Seed Orders (Tính mốc thời gian UTC)
+    # 4. Seed Orders (Tính mốc thời gian UTC trong ngày hiện tại để không bị lệch đầu tháng/đầu năm)
     now = datetime.now(UTC)
+    today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
     today_order = Order(
         order_id="OD_STAT_TODAY",
         user_id=cust_vip.user_id,
-        order_date=now - timedelta(hours=1),
+        order_date=today_start + timedelta(seconds=1),
         status="COMPLETED",
         total=Decimal("1000000.00"),
         shipping_recipient_name="Khách Hàng VIP",
@@ -183,7 +184,7 @@ def db_session():
     week_order = Order(
         order_id="OD_STAT_WEEK",
         user_id=cust_vip.user_id,
-        order_date=now - timedelta(days=2),
+        order_date=today_start,
         status="COMPLETED",
         total=Decimal("2000000.00"),
         shipping_recipient_name="Khách Hàng VIP",
@@ -199,7 +200,7 @@ def db_session():
     pending_order = Order(
         order_id="OD_STAT_PENDING",
         user_id=cust_normal.user_id,
-        order_date=now - timedelta(hours=2),
+        order_date=today_start,
         status="PENDING",
         total=Decimal("5000000.00"),
         shipping_recipient_name="Khách Hàng Thường",

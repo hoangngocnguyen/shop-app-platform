@@ -8,6 +8,7 @@ import {
   FolderTree,
   Image as ImageIcon,
   Package,
+  PackagePlus,
   ShoppingCart,
   Users,
   Zap,
@@ -46,6 +47,14 @@ const ADMIN_MODULES = [
     icon: Package,
     actionText: "Quản lý sản phẩm",
     iconBg: "bg-primary text-primary-contrast",
+  },
+  {
+    title: "Quản lý nhập kho",
+    description: "Tạo phiếu nhập theo lô, kiểm soát giá vốn và tồn kho.",
+    href: ROUTES.ADMIN.STOCK_RECEIPTS,
+    icon: PackagePlus,
+    actionText: "Quản lý nhập kho",
+    iconBg: "bg-status-warning text-white",
   },
   {
     title: "Quản lý danh mục",

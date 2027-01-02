@@ -2,25 +2,31 @@
 
 import React from "react";
 import { AlertTriangle, CheckCircle2, Package, XCircle } from "lucide-react";
-import { PaginatedProductResponse, StockStatus } from "../types";
+import { PaginatedProductResponse, ProductStockStatsResponse, StockStatus } from "../types";
 
 interface ProductStatsProps {
   data: PaginatedProductResponse | null;
+  stockStats?: ProductStockStatsResponse | null;
   activeStockStatus?: StockStatus;
   onSelectStockStatus?: (status: StockStatus) => void;
 }
 
 export const ProductStats: React.FC<ProductStatsProps> = ({
   data,
+  stockStats,
   activeStockStatus = "all",
   onSelectStockStatus,
 }) => {
   const items = data?.items ?? [];
-  const totalProducts = data?.total ?? 0;
+  const totalProducts = stockStats?.total_products ?? data?.total ?? 0;
 
-  const inStockCount = items.filter((p) => p.quantity > 5).length;
-  const lowStockCount = items.filter((p) => p.quantity > 0 && p.quantity <= 5).length;
-  const outOfStockCount = items.filter((p) => p.quantity === 0).length;
+  const inStockCount =
+    stockStats?.in_stock ?? items.filter((p) => p.quantity > 5).length;
+  const lowStockCount =
+    stockStats?.low_stock ??
+    items.filter((p) => p.quantity > 0 && p.quantity <= 5).length;
+  const outOfStockCount =
+    stockStats?.out_of_stock ?? items.filter((p) => p.quantity === 0).length;
 
   const statCards = [
     {
